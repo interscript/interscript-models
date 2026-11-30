@@ -1,0 +1,33 @@
+format: imf-v1
+id: multi-vocalized-base-1.0
+task: diacritization
+source_script: Arab
+target: Arab
+tokenizer: bytes
+opset: 14
+decoder: kv
+precision: int8
+license: BSD-3-Clause
+trained_from: 'run-098-multi-vocalized/step-80010 (job rhtse/6b06d122d91f621b93079037):
+  joint ByT5-base, init google/byt5-base, 3 epochs on heb hebrew-v4 gold (50,433 rows
+  x3 window oversample) + urd data-diacrit gold (573,130 rows sha256 95736b0d); WO95
+  ledger models#490/#495; Hebrew: hebrew-v4 gold (owner-approved crown-lineage license
+  review record). Urdu: data-diacrit gold, sha256 95736b0d (owner license review 2026-10-18,
+  weights-dependency note). No restricted corpus in any lineage.'
+metrics:
+- name: ur_cer_row_mean
+  value: 0.03604
+  protocol: WO37 protocol (row-mean raw-char CER, 11,940 rows, data-diacrit test)
+  source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)
+- name: he_der_corpus
+  value: 5.3075
+  protocol: crown protocol (greedy, seq2seq_der, 1,864 rows / 4,094 windows, hebrew-v4
+    test)
+  source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)
+parity:
+  samples: 600
+  cer_delta: 0.0348
+sha256:
+  decoder-kv.onnx: 900985c666f95a6ed441f227461da4376f5ab0fa3a3d816778e2cc640f88449c
+  decoder.onnx: 70a6d85e1ae9dd4cd87f89aa46caa3ad08525f59159f551e048c3692f4e03bee
+  encoder.onnx: eeb86256c9a0e61973a64145a5478b77ca13f30bab5cb31a3c57e34927d8c788

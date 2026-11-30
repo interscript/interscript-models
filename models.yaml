@@ -937,3 +937,16 @@ models:
       - {name: der_beam4, value: 16.43, source: rababa/docs/RESULTS.md#hebrew-diacritization}
     parity: {samples: 600, cer_delta: 0.4796}
     license: BSD-3-Clause
+  multi-vocalized-base-1.0-ur:
+    task: diacritization
+    scripts: [Arab, Arab]
+    precision: int8
+    filename: multi-vocalized-base-1.0-ur-int8.zip
+    url: https://github.com/interscript/interscript-models/releases/download/multi-vocalized-base-1.0/multi-vocalized-base-1.0-ur-int8.zip
+    sha256: 4f16aa0f11a539aff6753edaaaead8b5ac6e1d0ffc77ce21419ea3f0e08fcbf0
+    size: 1770872457
+    metrics:
+      - {name: ur_cer_row_mean, value: 0.03604, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
+      - {name: he_der_corpus, value: 5.3075, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
+    parity: {samples: 600, cer_delta: 0.0348}
+    license: BSD-3-Clause
