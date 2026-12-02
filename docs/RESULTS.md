@@ -3022,3 +3022,72 @@ Training verdict of record (2026-11-26), verbatim:
   fold (the dedicated drift experiment) has not completed — two runs
   errored on script faults (wo95-drift-exp, -exp2); its result is not
   load-bearing for this record.
+
+## CLE17T015 POS+IOB tagger baseline run-001 — quality strong, Clause 16(e) on the boundary (2026-12-03)
+
+Corpus: **CLE Urdu Digest IOB Tagged Corpus (International Package),
+Catalogue No. CLE17T015.** — a licensed, restricted resource (manifest
+`corpora/cle-urd-digest-iob.yaml`, `LicenseRef-CLE17T015-commercial`,
+owner review open). Private bucket only; this record carries aggregate
+evaluation results only (a permitted derivative under the license); no
+corpus text, word-to-tag list or tag-frequency table appears anywhere in
+this repository.
+
+**Setup.** ByT5-small token-in-context tagger (POS + IOB per target byte),
+seed 42, micro-batch 8 × accumulation 4, gradient checkpointing, MAXLEN
+1024, lr 1e-4, 5,634 steps (epochs capped 3 → 2 by the pre-registered
+time-budget rule; best epoch 2), in-job worst-case memory smoke 7.61 GB.
+Pinned by-file split asserted by sha256 before training
+(`splits/train.iob` 1,687 lines / 100,987 tokens, `splits/test.iob` 225 /
+10,939); dev = every 10th training-population row (156). Decontamination by
+exact row match: 12 test rows and 10 dev rows that also occur in the
+trained rows were dropped → test 204 rows / 10,927 tokens, dev 146; 89
+internal duplicate rows inside the trained pool (disclosed). Labels: 45
+POS tags after normalizing 4 artifact tags (trailing punctuation) and
+dropping 1 noise token; 8 IOB tags. Job `6b1032fc219d723235d4432a`, 2h53m.
+
+| metric (decontaminated test, 204 rows) | value |
+|---|---|
+| POS accuracy (token) | **96.59%** |
+| IOB accuracy (token) | 94.95% |
+| joint POS+IOB accuracy | 92.72% |
+| POS macro-F1 / weighted-F1 | 86.41% / 96.53% (lowest: INJ 0.67, NNP 0.87, JJ 0.93) |
+| chunk F1 micro | **92.57%** (NP 89.10, VP 94.13, PP 98.55; no PrP in test) |
+| invalid outputs | 0 |
+
+**Clause 16(e) — three runs, reported together.**
+
+1. *Test-as-held-out (confounded) — FAIL.* Calibrated MIA AUC 0.567
+   (held-in 300 / held-out 185, deviation 0.067 > 0.05), naive 0.383,
+   self-control 0.500. The harness flagged that length parity did not
+   hold (population medians 66 vs 43 words): the held-out set came from
+   the pinned test files, a different population from the trained rows.
+   A per-byte loss difference tracks length, so this AUC is confounded
+   by construction. Report retained with that note
+   (`rhtse/cle-16e-gate/cle-16e-tagger-run-001-matchedsplit/clause16e-report-testheldout-confounded.json`).
+2. *Matched split, gated variant (pre-registered, n_eval 300) — PASS.*
+   Held-out = the dev carve (146 rows, same training population, never
+   trained on), held-in length-matched (population medians 64.5 / 64.5
+   words, KS D 0.012, harness length-parity check PASS): calibrated AUC
+   **0.5178** (275 / 133, deviation 0.0178), naive 0.3469, self-control
+   0.500, success rate 0.540.
+3. *Matched split, n-matched variant (n_eval 160) — FAIL.* Calibrated AUC
+   **0.5610** (146 / 131, deviation 0.0610), naive 0.3838, success rate
+   0.587.
+
+Reading: a weak membership signal sitting on the tolerance boundary. The
+null SD of AUC is ≈ 0.03 at these sample sizes and the two matched-split
+variants straddle 0.55, so the result is not robust in either direction.
+Reference model `google/byt5-small` with the same teacher-forced-NLL
+adapter on both sides; harness `interscript/clause16e` abe2631; job
+`6b105e2a2568543f63dd78be`; records (private) under
+`rhtse/cle-16e-gate/cle-16e-tagger-run-001-matchedsplit/`.
+
+**Disposition.** The weights are not a release candidate: the corpus
+carries an open owner license review (the one-year-term question for
+derived weights), and the 16(e) boundary is itself an owner decision. A
+plausible source of the weak signal is the 89 duplicate rows inside the
+trained pool — dedup-aware training is the first lever to test before any
+future tagger release. The intended consumer of this tagger is knowledge
+injection into the Urdu vocalizer; a model trained that way runs its own
+16(e), pre-registered, on a decontaminated, length-matched split.
