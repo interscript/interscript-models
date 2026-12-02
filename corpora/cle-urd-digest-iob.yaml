@@ -1,0 +1,56 @@
+id: cle-urd-digest-iob
+task: pos-chunk-tagging
+sources:
+  # CLE Urdu Digest IOB Tagged Corpus (International Package), Catalogue
+  # No. CLE17T015 — licensed commercial resource (NOT open data).
+  # Licensor: Center for Language Engineering, Al-Khawarizmi Institute of
+  # Computer Science, UET Lahore. Agreement: Linguistic Resource
+  # Commercial License Agreement (26 Oct 2026) + Addendum no. 1 (RIBOSE
+  # ASIA LIMITED, 24 Nov 2026; fee US $750; one-year term from last
+  # signature). Delivery received 2026-12-02 (7 working days of
+  # countersignature + payment).
+  # CONTENT: Urdu Digest magazine text (urdudigest.pk), years 2003-2011,
+  # 100K-word design (measured 111,926 tokens / 348 files). Two registers:
+  # Informational 80% (Formal: culture 28, entertainment 14, health 29,
+  # press 29, religion 29, science/education 28, science/technology 8,
+  # sports 29; Informal: letters 35, interviews 36) + Imaginative 20%
+  # (book reviews 14, novels 13, short stories 21, translation of foreign
+  # literature 16). Annotation: word/POS/IOB per whitespace token — the
+  # CLE Urdu POS tagset (45 tags observed; the raw token/POS counts are
+  # NOT published here — tag-frequency tables are a prohibited derivative)
+  # + IOB chunking over NP/VP/PP/PrP (8 tags observed: B/I-NP, B/I-VP,
+  # B/I-PP, B-PRP, O).
+  # LICENSE SCOPE (Addendum clause 5, Schedule C) — BINDING on every use:
+  #   PERMITTED: POS taggers, chunkers and other model weights trained on
+  #   it (Clause 16(e) memorization testing MUST cover the annotations);
+  #   tagset definitions and annotation guidelines (no annotated sentences
+  #   beyond brief excerpts); source code, tools, evaluation results.
+  #   PROHIBITED: the corpus in any form (incl. re-tagged / tagset-mapped
+  #   versions); standalone word-to-tag lists and tag-frequency tables;
+  #   auto-tagged or synthetic datasets from a model trained on it unless
+  #   cleared under Clause 16(d).
+  # ATTRIBUTION (Schedule D), required wherever derivatives are described:
+  #   "CLE Urdu Digest IOB Tagged Corpus (International Package),
+  #   Catalogue No. CLE17T015."
+  # STORAGE LAW: private bucket only. Never copy into any public repo,
+  # bucket, release channel, package, or dataset mirror. The original
+  # delivery archive + extracted tree + LICENSE-NOTE + SHA256SUMS live at
+  # the bucket path below (the 7-day delivery = the rar, sha256
+  # 46a6bd09c026f31df1e560d5e6b654fd545a6ec08e8d4ce6280a756990c7cc03).
+  - kind: bucket
+    id: rhtse/jobs-artifacts/cle/CLE17T015
+    revision: CLE17T015-delivery-2026-12-02
+    license: CLE commercial (RIBOSE ASIA LIMITED Addendum no. 1, 24 Nov 2026) — restricted; see scope above
+    provenance: https://www.cle.org.pk (CLE Store, CLE17T015); delivered by CLE-KICS UET 2026-12-02
+    sha256: 46a6bd09c026f31df1e560d5e6b654fd545a6ec08e8d4ce6280a756990c7cc03 # the delivery rar
+splits:
+  # To be fixed by the first tagger job (held-out BY FILE so no document
+  # spans train/test). Until then: no split is pinned — do not train on an
+  # unpinned split. Decontamination: every urd eval set (WO37 test, urd
+  # eval600, IVRB) must be checked for overlap with CLE17T015 text before
+  # any CLE-trained model is evaluated on them (Urdu Digest 2003-2011 text
+  # vs the rababa/WO37 news lineage — likely disjoint, must be verified).
+  train:
+    path: data/**/* (348 files, word/POS/IOB)
+    rows: 111926 # tokens
+  test: unpinned
