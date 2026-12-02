@@ -96,8 +96,12 @@ def entry_block(model_id: str, meta: dict, filename: str, sha256: str, size: int
             f"source: {metric['source']}}}"
         )
     parity = meta["parity"]
+    # a gate-v2 export records its pre-registered limit in the zip metadata;
+    # echo it or the delta reads as a breach of the per-precision default
+    limit = parity.get("cer_delta_limit_pp")
+    limit_kv = f", cer_delta_limit_pp: {limit}" if limit is not None else ""
     lines += [
-        f"    parity: {{samples: {parity['samples']}, cer_delta: {parity['cer_delta']}}}",
+        f"    parity: {{samples: {parity['samples']}, cer_delta: {parity['cer_delta']}{limit_kv}}}",
         f"    license: {meta['license']}",
     ]
     return "\n".join(lines) + "\n"
@@ -133,8 +137,10 @@ def release_notes(model_id: str, meta: dict, filename: str, size: int,
     for metric in meta["metrics"]:
         lines.append(f"| {metric['name']} | {metric['value']} — {metric['protocol']} |")
     parity = meta["parity"]
+    limit = parity.get("cer_delta_limit_pp")
+    limit_txt = f" (recorded gate limit {limit}pp)" if limit is not None else ""
     lines += [
-        f"| parity | cer_delta {parity['cer_delta']}pp on {parity['samples']} samples |",
+        f"| parity | cer_delta {parity['cer_delta']}pp on {parity['samples']} samples{limit_txt} |",
         f"| sha256 | `{sha256}` |",
         f"| license | {meta['license']} |",
         "",

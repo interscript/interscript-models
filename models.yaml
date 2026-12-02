@@ -961,5 +961,5 @@ models:
     metrics:
       - {name: ur_cer_row_mean, value: 0.03604, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
       - {name: he_der_corpus, value: 5.3075, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
-    parity: {samples: 600, cer_delta: 2.9621}
+    parity: {samples: 600, cer_delta: 2.9621, cer_delta_limit_pp: 3.5}
     license: BSD-3-Clause
