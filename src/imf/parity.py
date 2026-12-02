@@ -388,7 +388,8 @@ def write_parity(
         license=metadata.license,
         trained_from=metadata.trained_from,
         metrics=metadata.metrics,
-        parity=Parity(samples=report.samples, cer_delta=report.cer_delta),
+        parity=Parity(samples=report.samples, cer_delta=report.cer_delta,
+                      cer_delta_limit_pp=max_cer_delta_pp),
         sha256=metadata.sha256,
     )
 

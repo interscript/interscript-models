@@ -220,7 +220,9 @@ def validate_zip(path: Path | str, strict: bool = False) -> ValidationResult:
             if metadata.parity is None:
                 result.error("strict: parity block is missing (run the WO03 gate)")
             else:
-                limit = Parity.max_cer_delta(metadata.precision)
+                limit = (metadata.parity.cer_delta_limit_pp
+                         if metadata.parity.cer_delta_limit_pp is not None
+                         else Parity.max_cer_delta(metadata.precision))
                 if metadata.parity.cer_delta > limit:
                     result.error(
                         f"strict: parity cer_delta {metadata.parity.cer_delta}pp "
