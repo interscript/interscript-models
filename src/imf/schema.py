@@ -85,9 +85,12 @@ class Parity:
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> Parity:
         try:
+            limit = raw.get("cer_delta_limit_pp")
             return cls(
                 samples=int(raw["samples"]),
                 cer_delta=float(raw["cer_delta"]),
+                cer_delta_limit_pp=(float(limit) if limit is not None
+                                    else None),
             )
         except KeyError as e:
             raise MetadataError(f"parity block missing field {e}") from e
