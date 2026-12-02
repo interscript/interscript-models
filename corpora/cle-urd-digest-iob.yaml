@@ -32,6 +32,24 @@ sources:
   # ATTRIBUTION (Schedule D), required wherever derivatives are described:
   #   "CLE Urdu Digest IOB Tagged Corpus (International Package),
   #   Catalogue No. CLE17T015."
+  # TERM + EXPIRY (clause 4): the license runs ONE YEAR from the date of
+  # last signature; on expiry, Clauses 12 and 17(d) of the main Agreement
+  # (26 Oct 2026) apply to the Additional Resource. Signature state on the
+  # copy held (CLE_RIBOSE_Addendum_30112026.pdf): CLE-KICS executed
+  # 30.11.26 (Dr. Shahzad Asif, witness Munieb Hassan Tahir); the RIBOSE
+  # countersignature block is BLANK on that copy — the fully-executed
+  # version and the exact last-signature date are owner-held (the
+  # expiry date derives from it; ~2027-11-30 if CLE's 30.11.26 is last).
+  # **OPEN LEGAL FLAG (owner): do derived model weights trained on this
+  # corpus remain usable/distributable after expiry?** A public
+  # BSD-3-Clause weight release is perpetual by its own license; if
+  # Clauses 12/17(d) require cessation/deletion of derivatives at expiry,
+  # CLE-trained weights must NOT be published under a perpetual license
+  # without CLE's written clearance (16(d)-style). Resolve BEFORE any
+  # CLE-trained artifact leaves the private bucket. Until then: all
+  # CLE-derived weights stay in private storage.
+  # COMPLIANCE (clause 7): the compliance certificate under Clause 17(a)
+  # covers the Additional Resource — owner-held obligation.
   # STORAGE LAW: private bucket only. Never copy into any public repo,
   # bucket, release channel, package, or dataset mirror. The original
   # delivery archive + extracted tree + LICENSE-NOTE + SHA256SUMS live at
