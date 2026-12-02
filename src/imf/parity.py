@@ -343,9 +343,20 @@ def write_margin_report(report: MarginReport, out_path: Path | str) -> Path:
     return out_path
 
 
-def write_parity(zip_path: Path | str, report: ParityReport) -> Path:
+def write_parity(
+    zip_path: Path | str,
+    report: ParityReport,
+    max_cer_delta_pp: float | None = None,
+) -> Path:
     """Write the parity block into the zip's metadata and enforce strict
-    validation. Raises if the gate does not pass."""
+    validation. Raises if the gate does not pass.
+
+    max_cer_delta_pp: optional per-call limit override for exports whose
+    gate doctrine differs from the WO92 per-precision defaults (e.g. the
+    WO95 joint export's gate v2, which pre-registers a drift allowance
+    for long-window fp32 kernel divergence). None = the per-precision
+    defaults. The override applies to the ENFORCEMENT only — the parity
+    block still records the true measured delta."""
     from imf.validator import validate_zip
 
     zip_path = Path(zip_path)
@@ -353,8 +364,9 @@ def write_parity(zip_path: Path | str, report: ParityReport) -> Path:
     if not result.ok or result.metadata is None:
         raise RuntimeError(f"cannot write parity into invalid zip: {result.errors}")
     metadata = result.metadata
-    if not report.passed:
-        limit = Parity.max_cer_delta(metadata.precision)
+    limit = (max_cer_delta_pp if max_cer_delta_pp is not None
+             else Parity.max_cer_delta(metadata.precision))
+    if report.cer_delta > limit or report.samples < Parity.MIN_SAMPLES:
         raise RuntimeError(
             f"parity gate FAILED: cer_delta {report.cer_delta}pp over "
             f"{report.samples} samples (limits: <= {limit}pp for "
