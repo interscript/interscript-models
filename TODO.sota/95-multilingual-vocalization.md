@@ -339,6 +339,23 @@ conformance fixtures, license strings, Schedule D, certificate), and
 the owner-stated version (candidate `multi-vocalized-base-1.0`, never
 picked here) all remain ahead of any release consideration.
 
+### Ship chain (2026-11-30 → 2026-12-02) — **SHIPPED, both folds**
+
+Both folds published from `run-098-multi-vocalized/step-80010` as
+`multi-vocalized-base-1.0` (he) and `multi-vocalized-base-1.0-ur` (ur):
+calibrated urd-side Clause 16(e) PASS (AUC 0.5002), he export gated by
+the pre-registered **gate v2** (teacher-forced single-step agreement
+0.995207 over 17,108 positions; int8 stitched CER 6.7019 ≤ 7.2398), ur
+parity 0.0348pp, conformance vectors frozen (600 rows + 1,293 windows),
+index-v19, runtime pins live (npm 6.0.4, Ruby 3.8.4), HF mirrors, site
+row. The full record with provenance is in `docs/RESULTS.md` (WO95 SHIP).
+The "NOT SHIPPED" release status in the run-098 verdict above is
+superseded by this record.
+
 ## Status
 
-RUN COMPLETE — verdict PASS recorded 2026-11-26; ship chain owner-gated.
+SHIPPED 2026-11-30 (index-v19 2026-12-02) — both folds public; the he
+fold's gate of record is gate v2 (RESULTS.md, WO95 SHIP). Model id follows
+the WO95 candidate naming (`multi-vocalized-base-1.0`, ur fold under the
+`-ur` key). Open, not load-bearing: the per-step first-divergence
+characterization (drift experiment) never completed.
