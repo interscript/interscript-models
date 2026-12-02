@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 pytest.importorskip("yaml")
 
-from publish_model import canonical_filename  # noqa: E402
+from publish_model import canonical_filename, entry_block  # noqa: E402
 
 
 def test_filename_from_metadata() -> None:
@@ -27,3 +27,31 @@ def test_staging_path_cannot_leak() -> None:
     # by the canonical pattern
     meta = {"id": "ara-vocalized-layerdrop-1.0", "precision": "fp32"}
     assert canonical_filename(meta) != "ld-fp32.zip"
+
+
+def _meta(parity: dict) -> dict:
+    return {"task": "diacritization", "source_script": "Hebr", "target": "Hebr",
+            "precision": "int8", "metrics": [], "parity": parity, "license": "BSD-3-Clause"}
+
+
+def test_index_entry_echoes_recorded_parity_limit() -> None:
+    # the he fold's gate v2 recorded a 3.5pp limit; the index entry must
+    # carry it, or its 2.96pp delta reads as a breach of the 2.0pp default
+    import yaml  # noqa: PLC0415
+
+    meta = _meta({"samples": 600, "cer_delta": 2.9621, "cer_delta_limit_pp": 3.5})
+    block = entry_block("multi-vocalized-base-1.0", meta, "x.zip", "ab" * 32, 1,
+                        [Path("x.zip")], "interscript/interscript-models",
+                        "multi-vocalized-base-1.0")
+    assert yaml.safe_load(block)["multi-vocalized-base-1.0"]["parity"] == {
+        "samples": 600, "cer_delta": 2.9621, "cer_delta_limit_pp": 3.5}
+
+
+def test_index_entry_omits_absent_parity_limit() -> None:
+    import yaml  # noqa: PLC0415
+
+    meta = _meta({"samples": 600, "cer_delta": 0.0348})
+    block = entry_block("m-1.0", meta, "x.zip", "ab" * 32, 1,
+                        [Path("x.zip")], "interscript/interscript-models", "m-1.0")
+    assert "cer_delta_limit_pp" not in block
+    assert yaml.safe_load(block)["m-1.0"]["parity"] == {"samples": 600, "cer_delta": 0.0348}
