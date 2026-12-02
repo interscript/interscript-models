@@ -16,8 +16,11 @@ sources:
   # sports 29; Informal: letters 35, interviews 36) + Imaginative 20%
   # (book reviews 14, novels 13, short stories 21, translation of foreign
   # literature 16). Annotation: word/POS/IOB per whitespace token — the
-  # CLE Urdu POS tagset (45 tags observed; the raw token/POS counts are
-  # NOT published here — tag-frequency tables are a prohibited derivative)
+  # CLE Urdu POS tagset (the data carries 50 distinct POS strings over the
+  # corpus, 48 in the train split — a ~45-tag real tagset plus a handful of
+  # annotation artifacts such as tags with a trailing punctuation mark;
+  # the raw token/POS counts are NOT published here — tag-frequency
+  # tables are a prohibited derivative)
   # + IOB chunking over NP/VP/PP/PrP (8 tags observed: B/I-NP, B/I-VP,
   # B/I-PP, B-PRP, O).
   # LICENSE SCOPE (Addendum clause 5, Schedule C) — BINDING on every use:
