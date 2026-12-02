@@ -106,6 +106,17 @@ def test_corpus_spec_requires_train_and_test() -> None:
         CorpusSpec.model_validate(body)
 
 
+def test_tagging_task_kind_is_accepted() -> None:
+    body = {
+        "id": "xx-src",
+        "task": "tagging",
+        "sources": [{"kind": "hf-dataset", "id": "org/ds", "license": "CC-BY-SA-4.0"}],
+        "splits": {"train": {"path": "train.iob", "rows": 10},
+                   "test": {"path": "test.iob", "rows": 2}},
+    }
+    assert CorpusSpec.model_validate(body).task == "tagging"
+
+
 def test_recipe_refs_resolve_into_registry(tmp_path: Path) -> None:
     (tmp_path / "recipes").mkdir()
     (tmp_path / "corpora").mkdir()
@@ -161,7 +172,10 @@ def test_shipped_contracts_validate() -> None:
     blocked = [p for p in problems if "owner review" in p]
     unexpected = [p for p in problems if "owner review" not in p]
     assert unexpected == [], f"contract drift: {unexpected}"
-    open_corpora = {"urd-dia", "qcri-wiki", "urd-g2p-dict"}
+    # restricted sources awaiting an owner license_review record; the CLE
+    # corpus stays here until the one-year-term question for derived
+    # weights is settled (see its manifest header)
+    open_corpora = {"urd-dia", "qcri-wiki", "urd-g2p-dict", "cle-urd-digest-iob"}
     for p in blocked:
         assert any(c in p for c in open_corpora), p
     assert not any("fas-dia" in p for p in blocked), (

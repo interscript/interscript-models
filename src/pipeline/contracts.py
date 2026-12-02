@@ -18,7 +18,9 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-TaskKind = Literal["diacritization", "g2p", "transliteration"]
+# tagging = sequence labeling of a token stream (POS + IOB chunking,
+# the CLE17T015 lane); it predicts labels per token, not a target string
+TaskKind = Literal["diacritization", "g2p", "transliteration", "tagging"]
 METRIC_KEYS = ("cer_max", "wer_max", "per_max")
 
 # Stage types are a REGISTRY (WO55): new techniques register themselves,

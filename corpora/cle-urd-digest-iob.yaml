@@ -1,5 +1,5 @@
 id: cle-urd-digest-iob
-task: pos-chunk-tagging
+task: tagging  # sequence labeling: CLE POS + IOB chunk per token
 sources:
   # CLE Urdu Digest IOB Tagged Corpus (International Package), Catalogue
   # No. CLE17T015 — licensed commercial resource (NOT open data).
@@ -58,17 +58,29 @@ sources:
   - kind: bucket
     id: rhtse/jobs-artifacts/cle/CLE17T015
     revision: CLE17T015-delivery-2026-12-02
-    license: CLE commercial (RIBOSE ASIA LIMITED Addendum no. 1, 24 Nov 2026) — restricted; see scope above
+    # LicenseRef-* = terms READ but restricted (contracts.py license gate):
+    # a recipe referencing this corpus is blocked from publishing until an
+    # owner license_review record exists. Terms: CLE commercial (RIBOSE ASIA
+    # LIMITED Addendum no. 1, 24 Nov 2026) — full scope in the header above.
+    license: LicenseRef-CLE17T015-commercial
     provenance: https://www.cle.org.pk (CLE Store, CLE17T015); delivered by CLE-KICS UET 2026-12-02
     sha256: 46a6bd09c026f31df1e560d5e6b654fd545a6ec08e8d4ce6280a756990c7cc03 # the delivery rar
 splits:
-  # To be fixed by the first tagger job (held-out BY FILE so no document
-  # spans train/test). Until then: no split is pinned — do not train on an
-  # unpinned split. Decontamination: every urd eval set (WO37 test, urd
-  # eval600, IVRB) must be checked for overlap with CLE17T015 text before
-  # any CLE-trained model is evaluated on them (Urdu Digest 2003-2011 text
-  # vs the rababa/WO37 news lineage — likely disjoint, must be verified).
-  train:
-    path: data/**/* (348 files, word/POS/IOB)
-    rows: 111926 # tokens
-  test: unpinned
+  # BY-FILE split — no document spans train and test. Files are ordered by
+  # their sequence number (100K_NNN_iob_tagged.txt, NNN = 001..348, which
+  # runs across every register/category block); every 10th file
+  # (NNN % 10 == 0) -> test (34 files), the other 314 -> train. The rule is
+  # content-independent and reproducible from the delivery tree alone
+  # (builder: by-file enumeration + the two sha256 pins below). Split files
+  # are materialized in the PRIVATE bucket as splits/{train,test}.iob (the
+  # source lines concatenated in NNN order) + splits/manifest.json (per-file
+  # role, as-delivered sha256 matching SHA256SUMS.txt, line count). UTF-8
+  # BOMs were stripped at file starts (346 files carried one) so no BOM
+  # token survives concatenation. rows = lines (sentences); tokens:
+  # train 100,987 / test 10,939 (111,926 total, the full delivery).
+  # Decontamination: every urd eval set (WO37 test, urd eval600, IVRB) must
+  # be checked for text overlap with CLE17T015 before any CLE-trained model
+  # is evaluated on them (Urdu Digest 2003-2011 magazine text vs the
+  # rababa/WO37 news lineage — likely disjoint, must be verified).
+  train: {path: splits/train.iob, rows: 1687, sha256: a5c1bf796e0baa6b3c02f8c9212786c97a49a9a1a26b15e18446915ef8fc0c1c}
+  test: {path: splits/test.iob, rows: 225, sha256: cf053436f8f5b06e038f81ad38aeeca83049b5e6f75a257ff1d70f03a6ce8719}
