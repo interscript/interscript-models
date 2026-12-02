@@ -68,6 +68,8 @@ def _to_dict(metadata: ModelMetadata) -> dict[str, Any]:
         data["parity"] = {
             "samples": metadata.parity.samples,
             "cer_delta": metadata.parity.cer_delta,
+            **({"cer_delta_limit_pp": metadata.parity.cer_delta_limit_pp}
+               if metadata.parity.cer_delta_limit_pp is not None else {}),
         }
     data["sha256"] = dict(metadata.sha256)
     return data
