@@ -67,6 +67,10 @@ class Parity:
 
     samples: int
     cer_delta: float  # percentage points
+    # Optional pre-registered enforcement limit recorded at gate time (gate
+    # v2 exports with a doctrine override); None = the per-precision
+    # defaults in MAX_CER_DELTA_BY_PRECISION apply.
+    cer_delta_limit_pp: float | None = None
 
     # Quantization widens the torch-vs-ONNX gap: measured deltas on khm
     # were ~0.43pp (fp16) and ~0.84pp (int8) against the 0.2pp fp32 bar,
