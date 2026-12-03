@@ -156,6 +156,54 @@ release only if the artifact ships.
 
 ---
 
+## multi-vocalized-base-1.0 — SHIPPED (2026-11-30; index-v19 2026-12-02)
+
+Joint Hebrew + Urdu vocalization from one ByT5-base checkpoint
+(language-prefix conditioning), shipped as two folds —
+`multi-vocalized-base-1.0` (Hebrew) and `multi-vocalized-base-1.0-ur`
+(Urdu). Full record with provenance: `docs/RESULTS.md` (WO95 SHIP) and
+the model card `cards/multi-vocalized-base-1.0.md`.
+
+- Urdu raw-char CER 3.604% (WO37 protocol, 11,940 rows); Hebrew
+  corpus-level DER 5.3075% (crown window protocol); no interference on
+  either language.
+- Calibrated Clause 16(e) PASS on the matched split (calibrated AUC
+  0.5002, reference self-control 0.5); extraction / verbatim / WordNet
+  probes 0 violations; Hebrew side N/A with recorded reason.
+- Parity: Urdu fold 0.0348 pp on 600 rows; Hebrew fold gate v2 of record
+  (teacher-forced single-step agreement 0.995207; int8 stitched CER
+  6.7019 ≤ 7.2398, the limit recorded in the artifact).
+- Published: GH release `multi-vocalized-base-1.0` (both fold assets with
+  sha256 sidecars); index-v19; HF mirrors `Interscript/multi-vocalized-base-1.0`
+  and `Interscript/multi-vocalized-base-1.0-ur`.
+
+### Schedule D attribution
+
+Per Clause 4 and Schedule D of the CLE-Ribose license agreement — full
+resource citation (model card, README, documentation):
+
+> CLE Urdu Digest Corpus 1M (International Package), Catalogue No.
+> CLE12T003; CLE Urdu WordNet (International Package), Catalogue No.
+> CLE12L001. Center for Language Engineering, Al-Khawarizmi Institute
+> of Computer Science, University of Engineering and Technology,
+> Lahore, Pakistan.
+
+Standard credit line (NOTICE / credits / release notes):
+
+> Linguistic resources provided by the Center for Language Engineering
+> (CLE), Al-Khawarizmi Institute of Computer Science (KICS), University
+> of Engineering and Technology (UET), Lahore, Pakistan.
+
+The released model derives from no CLE content (zero corpus overlap,
+public-lineage gold on both sides); the citation is carried per the
+Schedule D placement rules for the certification period, exactly as on
+urd-vocalized-2.0/2.1. 16(e) records:
+`rhtse/urdu-16e-gate/urdu-16e-run-098-multi-vocalized-calibrated-matchedsplit/`
+(verdict PASS, retention 2028-11-26); compliance records in the
+access-controlled licensed repository (`interscript/pk-cle-urdu`, PRIVATE).
+
+---
+
 ## Channel notes
 
 - Index state at drafting: index-v16 serves `heb-vocalized-plane-3.0`.
