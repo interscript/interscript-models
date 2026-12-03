@@ -357,5 +357,7 @@ superseded by this record.
 SHIPPED 2026-11-30 (index-v19 2026-12-02) — both folds public; the he
 fold's gate of record is gate v2 (RESULTS.md, WO95 SHIP). Model id follows
 the WO95 candidate naming (`multi-vocalized-base-1.0`, ur fold under the
-`-ur` key). Open, not load-bearing: the per-step first-divergence
-characterization (drift experiment) never completed.
+`-ur` key). The per-step first-divergence characterization closed
+2026-12-03 (wo95-drift-exp5): 87/93 windows token-identical torch vs
+shipped fp32 ONNX, first divergence never before step 91 (median 132) —
+late accumulated drift, not an export defect (RESULTS.md, WO95 SHIP).
