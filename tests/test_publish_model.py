@@ -68,8 +68,9 @@ def test_release_notes_carry_the_attribution_block() -> None:
     # a licensed-lineage model must keep its Schedule D block across a
     # republish: the notes are regenerated from this template every time
     meta = _full_meta({"samples": 600, "cer_delta": 0.0348})
-    notes = release_notes("m-1.0", meta, "m-1.0-int8.zip", 10, "ab" * 32, [Path("m-1.0-int8.zip")],
-                          attribution="## Attribution (Schedule D)\n\nLinguistic resources provided by CLE.\n")
+    block = "## Attribution (Schedule D)\n\nLinguistic resources provided by CLE.\n"
+    notes = release_notes("m-1.0", meta, "m-1.0-int8.zip", 10, "ab" * 32,
+                          [Path("m-1.0-int8.zip")], attribution=block)
     assert notes.rstrip().endswith("Linguistic resources provided by CLE.")
     plain = release_notes("m-1.0", meta, "m-1.0-int8.zip", 10, "ab" * 32, [Path("m-1.0-int8.zip")])
     assert "Schedule D" not in plain
