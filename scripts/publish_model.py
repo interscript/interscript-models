@@ -120,7 +120,10 @@ def upsert_models_yaml(models_yaml: Path, model_id: str, block: str) -> None:
 
 
 def release_notes(model_id: str, meta: dict, filename: str, size: int,
-                  sha256: str, assets: list[Path]) -> str:
+                  sha256: str, assets: list[Path], attribution: str | None = None) -> str:
+    """Release notes are regenerated from this template on every publish;
+    `attribution` (e.g. the Schedule D block a licensed-lineage model must
+    carry) is appended verbatim so a republish never drops it."""
     lines = [
         f"# {model_id}",
         "",
@@ -147,17 +150,25 @@ def release_notes(model_id: str, meta: dict, filename: str, size: int,
         "Runtimes reassemble split parts transparently and verify every sha256:",
         "",
         "```python",
-        "from secryst import Model",
+        "from interscript.ml import Model",
         f'model = Model.load("{model_id}")',
         "```",
     ]
-    return "\n".join(lines) + "\n"
+    body = "\n".join(lines) + "\n"
+    if attribution:
+        body = body.rstrip("\n") + "\n\n" + attribution.strip("\n") + "\n"
+    return body
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model_id")
     parser.add_argument("--zip", type=Path, required=True)
+    parser.add_argument(
+        "--attribution-file", type=Path,
+        help="text appended verbatim to the release notes — the Schedule D "
+             "attribution block a licensed-lineage model must carry on every "
+             "(re)publish")
     parser.add_argument("--repo", default=DEFAULT_REPO)
     parser.add_argument(
         "--key",
@@ -212,7 +223,10 @@ def main() -> None:
 
     tag = args.model_id
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
-        fh.write(release_notes(key, meta, canonical, size, whole_sha, assets))
+        attribution = (args.attribution_file.read_text(encoding="utf-8")
+                       if args.attribution_file else None)
+        fh.write(release_notes(key, meta, canonical, size, whole_sha, assets,
+                                attribution=attribution))
         notes_path = fh.name
 
     existing = subprocess.run(
