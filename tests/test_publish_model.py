@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 pytest.importorskip("yaml")
 
-from publish_model import canonical_filename, entry_block  # noqa: E402
+from publish_model import canonical_filename, entry_block, release_notes  # noqa: E402
 
 
 def test_filename_from_metadata() -> None:
@@ -55,3 +55,22 @@ def test_index_entry_omits_absent_parity_limit() -> None:
                         [Path("x.zip")], "interscript/interscript-models", "m-1.0")
     assert "cer_delta_limit_pp" not in block
     assert yaml.safe_load(block)["m-1.0"]["parity"] == {"samples": 600, "cer_delta": 0.0348}
+
+
+def _full_meta(parity: dict) -> dict:
+    return {"id": "m-1.0", "task": "diacritization", "source_script": "Arab", "target": "Arab",
+            "tokenizer": "bytes", "opset": 14, "decoder": "kv", "precision": "int8",
+            "license": "BSD-3-Clause", "trained_from": "google/byt5-small", "metrics": [],
+            "parity": parity}
+
+
+def test_release_notes_carry_the_attribution_block() -> None:
+    # a licensed-lineage model must keep its Schedule D block across a
+    # republish: the notes are regenerated from this template every time
+    meta = _full_meta({"samples": 600, "cer_delta": 0.0348})
+    notes = release_notes("m-1.0", meta, "m-1.0-int8.zip", 10, "ab" * 32, [Path("m-1.0-int8.zip")],
+                          attribution="## Attribution (Schedule D)\n\nLinguistic resources provided by CLE.\n")
+    assert notes.rstrip().endswith("Linguistic resources provided by CLE.")
+    plain = release_notes("m-1.0", meta, "m-1.0-int8.zip", 10, "ab" * 32, [Path("m-1.0-int8.zip")])
+    assert "Schedule D" not in plain
+    assert "from secryst import" not in plain  # dead brand name in the usage snippet
