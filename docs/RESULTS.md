@@ -3018,10 +3018,22 @@ Training verdict of record (2026-11-26), verbatim:
   `Interscript/multi-vocalized-base-1.0` and
   `Interscript/multi-vocalized-base-1.0-ur`; site
   interscript.github.io#274 (joint family row, /ml quickstart, catalogue).
-- **Open:** the per-step first-divergence characterization of the he
-  fold (the dedicated drift experiment) has not completed — two runs
-  errored on script faults (wo95-drift-exp, -exp2); its result is not
-  load-bearing for this record.
+- **First-divergence characterization (closed 2026-12-03; job
+  `rhtse/6b10ccba2568543f63de6162`, wo95-drift-exp5, CPU, 1h12m):** with
+  the export gate's own reference decoder (verbatim, CPU), the torch
+  reference scores row-mean CER 0.0385 on the 45 stratified rows (93
+  windows; corpus 0.0573) and the shipped fp32 artifact decodes to 0.0657
+  under the job's onnxruntime 1.32.0. Free-running greedy, window by
+  window: **87 of 93 windows token-identical** between torch and the
+  shipped fp32 ONNX; the 6 that diverge never diverge early — the first
+  differing token is at step 91 at the earliest (median 132, q1 118, q3
+  182, max 208; none at steps 0–1). The residual is accumulated fp32
+  kernel drift late in long window generation, not an export defect —
+  the mechanism gate v2 was designed around. Three earlier runs (exp,
+  exp2, exp4) died on script faults or a broken torch arm (doubled
+  prefix; CPU/GPU placement) and are superseded by this record; the
+  job's result file did not sync off the volume before exit, so the job
+  log is the record.
 
 ## CLE17T015 POS+IOB tagger baseline run-001 — quality strong, Clause 16(e) on the boundary (2026-12-03)
 
