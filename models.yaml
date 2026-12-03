@@ -941,10 +941,10 @@ models:
     task: diacritization
     scripts: [Arab, Arab]
     precision: int8
-    filename: multi-vocalized-base-1.0-ur-int8.zip
-    url: https://github.com/interscript/interscript-models/releases/download/multi-vocalized-base-1.0/multi-vocalized-base-1.0-ur-int8.zip
-    sha256: 4f16aa0f11a539aff6753edaaaead8b5ac6e1d0ffc77ce21419ea3f0e08fcbf0
-    size: 1770872457
+    filename: multi-vocalized-base-1.0-ur-int8-r2.zip
+    url: https://github.com/interscript/interscript-models/releases/download/multi-vocalized-base-1.0/multi-vocalized-base-1.0-ur-int8-r2.zip
+    sha256: a6a76d74cf12fdefba179d4d61d06198a7a8a6de9f39f9b290f0700f455594b9
+    size: 1770872863
     metrics:
       - {name: ur_cer_row_mean, value: 0.03604, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
       - {name: he_der_corpus, value: 5.3075, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
@@ -954,10 +954,10 @@ models:
     task: diacritization
     scripts: [Hebr, Hebr]
     precision: int8
-    filename: multi-vocalized-base-1.0-int8.zip
-    url: https://github.com/interscript/interscript-models/releases/download/multi-vocalized-base-1.0/multi-vocalized-base-1.0-int8.zip
-    sha256: ba7104ea53c4eb6a54c7b0804fe1b22899106f4b7cc69f544e5e6c30ed449faf
-    size: 1770872471
+    filename: multi-vocalized-base-1.0-int8-r2.zip
+    url: https://github.com/interscript/interscript-models/releases/download/multi-vocalized-base-1.0/multi-vocalized-base-1.0-int8-r2.zip
+    sha256: 35e8bea25e72d7c87b1ab3b8af40f248862d2afd249c3d2bcf00a80fb78ee659
+    size: 1770872877
     metrics:
       - {name: ur_cer_row_mean, value: 0.03604, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
       - {name: he_der_corpus, value: 5.3075, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
