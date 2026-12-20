@@ -54,3 +54,18 @@ track is the lead-time item and starts in parallel.
 2. [ ] Owner approval: design + annotator sourcing budget.
 3. [ ] Eval build; register/dialect stratified; QC + agreement.
 4. [ ] Only then: direct-gold training (ByT5-small class precedent).
+
+## Annotation kit (2026-12-21)
+
+- `docs/annotation/pashto-eval-slice-guidelines.md` — the annotation
+  law: marks only (`strip_harakat(tgt) == src`), harakat set
+  U+064B–U+0652 + U+0670, dialect/register per row, QC (10% double
+  annotated, adjudicated).
+- `corpora/pashto-eval-slice/seed-candidates.jsonl` — 191 CC0 Common
+  Voice Pashto skeleton sentences (candidates, not gold).
+- `scripts/validate_pashto_eval_slice.py` — the load-time validator
+  (schema, skeleton purity, strip equality, vocabularies, dupes;
+  prints the dialect/register split + harakat density).
+
+Next: owner approval of the design + annotator budget — then annotation
+builds the gold slice.
