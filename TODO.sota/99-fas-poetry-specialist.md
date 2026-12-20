@@ -55,6 +55,15 @@ hf jobs uv run --flavor a100-large -d --timeout 16h --attempts 2 \
 Artifacts: `isx-training:/run-101-fas-poetry-specialist/` (best/,
 step-* ckpts, verdict.json, dropped-rows.jsonl).
 
+## Launch record (2026-12-21)
+
+Job `rhtse/6b2868e21ba84414f28814c5`
+(a100-large, detached, --timeout 16h --attempts 2, name
+run-101-fas-poetry-specialist) submitted 2026-12-20T23:46Z from
+interscript-train PR #153's script; `FAS_RUN=run-101-fas-poetry-specialist`,
+`FAS_BACKBONE=/ckpt/run-078-fas-diac-base/best`. Fleet at dispatch: no
+other Interscript big-GPU jobs running.
+
 ## Result
 
 (pending)
