@@ -67,3 +67,24 @@ harakat-annotated Ottoman dataset surfaced in this census.**
 - Human-vocalized gold eval, register-stratified; never machine-labeled.
 - Semantic invariants on all corpus gates; matched-split Clause 16(e)
   methodology; version owner-stated at ship.
+
+## Ottoman eval-slice seed + annotation kit (2026-12-21)
+
+The census found no harakat-annotated Ottoman dataset and the public
+record offered no digital vocalized source (searches: Mızraklı İlmihal
+/ Mevlid / archive.org OCR text is unusable — 153 harakat chars in the
+92k-char OCR of RE14177). The gold eval is therefore built by human
+annotation, on a public-domain-lineage skeleton seed:
+
+- `docs/annotation/ota-eval-slice-guidelines.md` — the annotation law
+  (marks only: `strip_harakat(tgt) == src`; harakat set U+064B–U+0652
+  + U+0670; era/register per row; QC 10% double annotated).
+- `corpora/ota-eval-slice/seed-candidates.jsonl` — 296 undiacritized
+  Ottoman skeletons from the **UD_Ottoman_Turkish-BOUN** test split
+  (`text_arabic`; 400 test sentences, 97 with sporadic harakat
+  excluded), 15–300 chars, with the UD Latin transcription as an
+  annotator aid. **License: CC BY-SA 4.0** — the derived slice inherits
+  the share-alike (owner license call recorded here).
+- `scripts/validate_ota_eval_slice.py` — load-time validator.
+
+Next: human annotation (annotator sourcing / budget owner-stated).
