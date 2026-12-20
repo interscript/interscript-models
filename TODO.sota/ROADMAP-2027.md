@@ -5,6 +5,12 @@ own WO before execution; the owner gates each launch, version, and license
 waiver. This file is the survey record: what the org holds, what the
 public record shows, and the ranked order that falls out of both.
 
+**Status (2026-12-21):** R1 executed — WO94 closed NEGATIVE (the
+proportion lever is closed; nothing ships, the crown `fas-vocalized-base-1.0`
+stays). R2/R3/R4 zero-GPU first WOs run: **WO96** (Ottoman license census),
+**WO97** (Jawi mining probe — NO VERIFIED SOURCE), **WO98** (Pashto
+eval-slice design). R5 stays parked.
+
 Inputs: `corpora/` + `corpora/PROVENANCE.md` (full corpus census,
 2026-11-25), `models.yaml` (index-v17), WO89 Track B matrix,
 WO56 Plane B targets, WO66 Persian registers, WO92/93 method ledgers,
