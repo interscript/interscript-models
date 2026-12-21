@@ -1,0 +1,24 @@
+{
+ "stage": "wo99-parity600",
+ "status": "EVAL SLICE for the publication parity gate (>=500 samples) of the WO99 poetry-register specialist export fas-vocalized-poetry-1.0. Gating data only, never training data.",
+ "date": "2026-12-21",
+ "provenance": {
+  "method": "seed-42 uniform sample without replacement (600 of 3,497 rows; random.Random(42).sample over sorted row indices) over the pinned Ganjoor vocalized-poetry gate instrument (run-089-fas-poetry-eval/fas-poetry-eval.jsonl, sha256 94f318f6…; the WO99 trainer's poetry gate). Rows verbatim, src/tgt whitespace-stripped (eval600 house convention). Reproducible from (instrument sha256, 3497, 600, seed 42) alone. The instrument carries 27 duplicate-src groups (74 extra rows; 13 with >1 tgt variant) and is sampled as-is (uniform over rows): the slice has 598 unique srcs in 600 rows.",
+  "decode_input": "src",
+  "scoring_reference": "tgt",
+  "decontamination": "inherited by construction — the WO99 trainer's holdout exclusion (same law as run-099) verified 0 curriculum rows matching the pinned eval/test content (dropped-rows.jsonl absent, 0 dropped; the assertion held in-job 2026-12-21) before the run-101 curriculum was written"
+ },
+ "slices": [
+  {
+   "file": "fas_poetry_eval_600.jsonl",
+   "rows": 600,
+   "sha256": "ab2b90050529682993c2718c58867542241019bba288e64f45c3142cd06fc0ce",
+   "source": "isx-training:/run-089-fas-poetry-eval/fas-poetry-eval.jsonl (3,497 rows), seed-42 sample",
+   "channel": "hf://buckets/Interscript/isx-training/run-089-fas-poetry-eval/fas-poetry-eval.jsonl",
+   "channel_full_sha256": "94f318f688b556bea7cb6011570c6d64043bf8b38c939e218199426ad49b48e6",
+   "channel_full_rows": 3497,
+   "specialist_checkpoint": "isx-training:/run-101-fas-poetry-specialist/best (model.safetensors sha256 4472bbf34ae11b93507ccea39e550b53ca917b117b9ffe8bbe8caf9caf3f517e, 2,326,643,632 B) — the WO99 poetry-register specialist torch source (run-101; Ganjoor-only curriculum, init run-078-fas-diac-base/best; WO99 PASS: poetry 0.148401 row-mean raw CER on the 3,497-row instrument)",
+   "protocol": "greedy num_beams=1 MAXLEN 256 (the crown protocol of record; the WO99 trainer eval protocol)"
+  }
+ ]
+}
