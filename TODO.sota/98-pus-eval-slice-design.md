@@ -61,8 +61,10 @@ track is the lead-time item and starts in parallel.
   law: marks only (`strip_harakat(tgt) == src`), harakat set
   U+064B–U+0652 + U+0670, dialect/register per row, QC (10% double
   annotated, adjudicated).
-- `corpora/pashto-eval-slice/seed-candidates.jsonl` — 191 CC0 Common
-  Voice Pashto skeleton sentences (candidates, not gold).
+- `corpora/pashto-eval-slice/seed-candidates.jsonl` — **500** CC0 Common
+  Voice Pashto skeleton sentences (candidates, not gold) — the design's
+  first-tranche size: the first 500 unique filtered sentences of the
+  train split in dataset order (3,368 rows → 3,223 unique candidates).
 - `scripts/validate_pashto_eval_slice.py` — the load-time validator
   (schema, skeleton purity, strip equality, vocabularies, dupes;
   prints the dialect/register split + harakat density).
