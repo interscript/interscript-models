@@ -66,8 +66,9 @@ Required fields: `id`, `src`, `tgt`, `dialect`, `register`, `source`
 
 ## Seed candidates
 
-`corpora/pashto-eval-slice/seed-candidates.jsonl` — 191 undiacritized
+`corpora/pashto-eval-slice/seed-candidates.jsonl` — 500 undiacritized
 Pashto sentences from Mozilla Common Voice Pashto (CC0; the
 `SherwinDesouza/pashto-common-voice-20` HF export), 15–200 chars,
-harakat-free. Re-verify the license at intake. These are skeleton
+harakat-free (the first 500 unique filtered sentences in dataset order).
+Re-verify the license at intake. These are skeleton
 candidates only — none is gold until a human annotates it.

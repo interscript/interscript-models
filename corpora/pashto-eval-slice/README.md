@@ -1,8 +1,10 @@
 # pashto-eval-slice — seed candidates (WO98 · SOTA-2027 R4)
 
-`seed-candidates.jsonl` — 191 undiacritized Pashto sentences from
+`seed-candidates.jsonl` — 500 undiacritized Pashto sentences from
 Mozilla Common Voice Pashto (CC0; the `SherwinDesouza/pashto-common-voice-20`
-HF export), filtered to 15–200 characters and harakat-free skeletons.
+HF export), filtered to 15–200 characters and harakat-free skeletons —
+the first 500 unique filtered sentences in dataset order (train split,
+3,368 rows → 3,223 unique candidates), the design's first-tranche size.
 `cv_sentence_id` / `cv_up_votes` carry the Common Voice provenance.
 
 These are **skeleton candidates**, not gold: the gold eval is the
