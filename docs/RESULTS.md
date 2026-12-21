@@ -3103,3 +3103,65 @@ trained pool — dedup-aware training is the first lever to test before any
 future tagger release. The intended consumer of this tagger is knowledge
 injection into the Urdu vocalizer; a model trained that way runs its own
 16(e), pre-registered, on a decontaminated, length-matched split.
+
+## WO99 fas-vocalized-poetry-1.0 SHIP — poetry-register specialist beside the crown (2026-12-22)
+
+The Persian poetry-register specialist ships as
+**fas-vocalized-poetry-1.0** (IMF v1, int8 dynamic, decoder kv, opset
+14; the run-101 lineage), released 2026-12-22 on GH release
+`fas-vocalized-poetry-1.0`. This is the WO17 two-model register line:
+the specialist ships BESIDE the crown `fas-vocalized-base-1.0` (the
+crown stays the general model; per-input routing is a later owner
+decision).
+
+| model | poetry eval row-mean raw CER (3,497) | clean docs (7,621) |
+|---|---|---|
+| baseline (crown) | 0.3367 | **0.6527** |
+| register-arm precedent | 0.1655 | — |
+| run-099 curriculum arm | 0.151375 | 0.8526 |
+| **fas-vocalized-poetry-1.0** | **0.148401** | 0.199303 (informational) |
+| WO99 gate (pre-registered) | ≤ 0.151375 | — |
+
+- **Training verdict (WO99, run-101-fas-poetry-specialist, job
+  `6b2868e21ba84414f28814c5`, 2026-12-21; verdict.json sha `498d11df…`):
+  PASS** — owned by the pre-registered gate: poetry gate 0.148401
+  (word_acc 0.048041; gate ≤ 0.151375); docs-clean informational
+  0.199303 (the crown stays the general model); ganjoor held-out shard
+  7 (5,000 rows) 0.037071; holdout exclusion 0 rows dropped. Init
+  `run-078-fas-diac-base/best` (crown lineage), vocalized Ganjoor
+  poetry only (215,067 rows, fas-ganjoor shards 0–6) — pre-registration
+  `TODO.sota/99-fas-poetry-specialist.md` (models#537), trainer
+  `interscript-train` #153.
+- **Ship chain.** Slice: `conformance/wo99/fas_poetry_eval_600.jsonl`
+  + `manifest.json` (models#542) — seed-42 sample (600 of 3,497) of the
+  pinned Ganjoor poetry gate instrument (sha `94f318f6…`), sha
+  `ab2b9005…`; specialist state-dict identity pin `4472bbf3…`
+  (2,326,643,632 B). Export: `wo99_fas_ship_export_hf.py`
+  (`interscript-train` #154), job `6b293add1ba84414f289033e` (a100-large,
+  3.1 h) — torch reference vs gold 15.4951pp; fp32 zip 15.5377pp; int8
+  zip 15.4767pp; int8 parity **cer_delta 0.0184pp** (≤ 2.0 PASS);
+  fp32-vs-torch sanity flips 2/600.
+- **Flip gate FAIL → gate v2 (WO95 precedent).** The WO03 1%-flip gate
+  failed: 45/600 rows (7.5%) differ int8 vs fp32 — the low-margin
+  poetry signature (word_acc 4.8%). Retro root cause via job
+  `6b29678a1934d40f2283c51c` (a100-large, 1878 s,
+  `wo99_gate_v2_analysis_hf.py`, `interscript-train` #155):
+  teacher-forced single-step top-1 agreement torch vs fp32 ONNX
+  **1.0** (0/38,872 positions; defect gate ≥ 0.99 PASS); int8
+  teacher-forced agreement **0.994546** (212/38,872), with
+  `flip_low_margin_share` **1.0** — every flip is at a position whose
+  fp32 margin is below p10 (0.0379; quantiles p1 0.0034 / p50 0.2645),
+  confident flip rate 0.0; quality gate: int8 CER 15.4767 ≤ torch ref
+  15.4951 + 3.5 = 18.9951 PASS. `gate_v2_pass: true`. Flips are
+  near-tie rounding, not an export defect.
+- **Ganjoor lineage:** Ganjoor vocalized corpus — CC BY-SA 3.0
+  (site-stated; WO94 license record); share-alike — the weights carry
+  the copyleft dependency note (the tashkeela lane).
+- **Ship:** GH release `fas-vocalized-poetry-1.0` — asset
+  `fas-vocalized-poetry-1.0-int8.zip` (1,770,324,142 B, sha256
+  `ab48dc8b4597d645d025a45d630aa4333a9524cc1907582ad008b00b002b8999`)
+  + sidecar; metadata repacked to the RESULTS anchor only (ONNX members
+  byte-identical to the gated export; strict validator green);
+  models.yaml entry; conformance vectors
+  `conformance/fas-vocalized-poetry-1.0-vectors.json` (600 rows);
+  HF mirror `Interscript/fas-vocalized-poetry-1.0`.
