@@ -79,12 +79,14 @@ annotation, on a public-domain-lineage skeleton seed:
 - `docs/annotation/ota-eval-slice-guidelines.md` — the annotation law
   (marks only: `strip_harakat(tgt) == src`; harakat set U+064B–U+0652
   + U+0670; era/register per row; QC 10% double annotated).
-- `corpora/ota-eval-slice/seed-candidates.jsonl` — 296 undiacritized
-  Ottoman skeletons from the **UD_Ottoman_Turkish-BOUN** test split
-  (`text_arabic`; 400 test sentences, 97 with sporadic harakat
-  excluded), 15–300 chars, with the UD Latin transcription as an
-  annotator aid. **License: CC BY-SA 4.0** — the derived slice inherits
-  the share-alike (owner license call recorded here).
+- `corpora/ota-eval-slice/seed-candidates.jsonl` — **378** undiacritized
+  Ottoman skeletons: the full harakat-free pool of
+  **UD_Ottoman_Turkish-BOUN** (`text_arabic`; test 400 sentences → 296
+  kept, train 114 → 82 kept after the cross-split dup check; rows with
+  sporadic harakat excluded), 15–300 chars, with the UD Latin
+  transcription as an annotator aid. **License: CC BY-SA 4.0** — the
+  derived slice inherits the share-alike (owner license call recorded
+  here).
 - `scripts/validate_ota_eval_slice.py` — load-time validator.
 
 Next: human annotation (annotator sourcing / budget owner-stated).
