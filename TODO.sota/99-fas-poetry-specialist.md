@@ -64,6 +64,31 @@ interscript-train PR #153's script; `FAS_RUN=run-101-fas-poetry-specialist`,
 `FAS_BACKBONE=/ckpt/run-078-fas-diac-base/best`. Fleet at dispatch: no
 other Interscript big-GPU jobs running.
 
-## Result
+## Result — VERDICT PASS (2026-12-21)
 
-(pending)
+Job `rhtse/6b2868e21ba84414f28814c5` COMPLETED 2026-12-21T01:47:40Z
+(a100-large, 2.0 h, 20,160 steps, 3 epochs, nan_skips 0). Verdict
+VERBATIM (verdict.json sha256
+498d11df6e38640a87b17716e08ee32325a3957421c77f7cdb15de4493049700):
+
+```json
+{"run": "run-101-fas-poetry-specialist", "backbone": "/ckpt/run-078-fas-diac-base/best", "curriculum": {"ganjoor": 215067, "docs": 0}, "epochs": 3, "steps": 20160, "nan_skips": 0, "poetry_gate": {"tag": "poetry", "rows": 3497, "cer_row_mean": 0.148401, "word_acc": 0.048041, "gate_row_mean_max": 0.151375, "gate_pass": true, "baseline": 0.3367, "register_arm_precedent": 0.1655, "run_099_precedent": 0.151375}, "docs_clean_informational": {"tag": "docs-clean", "rows": 7621, "cer_row_mean": 0.199303, "word_acc": 0.000262, "instrument": "wo94-docs-instrument/docs-test-clean (7,621 rows)", "note": "informational — a register specialist may regress on docs; the crown stays the general model"}, "ganjoor_val": {"tag": "ganjoor-val5k", "rows": 5000, "cer_row_mean": 0.037071, "word_acc": 0.4698}, "verdict": "PASS"}
+```
+
+- **Poetry gate PASS**: pinned Ganjoor 3,497-verse row-mean raw CER
+  **0.148401** (word_acc 0.048041) — clears the pre-registered bar
+  (≤ 0.151375) by 0.0030 and beats the run-099 precedent (15.1375%) and
+  the register-arm precedent (16.55%); baseline 33.67%.
+- **Informational**: clean docs instrument 7,621 rows — 19.93%
+  (word_acc 0.0262%) — the expected specialist trade against the
+  crown's 0.6527%; the crown stays the general model. Ganjoor held-out
+  shard 7 (5,000 rows): 3.7071% (word_acc 46.98%).
+- Holdout exclusion: 0 ganjoor rows dropped (0 curriculum rows overlap
+  the pinned evals).
+- **Disposition**: the poetry specialist ships BESIDE the crown
+  (`fas-vocalized-base-1.0`) under the WO17 two-model line; routing per
+  input is a later owner decision; export/release naming owner-held.
+- Artifacts: `isx-training:/run-101-fas-poetry-specialist/` (best/
+  model.safetensors 2.33 GB, epoch-0/1/2, step-0001000…020000 ckpts,
+  verdict.json sha 498d11df…, curriculum-train.jsonl 38,041,385 bytes,
+  DONE).
