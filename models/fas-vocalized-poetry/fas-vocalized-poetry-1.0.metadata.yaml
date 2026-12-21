@@ -1,0 +1,48 @@
+format: imf-v1
+id: fas-vocalized-poetry-1.0
+task: diacritization
+source_script: Arab
+target: Arab
+tokenizer: bytes
+opset: 14
+decoder: kv
+precision: int8
+license: BSD-3-Clause
+trained_from: 'run-101-fas-poetry-specialist/best (model.safetensors sha256 4472bbf34ae11b93507ccea39e550b53ca917b117b9ffe8bbe8caf9caf3f517e):
+  ByT5-base, init run-078-fas-diac-base/best (the fas-vocalized-base-1.0 crown lineage),
+  3 epochs bs 16x2 MAXLEN 256 on the vocalized Ganjoor poetry train split 215,067
+  rows (fas-ganjoor shards 0-6, holdout exclusion 0 rows dropped; corpus manifest
+  sha256 81a25fe02e058fdc112903e76cfc2ce91da109e6728a2a6004f9407986d0cdfb) — the WO99
+  poetry-register specialist (two-model line beside fas-vocalized-base-1.0; the crown
+  stays the general model); poetry gate of record 0.148401 row-mean raw CER on the
+  pinned 3,497-verse Ganjoor eval (gate <= 0.151375; baseline 0.3367; run-099 precedent
+  0.151375) — WO99 verdict 2026-12-21. Persian poetry: Ganjoor vocalized corpus —
+  CC BY-SA 3.0 (site-stated; WO94 license record) — share-alike: the weights carry
+  the copyleft dependency note (the tashkeela lane).'
+metrics:
+- name: poetry_cer_row_mean
+  value: 0.148401
+  protocol: greedy num_beams=1 MAXLEN 256 bs 16, row-mean raw CER on the pinned 3,497-verse
+    Ganjoor poetry eval (word_acc 0.048041)
+  source: isx-training:/run-101-fas-poetry-specialist/verdict.json sha256 498d11df6e38640a87b17716e08ee32325a3957421c77f7cdb15de4493049700
+    (WO99) (interscript-models docs/RESULTS.md#wo99-fas-vocalized-poetry-10-ship-poetry-register-specialist-beside-the-crown-2026-12-22)
+- name: docs_cer_row_mean_informational
+  value: 0.199303
+  protocol: greedy num_beams=1 MAXLEN 256 bs 16, row-mean raw CER on the 7,621-row
+    clean docs instrument (word_acc 0.000262; informational — the crown stays the
+    general model)
+  source: isx-training:/run-101-fas-poetry-specialist/verdict.json (WO99) (interscript-models
+    docs/RESULTS.md#wo99-fas-vocalized-poetry-10-ship-poetry-register-specialist-beside-the-crown-2026-12-22)
+- name: ganjoor_val_cer_row_mean
+  value: 0.037071
+  protocol: greedy num_beams=1 MAXLEN 256 bs 16, row-mean raw CER on the 5,000-row
+    Ganjoor held-out shard 7 (word_acc 0.4698)
+  source: isx-training:/run-101-fas-poetry-specialist/verdict.json (WO99) (interscript-models
+    docs/RESULTS.md#wo99-fas-vocalized-poetry-10-ship-poetry-register-specialist-beside-the-crown-2026-12-22)
+parity:
+  samples: 600
+  cer_delta: 0.0184
+sha256:
+  decoder-kv.onnx: 3783718d1fb9281db2e1a390ca5a3f814dd7bf23831a4f5efc294c7d0968255f
+  decoder.onnx: 847be607c51cacb6180035aedcda1d37a6997e8ee21fc63bdf19d84c44bdac70
+  encoder.onnx: de048853b40a1261924cd6d43a55d7560474cc28f35645e73429025e1e613278
