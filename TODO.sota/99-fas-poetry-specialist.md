@@ -92,3 +92,32 @@ VERBATIM (verdict.json sha256
   model.safetensors 2.33 GB, epoch-0/1/2, step-0001000…020000 ckpts,
   verdict.json sha 498d11df…, curriculum-train.jsonl 38,041,385 bytes,
   DONE).
+
+## Ship — fas-vocalized-poetry-1.0 (2026-12-22)
+
+- **Name:** `fas-vocalized-poetry-1.0` (WO87 naming law
+  `{lang}-{target}[-{tier}]-{major.minor}`, register tier `poetry`,
+  beside the crown `fas-vocalized-base-1.0`).
+- **Slice (models#542):** `conformance/wo99/fas_poetry_eval_600.jsonl`
+  + `manifest.json` — seed-42 sample (600 of 3,497) of the pinned
+  Ganjoor poetry gate instrument; sha `ab2b9005…`; specialist
+  state-dict pin `4472bbf3…` (2,326,643,632 B).
+- **Export (`interscript-train` #154):** job
+  `6b293add1ba84414f289033e` (a100-large, 3.1 h) — torch ref vs gold
+  15.4951pp; fp32 zip 15.5377pp; int8 zip 15.4767pp; int8 parity
+  cer_delta 0.0184pp PASS; row flip rate 45/600 = 7.5% → the WO03 1%
+  flip gate FAIL.
+- **Gate v2 (`interscript-train` #155; job
+  `6b29678a1934d40f2283c51c`, 1878 s):** teacher-forced single-step
+  top-1 agreement torch vs fp32 ONNX **1.0** (0/38,872) — defect gate
+  PASS; int8 teacher-forced 0.994546 (212/38,872) all at margin < p10
+  (flip_low_margin_share 1.0; confident flip rate 0.0); quality gate
+  int8 CER 15.4767 ≤ 15.4951 + 3.5 PASS → `gate_v2_pass: true`.
+- **Artifact:** `fas-vocalized-poetry-1.0-int8.zip` (1,770,324,142 B,
+  sha256 `ab48dc8b4597d645d025a45d630aa4333a9524cc1907582ad008b00b002b8999`;
+  metadata repacked to add the RESULTS anchor, ONNX members
+  byte-identical); strict validator green.
+- **Ship:** GH release `fas-vocalized-poetry-1.0`; models.yaml entry;
+  conformance vectors `conformance/fas-vocalized-poetry-1.0-vectors.json`;
+  HF mirror `Interscript/fas-vocalized-poetry-1.0`; record
+  `docs/RESULTS.md#wo99-fas-vocalized-poetry-10-ship-poetry-register-specialist-beside-the-crown-2026-12-22`.

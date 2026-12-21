@@ -5,15 +5,17 @@ own WO before execution; the owner gates each launch, version, and license
 waiver. This file is the survey record: what the org holds, what the
 public record shows, and the ranked order that falls out of both.
 
-**Status (2026-12-21):** R1 executed — WO94 closed NEGATIVE (the
-proportion lever is closed; nothing ships, the crown `fas-vocalized-base-1.0`
-stays), then **WO99 PASS** — the poetry-register specialist
-(`run-101-fas-poetry-specialist`) clears the pre-registered poetry gate
-(0.148401 ≤ 0.151375) and ships beside the crown (two-model line; routing
+**Status (2026-12-22):** R1 SHIPPED — WO94 closed NEGATIVE (the
+proportion lever is closed; the crown `fas-vocalized-base-1.0` stays),
+then **WO99 PASS** — the poetry-register specialist
+(`run-101-fas-poetry-specialist`) cleared the pre-registered poetry gate
+(0.148401 ≤ 0.151375) and was released 2026-12-22 as
+**`fas-vocalized-poetry-1.0`** beside the crown (two-model line; routing
 owner-held). R2/R3/R4 zero-GPU first WOs run: **WO96** (Ottoman license
-census + eval-slice kit), **WO97** (Jawi mining probe — NO VERIFIED
-SOURCE), **WO98** (Pashto eval-slice design + annotation kit). R5 stays
-parked.
+census + eval-slice kit; seeds at the full harakat-free treebank pool,
+378), **WO97** (Jawi mining probe — NO VERIFIED SOURCE), **WO98**
+(Pashto eval-slice design + annotation kit; seeds at the first-tranche
+size, 500). R5 stays parked.
 
 Inputs: `corpora/` + `corpora/PROVENANCE.md` (full corpus census,
 2026-11-25), `models.yaml` (index-v17), WO89 Track B matrix,
