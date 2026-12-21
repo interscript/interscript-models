@@ -66,10 +66,10 @@ Required fields: `id`, `src`, `tgt`, `era`, `register`, `source`
 
 ## Seed candidates and license
 
-`corpora/ota-eval-slice/seed-candidates.jsonl` — 296 undiacritized
-Ottoman Turkish sentence skeletons from the test split of
-**UD_Ottoman_Turkish-BOUN** (`text_arabic` column; 400 test sentences,
-the 97 that already carry sporadic harakat are excluded), 15–300
-chars. The treebank is licensed **CC BY-SA 4.0** (Universal
-Dependencies) — the derived slice inherits the share-alike; the
-owner's license call is recorded in WO96.
+`corpora/ota-eval-slice/seed-candidates.jsonl` — 378 undiacritized
+Ottoman Turkish sentence skeletons from the full harakat-free pool of
+**UD_Ottoman_Turkish-BOUN** (`text_arabic` column; test 400 sentences →
+296 kept, train 114 → 82 kept; the rows that already carry sporadic
+harakat are excluded), 15–300 chars. The treebank is licensed
+**CC BY-SA 4.0** (Universal Dependencies) — the derived slice inherits
+the share-alike; the owner's license call is recorded in WO96.
