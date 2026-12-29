@@ -16,7 +16,7 @@ keywords = ["transliteration", "diacritization", "g2p", "onnx", "byt5", "depreca
 dependencies = [
   "numpy>=1.26",
   "pyyaml>=6.0",
-  "onnxruntime>=1.17",
+  "onnxruntime>=1.24.3",
 ]
 
 [project.optional-dependencies]
