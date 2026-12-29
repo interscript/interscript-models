@@ -14,7 +14,7 @@ classifiers = ["Development Status :: 7 - Inactive"]
 keywords = ["transliteration", "diacritization", "g2p", "onnx", "byt5", "deprecated"]
 
 dependencies = [
-  "numpy>=1.26",
+  "numpy>=2.2.6",
   "pyyaml>=6.0",
   "onnxruntime>=1.17",
 ]
