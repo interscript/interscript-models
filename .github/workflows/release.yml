@@ -45,7 +45,7 @@ jobs:
             extras: "export"
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: { python-version: "3.11" }
       - name: Install deps
         run: |
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: { python-version: "3.11" }
       - run: pip install -e ".[dev,export]"
       - uses: actions/download-artifact@v4
@@ -144,7 +144,7 @@ jobs:
     if: false  # enable once HF_TOKEN secret is set
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: { python-version: "3.11" }
       - run: pip install -e ".[publish]"
       - uses: actions/download-artifact@v4
