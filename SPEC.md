@@ -107,6 +107,30 @@ multi-byte scripts.
 | `SECRYST_INDEX` | index URL or local path | `models.yaml` on this repo's main |
 | `SECRYST_CACHE` | artifact cache directory | `~/.cache/secryst` |
 
+## §6 Map-level model config keys
+
+A map funcall whose argument names a model config — the `rababa`
+funcall's `config:` kwarg — resolves its `<key>` in two steps:
+
+1. A runtime-registered legacy config (`"200"`, the Rababa CBHG export)
+   keeps its legacy meaning and artifact channel.
+2. Otherwise, if `<key>` is shaped like an IMF model id — dash-separated,
+   characters `[A-Za-z0-9._-]` — it resolves as a model id against the
+   §1/§2 index on the verified channel (C1/C2): a re-verified cache hit,
+   or a sha256-verified download into the cache. A bare URL is never a
+   config key: `:` and `/` fail the shape gate.
+3. Otherwise the runtime MUST raise its named unknown-config error
+   without resolving the index.
+
+The artifact kind selects the runtime: `metadata.yaml` `kind: plane`
+runs the plane K-pass model (vocalize from scratch); any other artifact
+runs the IMF v1 byte-level greedy decode (§4, single-row greedy — the
+same run as the `infer <model-id>` channel).
+
+Precision is carried by the model id (`-fp16`, `int8static`, …; the
+index `precision:` field is informational): selecting a precision is
+selecting the id.
+
 ## Conformance kits
 
 - Golden parity kit (deterministic decode-loop fixture + reference
