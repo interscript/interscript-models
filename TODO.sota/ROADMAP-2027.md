@@ -17,6 +17,14 @@ census + eval-slice kit; seeds at the full harakat-free treebank pool,
 (Pashto eval-slice design + annotation kit; seeds at the first-tranche
 size, 500). R5 stays parked.
 
+**Status (2026-12-31):** the owner has approved the R2 license decisions
+and annotation budget and the R4 design and annotation budget; annotation
+packets for both seed kits are staged on
+`isx-training:/wo96-ota-annotation-packets/` and
+`/wo98-pus-annotation-packets/`, and the human-vocalized gold eval slices
+are the next step. The Jawi re-probes of 2026-12-31 (including the
+lead-class sweep) kept R3 at NO VERIFIED SOURCE. R5 stays parked.
+
 Inputs: `corpora/` + `corpora/PROVENANCE.md` (full corpus census,
 2026-11-25), `models.yaml` (index-v17), WO89 Track B matrix,
 WO56 Plane B targets, WO66 Persian registers, WO92/93 method ledgers,
