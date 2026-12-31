@@ -69,7 +69,7 @@ issues are listed in §3.
    (a) IPA+tone data supply (Royal Institute dictionary tones) unidentified; computed-tone rule check pending (WO82); shared external protocol missing; new technique evidence: syllable-boundary conditioning improves Thai PER 2.45→2.12 (oracle 1.83). WO20u capacity/schedule both FAILED — do not repeat.
    (b) TTS layer requires IPA+tone; RTGS deterministic layer already shipped.
    (c) Owner data ask; boundary-conditioning probe is small GPU.
-   (d) Tracked: WO82 IN_PROGRESS, #574 closed, WO67.
+   (d) Tracked: WO82 IN_PROGRESS, #574 closed, WO67. Follow-up executed 2026-12-31 (#581): syllable-boundary conditioning probe **PASS (narrow)** — clean-split PER 19.03% vs 19.29% shipped (tone 0.9757/0.9365 vs 0.9769/0.9379); candidate recipe staged, owner decision; `docs/RESULTS.md`.
 8. **R2 Ottoman / R4 Pashto annotation execution, R3 Jawi source search, R5 parked** — *human annotation*.
    (a) R2 378 and R4 500 seed skeletons staged; owner approved licenses/budgets; next is annotation → gold eval slice → gated direct-gold training. R3 still no verified source (re-probe 2026-12-31); Turath-Nusantara 240 items is an anchor, not gold. R5 parked.
    (b) New language lines are the "SOTA everywhere" expansion.
@@ -93,7 +93,7 @@ issues are listed in §3.
 1. **models** — *B9: Hebrew external-protocol reconciliation*: run shipped Hebrew crown through Nakdimon DEC/CHA/WOR/VOC and the G2P chain through phonikud/MILIM; publish protocol-matched rows. Gate for any Hebrew SOTA claim.
 2. **models** — *Khmer SOTA data lever: MekongPhon (LREC 2026) license/provenance audit + corpus import (B7)*: 1.3M pairs, <2% CER; license unverified.
 3. **models** — *Hebrew G2P stress-layer v0*: deterministic stress lexicon + morphophonology over `nikud_to_ipa`, measured on phonikud/MILIM; zero-GPU first step.
-4. **models** — *Thai syllable-boundary conditioning probe for `tha-phonemic`*: IEEE Access 2026 evidence (PER 2.45→2.12 generated, 1.83 oracle); baseline clean-v1 PER 19.29 + tone metric 0.9769/0.9379; do not rerun capacity/schedule.
+4. **models** — *Thai syllable-boundary conditioning probe for `tha-phonemic`*: IEEE Access 2026 evidence (PER 2.45→2.12 generated, 1.83 oracle); baseline clean-v1 PER 19.29 + tone metric 0.9769/0.9379; do not rerun capacity/schedule. **Executed 2026-12-31 (issue #581): PASS narrow — input-marked v6a small-4ep clean-split PER 19.03% (gate < 19.29), tone 0.9757/0.9365; candidate staged, not released; `docs/RESULTS.md`.**
 5. **models** — *R3 Jawi: adopt Turath-Nusantara (Apache-2.0, 240 items) as non-Quranic external anchor* and inspect its tashkeel track for usable vocalized lines.
 6. **models** — *Protocol-matched check of 2026 small-LM diacritizer claims* (DiacriticS: Gemma-4-E4B 2.81, Qwen3.5-0.8B 3.06, both self-reported) on the official SadeedDiac-25 evaluator; if confirmed at <4.57 for <1B params, revisit small-tier economics.
 7. **maps** — *ALA-LC 2026 intake*: Mandekan/N'ko 2026, new Hindi, revised Balinese; diff Script Expansion phase tables against the corpus.

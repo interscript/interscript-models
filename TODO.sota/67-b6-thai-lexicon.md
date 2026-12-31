@@ -95,3 +95,22 @@ the BS8/8ep fallback was not triggered). Capacity beat schedule by
 v6a (`tha-phonemic-1.0`, 19.29%) remains the lexicon-lane reference
 recipe and shipped model. Ledger: `docs/RESULTS.md` (WO20u section);
 issue #443.
+
+**WO20u syllable-boundary conditioning probe update (2026-12-31, #581):
+PASS (narrow).** Pre-registered input-only syllable-boundary markers
+(`pythainlp 5.3.5` `syllable_tokenize` engine=dict, marker `|`, same
+transform on train/dev/clean eval, target unchanged; unchanged trainer
+and `eval_thai_lex.py`) under the exact v6a small-4ep protocol
+(4 epochs, BS4, 92,672 updates, one a100-large window): clean-split
+PER **19.03%** (6,266 / 32,923 token errors; string CER 16.52) vs the
+shipped v6a 19.29% (gate `< 0.1929` **PASS**, −0.26pp; also beats
+WO20u Arm A 19.34 / Arm B 20.47). Secondary WO82 tone accuracy
+0.9757 all aligned / 0.9365 gold-toned vs 0.9769 / 0.9379 (−0.12pp /
+−0.14pp; non-gating). Marked-input v6a recipe staged as a lexicon-lane
+candidate for owner inspection; release/version owner decision;
+`tha-phonemic-1.0` remains the shipped reference. Ledger:
+`docs/RESULTS.md` (WO20u syllable-boundary section); plan of record
+`interscript-train` `scripts/wo20u-thai-syllable/README.md` (pre-reg
+commit `c886c94`); run dir
+`isx-training:/run-wo20u-thai-syllable-4ep/`; jobs
+`6b36685c96fdc27e8a63e50d` (train), `6b3688df8ed4b5948fa11645` (eval).
