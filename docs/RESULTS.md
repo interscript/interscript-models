@@ -4162,3 +4162,117 @@ remains unverified pending explicit terms from the authors (#579
 comments, 2026-12-31). No acquisition attempted in this B9 round.
 `khm-phonemic-1.0` dev CER 24.50 (997 rows) and `khm-latn-1.0` 27.42 CER
 / 59.66 EM (895 rows) remain self-protocol.
+## WO70 B9 — Thai G2P external protocol: PyThaiNLP thai-g2p-v4 rows for tha-phonemic-1.0 (2027-01-01)
+
+First external-benchmark measurement for the shipped Thai G2P artifact
+(issue #588, WO70 B9; closes the Thai row of the WO105 SOTA-2027 scan).
+Inference only — the shipped artifact is decoded as-is; nothing re-tuned.
+
+**External split availability.**
+- The IEEE Access 2026 Thai/Isarn evaluation split is **not publicly
+  obtainable**: Janyoi, Thangthai & Seresangtakul, "Transformer-Based
+  Grapheme-to-Phoneme Conversion With Knowledge Transfer for Isarn",
+  IEEE Access vol. 14, pp. 45053–45070, 23 Mar 2026, DOI
+  10.1109/ACCESS.2026.3676694 (doc 11450085; CC-BY paper). Its Thai data
+  is the prior-work corpus of Rugchatjaroen et al. (Speech Commun. 106,
+  2019; 102,530 words) and its Isarn data (4,330 words + 1,598 borrowed
+  Thai words) is from Janyoi & Seresangtakul (ECTI-CIT 12(2), 2018);
+  neither is redistributed with the paper, there is no code/data
+  repository, and the paper notes that baselines have "no official
+  implementation publicly available". Gate recorded: no public split.
+- Public shared evaluation set used instead: huggingface.co/datasets/
+  pythainlp/thai-g2p-v4-dataset (CC0-1.0), revision
+  `a85c204f8893ee58d1d33b2ca708fd3be6476a74` (github.com/PyThaiNLP/
+  thai-g2p-v4, Apache-2.0; Thai W2P + Wiktionary th-pron transliterator;
+  split grouped by first 2 characters): train 126,718 / validation
+  10,055 / test 8,076 word → `/.../` IPA rows. Pinned files: test parquet
+  sha256 `9b61ee35…`, validation `c66f5208…`, train `880618f6…`.
+  Published anchor: the dataset authors' model `pythainlp/thaig2p-v4`
+  (Apache-2.0, revision `3e16d5f7…`; trained on the train split and
+  early-stopped on validation) reports "Best validation exact-match
+  accuracy: 0.8829" — exact whole-target-string match on the 10,055-row
+  validation split (`train.py::evaluate`). No test-split number or PER
+  definition is published for this dataset.
+
+**Protocol.** Word → the shipped model's whitespace-token phoneme output
+joined without spaces vs the dataset target with `/` wrappers stripped;
+exact match is the dataset's published metric; derived metrics are
+character CER (Levenshtein over joined strings) and phoneme-token PER
+(token Levenshtein / gold tokens). Gold tokens come from `tokenize_ipa`
+(validated: reproduces the 3,210-row clean-v1 Thai gold whitespace tokens
+exactly, 0 mismatches). Decode: shipped `tha-phonemic-1.0` (file
+`tha-phonemic-1.0.zip`, 1,111,068,394 B, sha256 `cbee359e…`), single-row
+greedy via `runtime/src/interscript_ml` `Model.translate(max_len=256)`,
+byte-level ByT5. Four shards per split on cpu-xl; ~0.85 s/word.
+
+**Rows.**
+
+| split | rows | exact match % | char CER % (corpus) | token PER % (corpus) | source |
+|---|---|---|---|---|---|
+| **test** (official held-out) | 8,076 | **42.8306** (3,459) | **25.2801** | **26.3904** | this row |
+| **validation** (published-anchor split) | 10,055 | **39.5724** (3,979) | **25.1793** | **26.1323** | this row |
+| PyThaiNLP thaig2p-v4 (validation, model card) | 10,055 | 88.29 | — | — | model card (self-reported) |
+
+Row-mean char CER 18.1619% (test) / 18.885% (validation); row-mean token
+PER 18.8742% / 19.4897%. Gold tokens 111,245 (test) / 139,119
+(validation); predicted tokens 89,397 / 113,427 (the model emits ~20%
+fewer tokens than the Wiktionary tokenization: it truncates multi-syllable
+unseen compounds and often omits vowel-length `ː` marks). Error
+composition on test: of 4,617 non-exact rows, 184 become exact after
+deleting `ː` only, 200 after deleting tone letters only, 422 after
+deleting both; 2,639/8,076 rows have <0.8× the gold token count (early
+EOS on long compounds, e.g. `kɔn˨˩.weː˧` for `/kɔːn˨˩.weː˧.laː˧/`).
+Dataset noise kept as-is (no rows dropped): 12 test rows carry Thai-script
+residue inside `ipa` and 1 test row carries comma-separated alternates
+(13 non-canonical-token rows; validation: 32 + 3 = 35 rows).
+
+**Contamination / convention audit** (`tools/tha_b9_overlap_audit.py`,
+output `wo70-b9-thai-g2p-v4/overlap-audit.json`). The shipped model
+trained on the v1 lexicon split
+`run-080-thai-lexicon/tha-phonemic-train.jsonl` (28,644 rows, sha256
+`68a79971…`: ORST wordlist × pythainlp thaig2p readings). Overlap:
+**1,286/8,076 (15.92%) test words occur in the train split** and
+1,549/10,055 (15.41%) validation words; among the overlapping test words
+799/1,286 (62.1%) have targets identical to the v1 gold (mean CER 0.1173
+on the rest — the two pipelines differ in notation and length);
+validation 917/1,549 (59.2%) identical, mean CER 0.1380. On the test
+split the model's exact-match rate is **70.53% on the 1,286
+train-overlap words vs 37.58% on the 6,790 unseen words** — the 42.83%
+headline is inflated by word overlap, and the weakness on unseen
+compounds is larger than the headline suggests.
+
+**Verdict.** On the public PyThaiNLP thai-g2p-v4 split the shipped
+`tha-phonemic-1.0` is **well behind** the dataset authors' model on the
+validation split (39.57% vs 88.29% exact match) and scores 42.83% exact
+match / 25.28% char CER / 26.39% token PER on the held-out test split.
+This is Thai's external protocol row; the self-protocol clean-v1
+phoneme-token PER 19.29 (tone accuracy 0.9769/0.9379) remains the
+in-house record and is not comparable — the clean-v1 gold is itself
+pythainlp thaig2p engine output over the ORST wordlist, not Wiktionary
+IPA, and the v4 test split covers a different lexicon with unseen
+multi-syllable compounds. Caveats: no published test-split protocol
+exists for the dataset (anchor is the validation split; the exact-match
+definition is the authors' `train.py::evaluate`), 15.9% of test words are
+in our training split, and the tokenizer/aggregation conventions are
+declared in `src/harness/thai_g2p_v4.py`.
+
+**Provenance.** Jobs: `rhtse/6b36a56a96fdc27e8a645929` (shard 0),
+`rhtse/6b36a56e8ed4b5948fa165c6` (shard 1),
+`rhtse/6b36a57296fdc27e8a645933` (shard 2),
+`rhtse/6b36a5758ed4b5948fa165d3` (shard 3), `rhtse/6b36b3ee8ed4b5948fa1a346`
+(merge + overlap, cpu-upgrade). Predictions and provenance on
+`hf://buckets/Interscript/isx-training/wo70-b9-thai-g2p-v4/`:
+- `tha-phonemic-1.0.test.preds.jsonl` sha256
+  `276008794f8363355da8f746f4b0e0bc77cf162ffc87c58c1980d5f49f2735ac`
+  + `.provenance.json` (`ac092fc271de8f4554afd63c4e90016a241cceba652356c443101dd33e192b1b`);
+- `tha-phonemic-1.0.validation.preds.jsonl` sha256
+  `9c212f3a34661948b36c747caafb6aae208f44a2898bd65bdcfdd9966bf13451`
+  + `.provenance.json` (`398a70f6a75691f566ba3639370fd1f851940acbf5dcad3ebabcae1aaa36a802`);
+- `overlap-audit.json` sha256
+  `f26656a17a414eb90516666679d6945c1a7d13b5792628cdc63db6ceae3e7bc4`;
+- per-shard predictions/provenance and `verdict.shard-*.json`;
+- `SHA256SUMS.txt`; `verdict.json` sha256
+  `1aedea826f3278de6bca6260e4bafa6d80483df0562fb520503c3259366266ed`.
+- Code: `src/harness/thai_g2p_v4.py`, `benchmarks/tha_g2p_v4_eval.py`,
+  `tools/tha_b9_eval_job.py`, `tools/tha_b9_overlap_audit.py`; tests
+  `tests/test_harness_thai_g2p_v4.py`.
