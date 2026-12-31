@@ -169,7 +169,10 @@ source of the frozen conformance fixtures.
 ## Contributing a language or a technique (the isxml framework)
 
 Training is config-driven: a language is **two YAML files plus a
-held-out eval set**, never a fork of the pipeline.
+held-out eval set**, never a fork of the pipeline. The full community
+onboarding — what to bring, provenance/licence law, the two YAML shapes
+with a worked example, the pre-registered gates, and the intake path —
+is [`docs/contributing-language.md`](docs/contributing-language.md).
 
 - `corpora/<source>.yaml` — pinned, licensed dataset artifacts
   (rows + sha256; see `corpora/PROVENANCE.md` for the evidence and the
