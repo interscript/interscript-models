@@ -111,3 +111,41 @@ annotation of the packets; completed packets are merged with
 `scripts/merge_annotation_packets.py` and validated with
 `scripts/validate_ota_eval_slice.py`. No annotations or gold slice exist
 yet, and no model arm runs until the gold eval exists.
+
+## Full-text sweep (2026-12-31) — OCR text layers carry no harakat
+
+Streaming full-text sweep (counts only, no corpus text retained):
+Archive.org pre-1928 `language:ota` prints (1,779 items; 50-item systematic
+sample: 49 items with at least 1,000 Arabic letters, 11,570,771 Arabic
+letters, 10,656 marks; aggregate 0.00092 marks per letter, max 0.0050,
+median 0.0006, mean zero-mark-token share 0.9982). Targeted vocalization
+genres (turkceelifba00unse 1914: 0.0024; resimlielifbailk008800 1927:
+0.0006; mevlidierf00sircuoft 1887: 0.0002; ikyeimevlidnn00sl 1893:
+0.0005; hikayeimevlidlne00sl 1893: 0.0004; mizrakli-ilmihal: 0.0013;
+kzlaramahsusamel0001ha 1912: 0.0013; muavvertriarb00veci 1897: 0.0010;
+four sarf/nahiv grammars 1888–1909: 0.0006–0.0008): 12 items, 1,261,906
+Arabic letters, aggregate 0.00096, max 0.0024. Archive.org full-text
+search `harekeli AND language:ota` (64 hits; 30 sampled): mostly
+Latin-script studies, max 0.0035. tr.wikisource 44 Arabic-script pages:
+3,308 letters, 67 marks (0.0203; verse quotes). OpenITI MAKHZAN Ottoman
+Lines (HF OttomanNLP/OpenITI-MAKHZAN-Ottoman-Lines; Zenodo 19861912;
+CC BY-NC-SA 4.0; 248 Ottoman document parts / 3,762 lines; 230 manual +
+18 machine layers; all manuscripts): 669 of 3,512 lines carry any
+harakat, 167 fatha, 479 shadda; among 66 fatha lines, 45 reach at least
+0.5 marks per letter (average 43 letters, roughly 10 tokens), but the
+dense lines are Arabic-style (0 Persian kaf against 70 Arabic kaf; 25 of
+45 carry the Arabic al- prefix) — Arabic fragments, not Ottoman running
+text. Kotek37/Turkish-ottoman-1m (CC BY-NC 4.0; 1,000,000 rows): 7 rows
+with fatha, 8,218 with shadda (44 sampled: 0.0145 per letter, none at or
+above 0.15); Kotek37/ottoman-turkish-4m (2,716,746 rows): 42 rows with
+fatha (20 sampled: 0.0357 per letter). Other HF Ottoman sets: Akis
+Ottoman-Dataset is Latin transliteration (0 Arabic letters in 100 rows);
+CHURRO Ottoman subset 0 of 237 rows with fatha; OsmanlicaEkmek 0 of 16;
+aselimgul 0 of 758; XyperAI 0. Zenodo "harekeli": one article PDF only
+(13980353); figshare, GitHub and HF searches returned no vocalized
+dataset.
+
+**Verdict unchanged: no public human-vocalized sentence-level Ottoman
+text exists; the gold eval remains human annotation of the 378-skeleton
+seed kit, whose packets are staged on
+`isx-training:/wo96-ota-annotation-packets/`.**

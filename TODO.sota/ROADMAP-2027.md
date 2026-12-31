@@ -23,7 +23,10 @@ packets for both seed kits are staged on
 `isx-training:/wo96-ota-annotation-packets/` and
 `/wo98-pus-annotation-packets/`, and the human-vocalized gold eval slices
 are the next step. The Jawi re-probes of 2026-12-31 (including the
-lead-class sweep) kept R3 at NO VERIFIED SOURCE. R5 stays parked.
+lead-class sweep) kept R3 at NO VERIFIED SOURCE. The full-text sweeps
+of Ottoman and Pashto sources on 2026-12-31 found no usable
+human-vocalized running text, so the staged human-annotation packets
+remain the gold-eval path for R2 and R4. R5 stays parked.
 
 Inputs: `corpora/` + `corpora/PROVENANCE.md` (full corpus census,
 2026-11-25), `models.yaml` (index-v17), WO89 Track B matrix,
