@@ -48,8 +48,11 @@ model is only where the table cannot decide.
    licence. The original verification ledger is
    [`corpora/PROVENANCE.md`](../corpora/PROVENANCE.md).
 3. **Pins are immutable.** Every split declares `path`, `rows` and
-   `sha256` (the digest of the file, or of the `SHA256SUMS.txt` sidecar
-   that pins every shard). Corpus references are pinned:
+   `sha256` (the 64-lowercase-hex digest of the file, or of the
+   `SHA256SUMS.txt` sidecar that pins every shard); all three are
+   schema-required and a placeholder (`SEE-RUN`, `TODO`, any value that
+   is not 64 lowercase hex digits) is rejected by `isxml validate`. Corpus
+   references are pinned:
    `name@YYYY-MM-DD` or `name@v1[.2]`, never a moving ref (`main`,
    `latest`). Placeholders are not pins.
 4. **Data lives on the sanctioned channels.** Stage splits on a HF
@@ -76,7 +79,7 @@ the declared `id` (`isxml plan <id>` looks up `recipes/<id>.yaml`).
 | `id` | corpus id, lowercase `^[a-z][a-z0-9-]*$` |
 | `task` | `diacritization`, `g2p`, `transliteration` or `tagging` — must equal the recipe's `task` |
 | `sources[]` | ≥ 1 source: `kind`, `id`, `license`; optional `revision`, `sha256`, `mount`, `provenance`, `license_review` |
-| `splits{}` | at least `train` and `test`; each split is `{path, rows, sha256}` (other splits such as `dev`, `val`, `sadeed` are allowed) |
+| `splits{}` | at least `train` and `test`; each split is `{path, rows, sha256}` — all three required, `sha256` a 64-lowercase-hex digest (other splits such as `dev`, `val`, `sadeed` are allowed and follow the same rule) |
 | `raw`, `recovery_run` | optional recovery lineage (raw files as staged, and the run that rebuilt the splits) |
 
 `kind` is schema data, but `isxml plan` mounts only registered volume
@@ -197,8 +200,8 @@ techniques stay in `negative_results`.
 | **quality** | recipe `gates.quality` thresholds (`cer_max`, `wer_max`, `per_max`) against the metrics JSON (`{"cer": …}`) | every declared metric ≤ its threshold | yes |
 | **parity** | runtime-mode parity. Generation (`kind: generation`, default): `ort_single_cer` present, `single_vs_batched_agree` ≥ `agree_min`, and with `three_way: true` (default) `agree_bf16_ort` ≥ `agree_min`. Classification (`kind: classification`): `der_delta_pp` (or `der_reference_pp` + `der_candidate_pp`) ≤ `der_delta_max_pp` (default 0.25pp) on ≥ `min_samples` (default 500) rows | all declared criteria met | yes |
 | **license** | every source of every corpus the recipe references | none is `UNVERIFIED` / `LicenseRef-*` unless an owner `license_review` waives it | yes |
-| **conformance** | a frozen vectors file for the model (`model`, `decode.mode: single-row-greedy`, ≥ 1 `src`/`out` row); byte-exact reproduction of every row by the runtime (`isxml conformance`) | vectors valid and runtime byte-exact | yes |
-| **regression** | metrics vs the registry's best-known numbers | never blocks — flags for owner waiver | flag only |
+| **conformance** | a frozen vectors file for the model (`model`, `decode.mode: single-row-greedy`, ≥ 1 `src`/`out` row) — supplied to the gate with `--conformance`; byte-exact reproduction of every row by the runtime (`isxml conformance`) | vectors valid and runtime byte-exact | yes |
+| **regression** | metrics vs the registry's best-known numbers — supplied with `--registry` | never blocks — flags for owner waiver | flag only |
 | **budgets** | declared `perf.size_mb` / `perf.decode_ms_per_row` vs actual index entry / measurement | within the declared budget | yes, when declared |
 | **graph_io** | ONNX graph inputs/outputs are fp32 (WO79) | fp32-clean boundary | yes, at export/publish |
 
@@ -337,7 +340,8 @@ isxml validate
 isxml plan fas-diac --run <run-id>
 
 # 3. Evaluate the gates against your metrics/parity JSON
-isxml gate <recipe> --metrics metrics.json --parity parity.json
+isxml gate <recipe> --metrics metrics.json --parity parity.json \
+  --conformance conformance/<vectors>.json [--registry <baseline.yaml>]
 
 # 4. Byte-exact conformance of an exported IMF zip
 isxml conformance --vectors conformance/<vectors>.json --zip <model>.zip
@@ -361,6 +365,24 @@ Input file shapes for step 3:
 For a `kind: classification` parity gate, supply
 `{"der_reference_pp": …, "der_candidate_pp": …, "samples": 500}` (or
 `der_delta_pp`).
+
+`--conformance` points at the model's frozen vectors file (for the
+worked example: `conformance/fas-diac-base-vectors.json`); without it
+the conformance gate fails loudly. `--registry` points at the
+regression baseline: either a baseline map keyed by recipe id —
+
+```yaml
+fas-diac:
+  best: {cer: 0.0052}
+```
+
+— or a `models.yaml`-style index (top-level `models:`), where an entry's
+best-known numbers come from its `best` block or its `metrics:` list;
+entries declare the recipe they train with `recipe: <recipe-id>`.
+Numbers are compared as recorded, so the metrics JSON must use the same
+metric name and convention as the baseline entry. The regression gate
+is flag-only: a worse candidate is reported for owner waiver, never a
+non-zero exit.
 
 CI on a PR runs `isxml validate`, the pytest matrix, `ruff check src
 tests`, and a non-blocking `mypy src`. No GPU time is triggered by a
@@ -387,14 +409,22 @@ owner-gated), and byte-exact `isxml conformance` against a zip (no
 artifact was downloaded). The gate fixture inputs are schema-shape
 samples used to exercise the gate logic, not measurements.
 
+Follow-up after the #591/#592 fixes: the same command with
+`--conformance conformance/fas-diac-base-vectors.json` exits 0 with
+`PASS conformance: 11 vectors, single-row-greedy` (all other gates
+PASS); `isxml validate` stays `0 problem(s), 1 owner-blocked`.
+
 ## Known gaps
 
-Found by the dry-run above and tracked separately (not patched around):
+Found by the dry-run above and tracked separately. Both are now fixed:
 
-- **#591** — `isxml gate` has no `--conformance` (or registry) option,
-  so the CLI's conformance gate always reports missing input and the
-  verb exits 1 even for a complete recipe; the regression gate also
-  never receives a baseline from the CLI.
-- **#592** — the schema does not enforce `sha256` / `rows` on corpus
-  splits, although the provenance law requires sha256 pins (the shipped
-  `corpora/khm-latn.yaml` still carries `SEE-RUN` placeholders).
+- **#591** — `isxml gate` accepts `--conformance` and `--registry` and
+  forwards both to the gate registry; `check_publish_ready` passes
+  `conformance_path` into `evaluate()` so its gate map agrees with the
+  separate file check (and refuses invalid vectors).
+- **#592** — `SplitSpec` now requires `path`, `rows` and a 64-hex
+  `sha256` on every split (placeholders are rejected by the schema); the
+  shipped `corpora/khm-latn.yaml` `SEE-RUN` placeholders were replaced
+  with the digests computed from the staged bucket files, and
+  `corpora/qcri-wiki.yaml`'s unpinned `test`/`sadeed` splits were pinned
+  from the source dataset files.

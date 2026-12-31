@@ -3,10 +3,11 @@
 A corpus is a pinned, licensed dataset artifact; a recipe is a
 per-language DAG of registered stages with machine-checkable gates.
 `isxml validate` rejects contract violations before any GPU time is
-spent. Standing laws enforced here: test split mandatory, corpus pins
-are dates or versions (never moving refs), stages must be
-implementable (route or params), and diacritization recipes may never
-declare an LLM teacher (TODO.sota/52).
+spent. Standing laws enforced here: test split mandatory, every split
+sha256-pinned (64-hex; placeholders are not pins), corpus pins are
+dates or versions (never moving refs), stages must be implementable
+(route or params), and diacritization recipes may never declare an LLM
+teacher (TODO.sota/52).
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ CORPUS_REF_RE = re.compile(
     r"(?:#(?P<split>[a-z0-9-]+))?$"
 )
 LLM_TEACHER_RE = re.compile(r"llm|gpt|claude|gemini|glm", re.IGNORECASE)
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")  # the split file or its SHA256SUMS.txt sidecar
 
 
 class _Strict(BaseModel):
@@ -87,9 +89,24 @@ class CorpusSource(_Strict):
 
 
 class SplitSpec(_Strict):
+    """A split pins its path, row count and sha256 digest — the
+    provenance law ("every split declares path, rows and sha256;
+    placeholders are not pins") enforced by the schema."""
+
     path: str
-    rows: int | None = Field(default=None, ge=0)
-    sha256: str | None = None
+    rows: int = Field(ge=0)
+    sha256: str
+
+    @field_validator("sha256")
+    @classmethod
+    def _pin(cls, v: str) -> str:
+        if not SHA256_RE.fullmatch(v):
+            raise ValueError(
+                "sha256 must be the 64-lowercase-hex digest of the split "
+                "file (or of the SHA256SUMS.txt sidecar that pins every "
+                "shard) — placeholders are not pins"
+            )
+        return v
 
 
 class CorpusSpec(_Strict):

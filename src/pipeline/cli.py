@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from pipeline.contracts import load_recipe, validate_recipe_dir
-from pipeline.gates import evaluate
+from pipeline.gates import evaluate, load_registry_baseline
 from pipeline.planner import DEFAULT_CORPORA_DIR, plan_stage
 from pipeline.runner import Runner
 
@@ -73,7 +73,20 @@ def cmd_gate(args: argparse.Namespace) -> int:
         if args.parity
         else None
     )
-    results = evaluate(recipe, args.corpora, metrics=metrics, parity=parity)
+    registry = None
+    if args.registry:
+        try:
+            registry = load_registry_baseline(args.registry)
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"registry: {e}") from e
+    results = evaluate(
+        recipe,
+        args.corpora,
+        metrics=metrics,
+        parity=parity,
+        conformance_path=args.conformance,
+        registry=registry,
+    )
     failed = False
     for g in results:
         mark = "PASS" if g.passed else "FAIL"
@@ -151,6 +164,18 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("recipe", help="recipe id (e.g. urd-diac)")
     g.add_argument("--metrics", help="metrics JSON file (e.g. {\"cer\": 0.0352})")
     g.add_argument("--parity", help="parity JSON file (single-row + three-way)")
+    g.add_argument(
+        "--conformance",
+        type=Path,
+        help="conformance vectors JSON file for the model "
+        "(e.g. conformance/fas-diac-base-vectors.json)",
+    )
+    g.add_argument(
+        "--registry",
+        type=Path,
+        help="regression baseline source: models.yaml-shaped index or a "
+        "{<recipe-id>: {best: {<metric>: <value>}}} YAML/JSON mapping",
+    )
     g.add_argument("--recipes", type=Path, default=REPO_ROOT / "recipes")
     g.add_argument("--corpora", type=Path, default=DEFAULT_CORPORA_DIR)
     g.set_defaults(fn=cmd_gate)

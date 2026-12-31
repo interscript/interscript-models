@@ -187,7 +187,7 @@ The spine validates everything before any GPU time is spent:
 ```sh
 isxml validate                                  # contracts (CI-enforced)
 isxml plan <recipe> --run <run-id>              # exact job argv, dry-run
-isxml gate <recipe> --metrics m.json --parity p.json
+isxml gate <recipe> --metrics m.json --parity p.json --conformance conformance/….json [--registry baseline.yaml]
 isxml conformance --vectors conformance/… --zip model.zip
 ```
 

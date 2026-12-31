@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
+import yaml
+
 from pipeline.contracts import (
     ParityGate as ParityGateSpec,
 )
@@ -285,6 +287,79 @@ class RegressionGate(BaseGate):
         return GateResult("regression", True, "at parity with registry")
 
 
+def _numeric_metrics(values: Any) -> dict[str, float]:
+    if not isinstance(values, dict):
+        return {}
+    return {
+        str(name): value
+        for name, value in values.items()
+        if isinstance(value, (int, float)) and not isinstance(value, bool)
+    }
+
+
+def _entry_best(entry: Any) -> dict[str, float]:
+    """Best-known numbers for one registry entry: its explicit `best`
+    block when declared, else its `metrics:` list rendered as
+    {name: value} (models.yaml shape)."""
+    if not isinstance(entry, dict):
+        return {}
+    if isinstance(entry.get("best"), dict):
+        return _numeric_metrics(entry["best"])
+    best: dict[str, float] = {}
+    for metric in entry.get("metrics") or []:
+        if not isinstance(metric, dict):
+            continue
+        name = metric.get("name")
+        value = metric.get("value")
+        if name is not None and isinstance(value, (int, float)) and not isinstance(
+            value, bool
+        ):
+            best[str(name)] = value
+    return best
+
+
+def load_registry_baseline(path: Path) -> dict[str, dict[str, dict[str, float]]]:
+    """Load the regression gate's baseline map from a registry source.
+
+    Two document shapes are accepted (YAML or JSON):
+
+    - a baseline map keyed by recipe id, either in the gate's native
+      shape (`{<recipe-id>: {"best": {<metric>: <value>}}}`) or as a
+      flat `{<recipe-id>: {<metric>: <value>}}` mapping;
+    - a models.yaml-style index (top-level `models:`): each entry's
+      best-known numbers are its explicit `best` block when declared,
+      else its `metrics:` list rendered as `{name: value}`. The entry is
+      keyed by its model id, and by its `recipe` field when the entry
+      declares the recipe it trains.
+
+    Numbers are compared as recorded: the metrics JSON handed to the gate
+    must use the same metric names and convention as the baseline entry.
+    """
+    body = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(body, dict):
+        raise ValueError(f"registry {path}: expected a YAML mapping")
+    if "models" in body:
+        models = body["models"]
+        if not isinstance(models, dict):
+            raise ValueError(f"registry {path}: 'models' must be a mapping")
+        out: dict[str, dict[str, dict[str, float]]] = {}
+        for model_id, entry in models.items():
+            best = _entry_best(entry)
+            out[str(model_id)] = {"best": best}
+            if isinstance(entry, dict) and entry.get("recipe"):
+                out[str(entry["recipe"])] = {"best": best}
+        return out
+    out = {}
+    for recipe_id, entry in body.items():
+        if not isinstance(entry, dict):
+            raise ValueError(
+                f"registry {path}: entry '{recipe_id}' must be a mapping"
+            )
+        if "best" in entry:
+            out[str(recipe_id)] = {"best": _numeric_metrics(entry.get("best"))}
+        else:
+            out[str(recipe_id)] = {"best": _numeric_metrics(entry)}
+    return out
 
 
 class BudgetGate(BaseGate):

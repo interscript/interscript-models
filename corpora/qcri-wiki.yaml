@@ -17,5 +17,8 @@ sources:
     mount: /train_data
 splits:
   train: {path: qcri-wiki.jsonl, rows: 32834, sha256: 34ef170845472cdf81f9e83e5ac8b9bf45d716d1bc1b3a8e009f1ed343b4d51d}  # article-per-line (~5M words)
-  test: {path: wikinews/}  # WikiNews-2024 multiref (OOD register gate)
-  sadeed: {path: sadeeddiac-25.parquet}  # SadeedDiac-25 (identity gate)
+  # WikiNews-2024 multiref (OOD register gate): the exact file under the
+  # wikinews/ directory in Interscript/arabic-r8; rows = non-empty lines
+  # (the loader skips blank lines; 431 file lines, 356 rows).
+  test: {path: wikinews/WikiNews_2024_Multi_Ref.txt.diac, rows: 356, sha256: f750fa11ad7c8b775dff7a5054e24b36bf6587881ffa02c2919cf7321be87587}
+  sadeed: {path: sadeeddiac-25.parquet, rows: 1200, sha256: d727d08f1e18ac514526ad572c26d9647bdc08395ef9aceb8673c0f69fdd08a9}  # SadeedDiac-25 (identity gate)

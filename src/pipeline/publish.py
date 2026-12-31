@@ -38,7 +38,13 @@ def check_publish_ready(
             "the owner's decision and never a moving ref"
         )
     try:
-        results = evaluate(recipe, corpora_dir, metrics=metrics, parity=parity)
+        results = evaluate(
+            recipe,
+            corpora_dir,
+            metrics=metrics,
+            parity=parity,
+            conformance_path=conformance_path,
+        )
     except Exception as e:  # noqa: BLE001 — restricted-corpus schema errors
         raise PublishRefusal(f"license/registry: {e}") from e
     gate_map = {g.name: g.passed for g in results}
@@ -55,6 +61,9 @@ def check_publish_ready(
         raise PublishRefusal(
             "no conformance vectors file — a model ships frozen fixtures or not at all"
         )
+    if not gate_map.get("conformance", False):
+        detail = next(g.detail for g in results if g.name == "conformance")
+        raise PublishRefusal(f"conformance gate: {detail}")
     return {"gates": gate_map, "conformance": True, "version": version}
 
 

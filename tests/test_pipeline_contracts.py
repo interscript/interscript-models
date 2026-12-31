@@ -100,10 +100,45 @@ def test_corpus_spec_requires_train_and_test() -> None:
         "id": "xx-src",
         "task": "transliteration",
         "sources": [{"kind": "hf-dataset", "id": "org/ds", "license": "CC-BY-SA-4.0"}],
-        "splits": {"train": {"path": "train.jsonl", "rows": 10}},
+        "splits": {"train": {"path": "train.jsonl", "rows": 10, "sha256": "0" * 64}},
     }
     with pytest.raises(ValueError, match="test"):
         CorpusSpec.model_validate(body)
+
+
+def test_split_spec_requires_sha256_and_rows() -> None:
+    base = {
+        "id": "xx-src",
+        "task": "transliteration",
+        "sources": [{"kind": "hf-dataset", "id": "org/ds", "license": "CC-BY-SA-4.0"}],
+    }
+    with pytest.raises(ValueError, match="sha256"):
+        CorpusSpec.model_validate({
+            **base,
+            "splits": {"train": {"path": "train.jsonl", "rows": 10},
+                       "test": {"path": "test.jsonl", "rows": 5, "sha256": "0" * 64}},
+        })
+    with pytest.raises(ValueError, match="rows"):
+        CorpusSpec.model_validate({
+            **base,
+            "splits": {"train": {"path": "train.jsonl", "sha256": "0" * 64},
+                       "test": {"path": "test.jsonl", "rows": 5, "sha256": "0" * 64}},
+        })
+
+
+def test_split_spec_rejects_placeholder_pin() -> None:
+    for bad in ("SEE-RUN", "TODO", "0" * 63, "G" * 64):
+        with pytest.raises(ValueError, match="64-lowercase-hex"):
+            CorpusSpec.model_validate({
+                "id": "xx-src",
+                "task": "transliteration",
+                "sources": [{"kind": "hf-dataset", "id": "org/ds",
+                             "license": "CC-BY-SA-4.0"}],
+                "splits": {
+                    "train": {"path": "train.jsonl", "rows": 10, "sha256": bad},
+                    "test": {"path": "test.jsonl", "rows": 5, "sha256": "0" * 64},
+                },
+            })
 
 
 def test_tagging_task_kind_is_accepted() -> None:
@@ -111,8 +146,8 @@ def test_tagging_task_kind_is_accepted() -> None:
         "id": "xx-src",
         "task": "tagging",
         "sources": [{"kind": "hf-dataset", "id": "org/ds", "license": "CC-BY-SA-4.0"}],
-        "splits": {"train": {"path": "train.iob", "rows": 10},
-                   "test": {"path": "test.iob", "rows": 2}},
+        "splits": {"train": {"path": "train.iob", "rows": 10, "sha256": "0" * 64},
+                   "test": {"path": "test.iob", "rows": 2, "sha256": "0" * 64}},
     }
     assert CorpusSpec.model_validate(body).task == "tagging"
 
@@ -143,8 +178,8 @@ def test_unverified_license_is_blocking(tmp_path: Path) -> None:
         "task": "transliteration",
         "sources": [{"kind": "hf-dataset", "id": "org/ds", "license": "UNVERIFIED"}],
         "splits": {
-            "train": {"path": "train.jsonl", "rows": 10},
-            "test": {"path": "test.jsonl", "rows": 5},
+            "train": {"path": "train.jsonl", "rows": 10, "sha256": "0" * 64},
+            "test": {"path": "test.jsonl", "rows": 5, "sha256": "0" * 64},
         },
     }
     recipe = {
@@ -200,8 +235,8 @@ def test_restricted_but_read_license_blocks(tmp_path: Path) -> None:
             {"kind": "hf-dataset", "id": "org/ds", "license": "LicenseRef-non-commercial"}
         ],
         "splits": {
-            "train": {"path": "train.jsonl", "rows": 10},
-            "test": {"path": "test.jsonl", "rows": 5},
+            "train": {"path": "train.jsonl", "rows": 10, "sha256": "0" * 64},
+            "test": {"path": "test.jsonl", "rows": 5, "sha256": "0" * 64},
         },
     }
     recipe = {

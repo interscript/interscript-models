@@ -123,8 +123,8 @@ def test_volume_provider_registry_extends_planner(tmp_path: Path) -> None:
         "task": "transliteration",
         "sources": [{"kind": "test-kind", "id": "org/ds", "license": "CC0-1.0"}],
         "splits": {
-            "train": {"path": "train.jsonl", "rows": 10},
-            "test": {"path": "test.jsonl", "rows": 5},
+            "train": {"path": "train.jsonl", "rows": 10, "sha256": "0" * 64},
+            "test": {"path": "test.jsonl", "rows": 5, "sha256": "0" * 64},
         },
     }
     CorpusSpec.model_validate(corpus)  # kinds are schema data, not a Literal

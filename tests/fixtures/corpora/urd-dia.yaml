@@ -6,5 +6,5 @@ sources:
     revision: data-diacrit
     license: CC-BY-SA-4.0
 splits:
-  train: {path: data-diacrit/train.jsonl, rows: 1000}
-  test: {path: data-diacrit/test.jsonl, rows: 300}
+  train: {path: data-diacrit/train.jsonl, rows: 1000, sha256: "0000000000000000000000000000000000000000000000000000000000000000"}
+  test: {path: data-diacrit/test.jsonl, rows: 300, sha256: "1111111111111111111111111111111111111111111111111111111111111111"}

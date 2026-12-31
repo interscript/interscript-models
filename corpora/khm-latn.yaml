@@ -12,9 +12,12 @@ sources:
     license: UNVERIFIED — predecessor repo, no license file; owner decision pending
     provenance: https://github.com/secryst/data-khmer-translit (master at recovery, 2026-10-29)
 splits:
-  train: {path: hf://buckets/Interscript/isx-training/khmer-translit/run-081-recovery/train.jsonl, rows: 16120, sha256: SEE-RUN}
-  val: {path: hf://buckets/Interscript/isx-training/khmer-translit/run-081-recovery/val.jsonl, rows: 895, sha256: SEE-RUN}
-  test: {path: hf://buckets/Interscript/isx-training/khmer-translit/run-081-recovery/test.jsonl, rows: 895, sha256: SEE-RUN}
+  # sha256 pins computed 2026-12-31 from the staged bucket files (byte
+  # sizes match the bucket listing: train 830154 B, val 46737 B, test
+  # 46281 B); row counts verified against the same files.
+  train: {path: hf://buckets/Interscript/isx-training/khmer-translit/run-081-recovery/train.jsonl, rows: 16120, sha256: 204004d6e53e147780843032e80b05fd3624f56f4c586f1e695539e64a578463}
+  val: {path: hf://buckets/Interscript/isx-training/khmer-translit/run-081-recovery/val.jsonl, rows: 895, sha256: 929f992a3895129dedbb30fceff41b3d8496b41a5f88164ca58af89f452326ab}
+  test: {path: hf://buckets/Interscript/isx-training/khmer-translit/run-081-recovery/test.jsonl, rows: 895, sha256: 8173d8c65645a69ad98c2dd5b20e741b2063b70837df6e9a36e81a2dd435f286}
 raw:
   data_kh.csv: {sha256: 48f9924ac50c941c1fd52a7e5a9152e4478ba6d9679e1732333ed9f76b598a81, path: hf://buckets/Interscript/isx-training/khmer-translit/data_kh.csv, rows: 17911}
   data_rom.csv: {sha256: 7dff342f4ed214c05d147e71baa10482d80f4ff6d182ee15a2abbdbafb6bc71b, path: hf://buckets/Interscript/isx-training/khmer-translit/data_rom.csv, rows: 17911}
