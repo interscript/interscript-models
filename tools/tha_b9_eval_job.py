@@ -92,6 +92,75 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, env=env, text=True, capture_output=True, **kw)
 
 
+def _merge_split(split: str) -> dict:
+    """Merge shard prediction files into the full split predictions + scores."""
+    sys.path.insert(0, str(REPO / "src"))
+    import harness.thai_g2p_v4 as thai
+
+    parquet = thai.fetch_split(split, WORK / "merge" / f"thai-g2p-v4-{split}.parquet")
+    rows = thai.read_split(parquet)
+    n = len(rows)
+    shard_files = sorted(OUT.glob(f"tha-phonemic-1.0.{split}.shard-*.preds.jsonl"))
+    if not shard_files:
+        raise SystemExit(f"no shard files for {split} in {OUT}")
+    by_index: dict[int, dict] = {}
+    shard_meta = []
+    for path in shard_files:
+        shard_meta.append({"file": path.name, "sha256": sha256_file(path)})
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            idx = int(rec["i"])
+            if idx in by_index:
+                raise SystemExit(f"duplicate row index {idx} in {split} shards")
+            by_index[idx] = rec
+    if sorted(by_index) != list(range(n)):
+        missing = sorted(set(range(n)) - set(by_index))[:10]
+        raise SystemExit(
+            f"shard merge incomplete for {split}: n={n} got={len(by_index)} missing={missing}"
+        )
+    merged = OUT / f"tha-phonemic-1.0.{split}.preds.jsonl"
+    with merged.open("w", encoding="utf-8") as fh:
+        for idx in range(n):
+            fh.write(json.dumps(by_index[idx], ensure_ascii=False) + "\n")
+    preds = [by_index[idx]["prediction"] for idx in range(n)]
+    scores = thai.score(preds, rows)
+    prov = {
+        "run": "tha-b9-g2p-v4",
+        "mode": "merged-shards",
+        "protocol": {
+            "dataset_repo": thai.DATASET_REPO,
+            "dataset_revision": thai.DATASET_REVISION,
+            "dataset_license": thai.DATASET_LICENSE,
+            "split": split,
+            "split_file": thai.SPLITS[split][0],
+            "split_sha256": thai.split_sha256(split),
+            "split_rows": thai.split_rows(split),
+            "published_anchor": {
+                "model": thai.PYTHAINLP_MODEL,
+                "model_revision": thai.PYTHAINLP_MODEL_REVISION,
+                "split": "validation",
+                "exact_match_pct": thai.PYTHAINLP_VALIDATION_EXACT_MATCH_PCT,
+            },
+            "dataset_noise": thai.dataset_noise(rows),
+        },
+        "shards": shard_meta,
+        "scores": scores,
+        "predictions_sha256": sha256_file(merged),
+    }
+    prov_path = OUT / f"tha-phonemic-1.0.{split}.provenance.json"
+    prov_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
+    return {
+        "scores": scores,
+        "dataset_noise": prov["protocol"]["dataset_noise"],
+        "shards": shard_meta,
+        "predictions_file": merged.name,
+        "predictions_sha256": prov["predictions_sha256"],
+        "provenance_file": prov_path.name,
+    }
+
+
 def main() -> int:
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -99,15 +168,29 @@ def main() -> int:
     splits = [
         s.strip() for s in os.environ.get("SPLITS", "test,validation").split(",") if s.strip()
     ]
-    verdict: dict = {"run": "tha-b9-g2p-v4", "splits": splits}
-    model_path, meta = fetch_model(MODEL_ID)
-    verdict["model"] = meta
+    merge = os.environ.get("MERGE", "") == "1"
+    shard_count = int(os.environ.get("SHARD_COUNT", "1"))
+    shard_index = int(os.environ.get("SHARD_INDEX", "0"))
+    verdict: dict = {
+        "run": "tha-b9-g2p-v4",
+        "splits": splits,
+        "mode": "merge" if merge else "shard" if shard_count > 1 else "full",
+    }
 
-    for split in splits:
-        out = OUT / f"tha-phonemic-1.0.{split}.preds.jsonl"
-        prov = OUT / f"tha-phonemic-1.0.{split}.provenance.json"
-        proc = run(
-            [
+    if merge:
+        for split in splits:
+            verdict[f"split_{split}"] = _merge_split(split)
+    else:
+        model_path, meta = fetch_model(MODEL_ID)
+        verdict["model"] = meta
+        for split in splits:
+            if shard_count > 1:
+                stem = f"tha-phonemic-1.0.{split}.shard-{shard_index:02d}-of-{shard_count:02d}"
+            else:
+                stem = f"tha-phonemic-1.0.{split}"
+            out = OUT / f"{stem}.preds.jsonl"
+            prov = OUT / f"{stem}.provenance.json"
+            cmd = [
                 sys.executable,
                 str(REPO / "benchmarks" / "tha_g2p_v4_eval.py"),
                 "--model", str(model_path),
@@ -116,45 +199,48 @@ def main() -> int:
                 "--provenance", str(prov),
                 "--expected-sha256", meta["sha256"],
                 "--work-dir", str(WORK / "eval"),
+                "--shard-index", str(shard_index),
+                "--shard-count", str(shard_count),
             ]
-        )
+            proc = run(cmd)
+            print(proc.stdout, flush=True)
+            if proc.returncode != 0:
+                print(proc.stderr, flush=True)
+                raise SystemExit(f"tha g2p v4 eval failed for split {split}")
+            data = json.loads(prov.read_text(encoding="utf-8"))
+            verdict[f"split_{split}"] = {
+                "scores": data["scores"],
+                "dataset_noise": data["protocol"]["dataset_noise"],
+                "row_range": data["protocol"]["row_range"],
+                "generate_s": data.get("generate_s"),
+                "predictions_file": out.name,
+                "predictions_sha256": data.get("predictions_sha256"),
+                "provenance_file": prov.name,
+            }
+
+        overlap_out = OUT / "overlap-audit.json"
+        overlap_cmd = [
+            sys.executable,
+            str(REPO / "tools" / "tha_b9_overlap_audit.py"),
+            "--train-jsonl", str(V1_TRAIN),
+            "--out", str(overlap_out),
+            "--work-dir", str(WORK / "overlap"),
+        ]
+        for split in splits:
+            cached = WORK / "eval" / f"thai-g2p-v4-{split}.parquet"
+            if cached.exists():
+                overlap_cmd += [f"--{split}-parquet", str(cached)]
+        proc = run(overlap_cmd)
         print(proc.stdout, flush=True)
         if proc.returncode != 0:
             print(proc.stderr, flush=True)
-            raise SystemExit(f"tha g2p v4 eval failed for split {split}")
-        data = json.loads(prov.read_text(encoding="utf-8"))
-        verdict[f"split_{split}"] = {
-            "scores": data["scores"],
-            "dataset_noise": data["protocol"]["dataset_noise"],
-            "generate_s": data.get("generate_s"),
-            "predictions_file": out.name,
-            "predictions_sha256": data.get("predictions_sha256"),
-            "provenance_file": prov.name,
+            raise SystemExit("tha overlap audit failed")
+        overlap = json.loads(overlap_out.read_text(encoding="utf-8"))
+        verdict["overlap"] = {
+            "file": overlap_out.name,
+            "sha256": sha256_file(overlap_out),
+            "splits": overlap["overlap"],
         }
-
-    overlap_out = OUT / "overlap-audit.json"
-    overlap_cmd = [
-        sys.executable,
-        str(REPO / "tools" / "tha_b9_overlap_audit.py"),
-        "--train-jsonl", str(V1_TRAIN),
-        "--out", str(overlap_out),
-        "--work-dir", str(WORK / "overlap"),
-    ]
-    for split in splits:
-        cached = WORK / "eval" / f"thai-g2p-v4-{split}.parquet"
-        if cached.exists():
-            overlap_cmd += [f"--{split}-parquet", str(cached)]
-    proc = run(overlap_cmd)
-    print(proc.stdout, flush=True)
-    if proc.returncode != 0:
-        print(proc.stderr, flush=True)
-        raise SystemExit("tha overlap audit failed")
-    overlap = json.loads(overlap_out.read_text(encoding="utf-8"))
-    verdict["overlap"] = {
-        "file": overlap_out.name,
-        "sha256": sha256_file(overlap_out),
-        "splits": overlap["overlap"],
-    }
 
     verdict["wall_s"] = round(time.time() - t0, 1)
     sums = []

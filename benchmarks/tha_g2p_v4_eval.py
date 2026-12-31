@@ -66,11 +66,12 @@ def model_id_from_zip(path: Path) -> str:
 
 
 def write_predictions(
-    out: Path, preds: list[str], rows: list[thai.ThaiG2PRow]
+    out: Path, preds: list[str], rows: list[thai.ThaiG2PRow], index_offset: int = 0
 ) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as fh:
         for i, (pred, row) in enumerate(zip(preds, rows, strict=True)):
+            i += index_offset
             gold = row.gold
             pred_str = thai.prediction_string(pred)
             ptoks = thai.prediction_tokens(pred)
@@ -109,7 +110,11 @@ def main() -> int:
         "--work-dir", type=Path, default=Path("/tmp/tha-g2p-v4-work")
     )
     parser.add_argument("--expected-sha256", default=None)
+    parser.add_argument("--shard-index", type=int, default=0)
+    parser.add_argument("--shard-count", type=int, default=1)
     args = parser.parse_args()
+    if not (0 <= args.shard_index < args.shard_count):
+        parser.error("--shard-index must be in [0, --shard-count)")
     if not args.model and not args.score_only:
         parser.error("--model is required unless --score-only")
 
@@ -122,9 +127,13 @@ def main() -> int:
             raise SystemExit("split parquet sha256 mismatch")
     else:
         parquet = thai.fetch_split(args.split, work / f"thai-g2p-v4-{args.split}.parquet")
-    rows = thai.read_split(parquet)
-    if len(rows) != thai.split_rows(args.split):
-        raise SystemExit(f"split rows {len(rows)} != {thai.split_rows(args.split)}")
+    all_rows = thai.read_split(parquet)
+    if len(all_rows) != thai.split_rows(args.split):
+        raise SystemExit(f"split rows {len(all_rows)} != {thai.split_rows(args.split)}")
+    n_all = len(all_rows)
+    start = n_all * args.shard_index // args.shard_count
+    end = n_all * (args.shard_index + 1) // args.shard_count
+    rows = all_rows[start:end]
     noise = thai.dataset_noise(rows)
 
     prov: dict = {
@@ -149,6 +158,9 @@ def main() -> int:
                 "note": "model card: 'Best validation exact-match accuracy: 0.8829'",
             },
             "dataset_noise": noise,
+            "shard_index": args.shard_index,
+            "shard_count": args.shard_count,
+            "row_range": [start, end],
         },
         "python": platform.python_version(),
         "platform": platform.platform(),
@@ -192,7 +204,7 @@ def main() -> int:
         prov["generate_s"] = round(time.time() - t1, 1)
         prov["scores"] = thai.score(preds, rows)
         if args.out:
-            write_predictions(args.out, preds, rows)
+            write_predictions(args.out, preds, rows, index_offset=start)
             prov["predictions_sha256"] = sha256_file(args.out)
 
     prov["wall_s"] = round(time.time() - t0, 1)
