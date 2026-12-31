@@ -8,7 +8,10 @@ definitions (`src/harness/milim.py`).
 The chain is the WO05/WO07 chain of record:
     undotted Hebrew sentence -> shipped vocalization artifact ->
     `interscript.ml.nikud_ipa.nikud_to_ipa` rules -> MILIM phoneme
-    normalization (evaluator side).
+    normalization (evaluator side). With ``--stress`` the deterministic
+    lexical-stress layer v0 (WO07, interscript-py#100) is applied by the
+    rules layer; without it no stress mark is produced (WER/exact are
+    then structural — every MILIM gold target carries U+02C8).
 The plane artifact (`--kind plane`, e.g. heb-vocalized-plane-3.0) is
 decoded with its crown protocol (K-pass greedy, 1400-byte skeleton
 windows); the IMF generative artifact (`--kind imf`, e.g.
@@ -89,24 +92,26 @@ def load_model(kind: str, zip_path: Path):
     raise SystemExit(f"unknown model kind: {kind}")
 
 
-def vocalized_to_ipa_tokens(vocalized: str) -> tuple[list[str], bool]:
+def vocalized_to_ipa_tokens(vocalized: str, *, stress: bool = False) -> tuple[list[str], bool]:
     """Sentence IPA split onto the input tokens; (tokens, aligned_1to1)."""
     from interscript.ml.nikud_ipa import nikud_to_ipa
 
     voc_tokens = vocalized.split()
-    ipa_tokens = nikud_to_ipa(vocalized).split()
+    ipa_tokens = nikud_to_ipa(vocalized, stress=stress).split()
     if len(ipa_tokens) == len(voc_tokens):
         return ipa_tokens, True
-    return [nikud_to_ipa(token) for token in voc_tokens], False
+    return [nikud_to_ipa(token, stress=stress) for token in voc_tokens], False
 
 
-def predict_plane(model, rows: list[milim.MilimRow]) -> tuple[list[str], int]:
+def predict_plane(
+    model, rows: list[milim.MilimRow], *, stress: bool = False
+) -> tuple[list[str], int]:
     cells: list[str] = []
     fallbacks = 0
     for row in rows:
         skeleton = nakdimon.strip_marks(row.text)
         vocalized = model.translate(skeleton)
-        tokens, aligned = vocalized_to_ipa_tokens(vocalized)
+        tokens, aligned = vocalized_to_ipa_tokens(vocalized, stress=stress)
         if not aligned:
             fallbacks += 1
         targets = row.targets
@@ -114,7 +119,9 @@ def predict_plane(model, rows: list[milim.MilimRow]) -> tuple[list[str], int]:
     return cells, fallbacks
 
 
-def predict_imf(model, rows: list[milim.MilimRow]) -> tuple[list[str], int]:
+def predict_imf(
+    model, rows: list[milim.MilimRow], *, stress: bool = False
+) -> tuple[list[str], int]:
     cells: list[str] = []
     fallbacks = 0
     for row in rows:
@@ -122,7 +129,7 @@ def predict_imf(model, rows: list[milim.MilimRow]) -> tuple[list[str], int]:
         windows = nakdimon.split_windows(skeleton, HE_WINDOW_BYTES)
         preds = [model.translate(window, max_len=IMF_MAX_LEN) for window in windows]
         vocalized = nakdimon.stitch_windows(preds, skeleton)
-        tokens, aligned = vocalized_to_ipa_tokens(vocalized)
+        tokens, aligned = vocalized_to_ipa_tokens(vocalized, stress=stress)
         if not aligned:
             fallbacks += 1
         targets = row.targets
@@ -160,6 +167,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--score-only", action="store_true")
     parser.add_argument("--preds", type=Path, help="existing prediction TSV (--score-only)")
     parser.add_argument("--limit", type=int, default=0, help="score only the first N rows (smoke)")
+    parser.add_argument(
+        "--stress",
+        action="store_true",
+        help="apply the WO07 lexical-stress layer v0 in nikud_to_ipa",
+    )
     args = parser.parse_args(argv)
 
     gold_path = args.gold if args.gold is not None else milim.fetch_gold(
@@ -182,7 +194,12 @@ def main(argv: list[str] | None = None) -> int:
         "gold_sha256": milim.MILIM_GOLD_SHA256,
         "gold_rows": len(rows),
         "kind": args.kind,
-        "chain": "vocalization artifact -> nikud_to_ipa rules (WO07) -> MILIM normalization",
+        "chain": (
+            "vocalization artifact -> nikud_to_ipa rules (WO07)"
+            + (" + stress layer v0" if args.stress else " (no stress)")
+            + " -> MILIM normalization"
+        ),
+        "stress_layer_v0": bool(args.stress),
         "window_bytes": PLANE_WINDOW_BYTES if args.kind == "plane" else HE_WINDOW_BYTES,
         "max_len": None if args.kind == "plane" else IMF_MAX_LEN,
         "column": args.column,
@@ -212,9 +229,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         t0 = time.time()
         if args.kind == "plane":
-            cells, fallbacks = predict_plane(model, rows)
+            cells, fallbacks = predict_plane(model, rows, stress=args.stress)
         else:
-            cells, fallbacks = predict_imf(model, rows)
+            cells, fallbacks = predict_imf(model, rows, stress=args.stress)
         provenance["n_fallback_rows"] = fallbacks
         provenance["generate_s"] = round(time.time() - t0, 1)
         write_cells(args.out, args.column, cells)
