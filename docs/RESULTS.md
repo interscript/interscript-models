@@ -3534,3 +3534,35 @@ embedded in the verdict.
   `isx-training:/run-080-thai-tone-rule-eval/verdict-tha-phonemic-1.0-computed-tone.json`
   (sha256 `5b74b8f3de6cbd3c8d3fcda0da52f103c17ffb0975df6847d6de1dc911502b11`);
   three layers tracked in `models.yaml` (`tha-phonemic-1.0.layers`).
+
+
+## WO82 Thai toneless IPA layer — tha-phonemic-1.0 on the clean v1 split (2026-12-31)
+
+Third WO82 measurement (issue #586): the toneless IPA layer metric
+`thai_toneless_ipa_per_v1` (`scripts/eval_thai_ipa_layer.py`) on the
+shipped `tha-phonemic-1.0` (`run-080-thai-lex-v6a/oepoch-3`), clean v1
+test split (3,210 rows, sha `dfd748b7…`), single-row greedy
+(num_beams=1, max_input_length=256, max_new_tokens=256; the
+`eval_thai_lex.py` decode protocol). Pure Chao tone tokens (U+02E5–U+02E9)
+and tone codepoints inside mixed tokens are stripped from both prediction
+and gold; the remaining base-phoneme and `.` separator tokens are scored.
+
+| metric | value |
+|---|---|
+| gold toneless tokens | 25,579 (32,923 total tokens incl. 7,344 pure tone tokens) |
+| predicted toneless tokens | 23,553 |
+| token errors | 5,016 |
+| **toneless phoneme-token PER** | **0.1961** |
+| toneless string CER | 0.1717 |
+
+The toneless PER (19.61%) sits above the tone-inclusive PER of record
+(19.29%, 6,350/32,923 token errors) because the base-token skeleton is
+scored without tone-token credit and retains the deletion/insertion
+structure; the tone layer itself is measured separately (#574: tone
+accuracy 0.9769 all aligned / 0.9379 gold-toned; computed-tone rule
+agreement 0.9595). Provenance: HF job
+`6b367cac8ed4b5948fa103a2` (a100-large, completed); verdict at
+`isx-training:/run-080-thai-tone-eval/verdict-tha-phonemic-1.0-ipa-toneless.json`;
+script sha256 in the PR. Limits: `.` syllable separators remain tokens
+in this layer; tones attached to substituted/inserted/deleted base
+tokens are excluded with them; no audio/spoken-norm claim.
