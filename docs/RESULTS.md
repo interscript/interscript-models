@@ -64,6 +64,13 @@ best 8.30% PER) and intermediate-language transliteration trained on
 LLM-generated data (arXiv 2505.06599) — none shares an evaluation set
 with SentenceBench, so no cross-paper ranking is claimed.
 
+**Superseded (2027-01-01, WO70 B9).** The 77.34% row above was measured
+with a local word-position-alignment protocol over 203 homograph rows
+(rababa-farsi `eval_sentencebench.py`), not the official SentenceBench
+benchmark definition; it is not a protocol-matched row. The
+protocol-matched SentenceBench row is in the WO70 B9 Persian section
+below: PER 3.0101% / homograph accuracy 83.9623% (178/212).
+
 ## heb-diac-small-1.0 — Hebrew student distillation (2026-08-20)
 
 Logit KD from the s43 teacher (rababa_hebrew_byt5_s43/run-001/best):
@@ -3958,3 +3965,200 @@ tokens); string CER on raw phonemic strings; decode single-row greedy,
 num_beams=1, max_input_length=256, max_new_tokens=256. Provenance: HF job
 `6b369dea96fdc27e8a644b8b` (a100-large); verdict
 `isx-training:/run-080-thai-tone-eval/verdict-tha-phonemic-1.0-lexicon-first.json`.
+
+## WO70 B9 — Persian G2P external protocol: SentenceBench PER + homograph accuracy (2027-01-01)
+
+First protocol-matched measurement of the shipped Persian G2P artifact on
+the published SentenceBench benchmark (issue #588, WO70 B9; closes the
+Persian G2P PER row of the WO105 SOTA-2027 scan). Inference only — the
+shipped artifact is decoded as-is; nothing re-tuned.
+
+**Protocol (pinned, tested, in this repo).** Gold:
+huggingface.co/datasets/MahtaFetrat/SentenceBench (dataset card: "GNU
+license" / GPL), revision `7662d421ac3ba5b63952c74df70332dfc98095a6`,
+`SentenceBench.csv` sha256 `858e42f4…`, 400 rows = 100 `mana-tts` + 88
+`commonvoice` + 212 `homograph`. Scoring is the official evaluation code
+of github.com/MahtaFetrat/Persian-G2P-Tools-Benchmark (MIT) at commit
+`8ca3e7e9ae907cc5654bd705c6e4c25930c443ef`,
+`benchmarking-scripts/Benchmark_Homo_GE2PE.ipynb`, ported verbatim into
+`src/harness/sentencebench.py`. The benchmark list is mana-tts +
+commonvoice + homograph rows (all 400 rows of the current CSV); "PER" is
+the notebook's mean over rows of `jiwer.cer(pred_clean, gold_clean)` ×100
+(jiwer 4.0.0; non-word chars replaced by spaces, ezafe hyphens removed
+from both sides, spaces counted as characters). The notebook passes the
+prediction as jiwer's `reference` argument, so the denominator is the
+cleaned prediction length (a protocol quirk; our predictions' mean length
+is 47.2 vs gold 47.3, and the gold-length-denominator PER on the same
+predictions is 3.0103 — immaterial here). Homograph accuracy is the
+notebook's `pronunciation in output` substring test over the 212
+homograph rows against the whole sentence output (not word alignment).
+
+**Protocol validation — the published Homo-GE2PE row reproduces exactly.**
+Running the published Homo-GE2PE checkpoint
+(huggingface.co/MahtaFetrat/Homo-GE2PE-Persian revision `9587f1e7…`,
+`model-weights/homo-ge2pe.zip` sha256 `77305197…`, identical to the
+GitHub copy) through the authors' `GE2PE.py` (sha256 `c37d7f30…`) +
+`Parsivar.zip` (`fe97e364…`) with the notebook's `generate(use_rules=True)`
+call (batch 10, beams 5) and repr-2→repr-1 map reproduces the notebook's
+five-run rows exactly: **PER 3.9804 / homograph 76.8868** (delta 0.0 on
+both; transformers 4.52.3 + torch 2.5.1 — the transformers release an
+unpinned `pip install transformers` installed at the 2025-05-29 benchmark
+commit). transformers 4.49.0 drifts to 4.4492 / 77.3585 (generation
+drift; job `rhtse/6b36a86396fdc27e8a645d7d` before the pin, job
+`rhtse/6b36a93096fdc27e8a645f32` with 4.52.3). The exact reproduction is
+asserted by the job and by the opt-in conformance test.
+
+**SentenceBench row — 400 rows (100 mana-tts, 88 commonvoice, 212 homograph).**
+
+| system | PER (%) ↓ | Homograph acc. (%) ↑ | homographs | source |
+|---|---|---|---|---|
+| Homo-GE2PE (notebook run, reproduced here) | 3.9804 | 76.8868 | 163/212 | this row |
+| Homo-GE2PE (paper Table 3, 5 runs) | 3.98 | 76.89 | — | arXiv 2505.12973 Table 3 |
+| Homo-T5 (paper Table 3) | 4.12 | 76.32 | — | arXiv 2505.12973 Table 3 |
+| GE2PE (base, paper Table 3) | 4.81 | 47.17 | — | arXiv 2505.12973 Table 3 |
+| **fas-phonemic-1.0** (shipped fp32 zip) | **3.0101** | **83.9623** | **178/212** | this row |
+| gold-input ceiling (prediction = gold phoneme) | 0.00 | 88.2075 | 187/212 | this row (protocol property) |
+
+Decode protocol of record: single-row greedy (num_beams=1), byte-level
+ByT5 input, `max_len` 256, via the repo's frozen reference runtime
+(`runtime/src/interscript_ml`, `Model.translate`). Artifact:
+`fas-phonemic-1.0` (file `fas-g2p-1.0-fp32.zip`, 2,780,254,270 B, sha256
+`b53fd691…`, parts `6c475e53…` + `c5656c64…`), repr-1 output alphabet —
+no character map. `generate_s` 889.4 (serial; 400 sentences plus the
+102-row strip-sensitivity pass). Strip sensitivity: the raw grapheme
+field is the protocol input (the notebook passes the CSV values as-is);
+decoding the whitespace-padded rows stripped changes 2 rows and moves PER
+to 2.9989 (homograph unchanged). Standard gold-length-denominator PER on
+the same predictions is 3.0103; corpus-level character error rate is
+2.9185%.
+
+**Contamination audit** (`tools/fas_b9_overlap_audit.py`; output
+`wo70-b9-persian-sentencebench/overlap-audit.json`). The shipped artifact
+trained on a seed-42 507,688/10,576/10,576 random split of HomoRich
+(huggingface.co/datasets/MahtaFetrat/HomoRich-G2P-Persian, CC0, revision
+`21b189a7…`, `data/train-01.parquet` sha256 `6003df3d…`, 528,875 rows;
+the split is reproduced deterministically from the pinned parquet, exact
+size match). Exact normalized-grapheme overlap of the 400 SentenceBench
+rows: **174/400 in the model's train split** (mana-tts 96/100,
+commonvoice 74/88, homograph 4/212), 12 in val, 8 in test; the full
+HomoRich corpus contains 180/400 (mana-tts 100/100, commonvoice 75/88,
+homograph 5/212). On the train-overlap rows the HomoRich phoneme target
+agrees closely with SentenceBench for homographs (mean CER 1.67%, 3/4
+exact) and less closely for the two natural-source subsets (mana-tts
+5.02% / 5.2% exact; commonvoice 7.03% / 12.2% exact); 186 of the 227
+unique 40-char stride-20 SentenceBench windows occur in the train split's
+343,955 windows. The published Homo-GE2PE recipe trains on the entire
+HomoRich dataset (arXiv 2505.12973 dataset documentation recommends
+exactly this: "use the entire dataset for training while evaluating
+performance on the dedicated SentenceBench test set"), so the published
+reference row shares the same corpus leak (full HomoRich holds 180/400
+benchmark sentences, including 5 homograph rows). The homograph subset
+leak is small for both models (4 vs 5 of 212 rows), so the homograph
+ordering is much less exposed than PER: the PER gap is an
+as-published-protocol comparison of two artifacts both trained on ~45% of
+the benchmark sentences, not a clean external ranking.
+
+**Verdict.** On the exact published SentenceBench protocol,
+`fas-phonemic-1.0` scores **PER 3.0101% / homograph accuracy 83.9623%**
+(178/212) against the reproduced Homo-GE2PE notebook row
+**3.9804 / 76.8868** (paper Table 3: 3.98 / 76.89) — ahead on both
+(+0.97pp PER, +7.08pp homograph). Caveats: the benchmark's
+substring-containment homograph metric has a gold-output ceiling of
+88.21% (25/212 gold pronunciations are not substrings of the gold
+sentence phoneme), so absolute homograph percentages are not comparable
+to word-alignment accuracy; both models trained on HomoRich which covers
+180/400 benchmark sentences; and the two gold annotation pipelines differ
+on overlapping rows (HomoRich phoneme vs SentenceBench phoneme mean CER
+5–7% on the mana-tts/commonvoice overlaps). The earlier "77.34%
+ezafe-normalised" SentenceBench number (test row above, rababa-farsi
+`eval_sentencebench.py`) was a local word-position-alignment protocol on
+203 homograph rows and is superseded by this protocol-matched row.
+
+**Provenance.** Jobs: `rhtse/6b36a3078ed4b5948fa161d5` (fas decode, 14.8
+min; predictions written, then the GE2PE step failed on a Parsivar cwd
+path), `rhtse/6b36a75596fdc27e8a645bcf` (GE2PE 4.49.0 drift run +
+overlap), `rhtse/6b36a86396fdc27e8a645d7d` (GE2PE 4.52.3 exact
+reproduction experiment), `rhtse/6b36a93096fdc27e8a645f32` (finalize:
+canonical GE2PE 4.52.3 reproduction + overlap + verdict). Predictions
+and provenance on `hf://buckets/Interscript/isx-training/`:
+- `wo70-b9-persian-sentencebench/fas-phonemic-1.0.preds.jsonl` sha256
+  `fb1e2b932f8ac1a58f4d1bb9c03cf05ac337f7db802eeeb7532f12bd89f1b23b`
+  + `.provenance.json` (`10cdee1808840f02badb6beeeff2ec87d3160d2ee8ace6b4252454560fa10eec`);
+- `wo70-b9-persian-sentencebench/homoge2pe-repro.preds.jsonl` sha256
+  `c8dcb6825845158c8c3e5f29ba67af93e54eb496060726c4c95bafc65a56984e`
+  + `.provenance.json` (`5cf2fb03d72e5ecd6303f178883081534cdf520ef20c4e75265b2a726e5341bc`);
+- `wo70-b9-persian-sentencebench/overlap-audit.json` sha256
+  `bafc42bcc624b1431bfd75dd199402afa1ac2a4c9894c94c0618a38a33c96ae2`;
+- `wo70-b9-persian-sentencebench/SHA256SUMS.txt`; `verdict.json` sha256
+  `48c74945d3f39b7615340b4ae053dac9c1fb542bec29cd55d82d59463d88fcd7`;
+- `wo70-b9-persian-sentencebench-tf452/` (the 4.52.3 experiment run).
+- Code: `src/harness/sentencebench.py`,
+  `benchmarks/fas_sentencebench_eval.py`,
+  `tools/fas_b9_sentencebench_job.py`, `tools/fas_b9_overlap_audit.py`;
+  tests `tests/test_harness_sentencebench.py`.
+
+## WO70 B9 — Urdu diacritization anchor (Zabar Mini) and Khmer (MekongPhon): public-availability gates (2027-01-01)
+
+The last two B9 cells cannot be given a protocol-matched external row
+from public resources; both end at recorded gates (issue #588).
+
+**Urdu — Zabar Mini (arXiv 2612.22337, 14 Dec 2026) — GATED.**
+Source: M. M. Khalil, "Resolving Ambiguity in Unmarked Urdu Text: A
+Compact Convolutional Tagger with Lexical Priors for Offline Diacritic
+Restoration", arXiv:2612.22337v1; code github.com/mwzkhalil/zabar-mini
+(MIT, commit `f5d6d4c3c85bf1c62050c4cc7e14e45c21eaf3ca`); model
+huggingface.co/mahwizzzz/Zabar-Mini, revision
+`70a43f3fdef0eda66566da0028d1093dd6259f61` (`gated: auto`;
+`license: other` — Zabar Mini Model License v1.0, Dec 2026).
+
+What it reports (its own evaluation, exploratory): dense test of 531
+segments / 10,143 tokens / 34,441 letters / 9,487 words from Ali &
+Hussain (CLT 2010), plus 4,157 Makhzan editorial excerpts / 6,120 short
+vowels; full style 93.48% letter accuracy (95% CI 93.04–93.90), 87.58%
+exact-word accuracy (86.96–88.20), 90.57% mark precision, 59.84%
+editorial recall (prose style recall 80.44% at 85.88 letter / 70.26 word
+accuracy). Its metrics are not CER: letter accuracy = exact 12-class mark
+bundle (including blank) at every scored letter; word accuracy = every
+letter of a word exact; mark precision = predicted marks matching the
+reference; editorial recall = supplied short vowels recovered (no
+precision on unmarked text). The paper itself says decoding and
+segmentation were refined after initial aggregate test results had been
+observed (figures are "exploratory"), that an independent blind
+evaluation is still required, and that "a clear redistribution licence
+has not been identified for the historic resources, so permission should
+be obtained before redistribution or commercial use".
+
+Gates (no acquisition attempted):
+1. **Weights gated.** The HF model repo requires access approval; an
+   anonymous fetch returns 401 and `hf download` returns "Access denied.
+   Model 'mahwizzzz/Zabar-Mini' requires approval." The model licence is
+   non-commercial research/teaching/personal use with mandatory citation
+   and a visible "Uses Zabar Mini by Muhammad Mahwiz Khalil" credit, and
+   its lexical priors derive from the Ali & Hussain resources whose
+   rights are unresolved. Accepting the gate is an owner decision.
+2. **Test data not licence-cleared.** Zabar's MIT `training/prepare.py`
+   reconstructs the dense test from `abbasrazaali/Automatic-Urdu-Diacritization`
+   (CLT 2010; GitHub API licence empty — no licence file) and the
+   editorial test from `zeerakahmed/makhzan` (free to use; raw text may
+   not be republished; no SPDX licence). Zabar's repo does not
+   redistribute the splits.
+3. **Not convertible.** Letter/word accuracy on dense 12-class mark
+   bundles cannot be mapped to our raw-char CER, and the splits differ:
+   Zabar's sentence-level dense Ali & Hussain test vs our `urd-dia`
+   (573,130 train / 11,940 test word/subphrase rows derived from the
+   humair025/urdu-g2p-dictionary via deterministic lossy IPA→haraqat
+   weak labels; `corpora/urd-dia.yaml`, upstream non-commercial,
+   owner-approved research-only). `urd-vocalized-2.1` raw-char CER 3.632
+   (11,940 rows, WO37 protocol) therefore stays a self-protocol number.
+Follow-up (owner): decide whether to request the HF gate and/or seek
+rights clarification for the Ali & Hussain corpus before any
+protocol-matched Urdu anchor row.
+
+**Khmer — MekongPhon — licence gate tracked in #579.** GitHub
+`byu-matrix-lab/MekongPhon` has no LICENSE file (API licence empty;
+README no licence section), and the LREC 2026 paper (ACL Anthology
+`2026.lrec-1.129`) does not state repository terms; redistribution
+remains unverified pending explicit terms from the authors (#579
+comments, 2026-12-31). No acquisition attempted in this B9 round.
+`khm-phonemic-1.0` dev CER 24.50 (997 rows) and `khm-latn-1.0` 27.42 CER
+/ 59.66 EM (895 rows) remain self-protocol.
