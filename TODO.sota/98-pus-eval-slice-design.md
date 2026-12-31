@@ -102,3 +102,46 @@ annotation of the packets; completed packets are merged with
 `scripts/merge_annotation_packets.py` and validated with
 `scripts/validate_pashto_eval_slice.py`. No annotations or gold slice exist
 yet, and no model arm runs until the gold eval exists.
+
+## Full-text sweep (2026-12-31) — no sentence-level vocalized Pashto text; marks are word-level or Arabic
+
+Streaming sweep (counts only, no corpus text retained). PashtoCorp
+(HF ihanif/pashto-corpus, CC BY 4.0; 2,810,913 documents, 1.25 billion
+words): 72,110 documents (2.57%) carry any harakat, 30,382 (1.08%)
+fatha, 16,681 (0.59%) at least 10 fatha; 84 fatha documents sampled
+= 1,441,644 Arabic letters and 30,045 marks (0.0208 per letter;
+Pashto-specific letters 4.1%), with per-document marks per letter
+distributed as 67 below 0.05, 13 at 0.05–0.15, 3 at 0.15–0.3, 1 at
+0.3–0.5 and none at or above 0.5; 60 documents with at least 10 fatha
+sampled at 0.0353 per letter; the only row at or above 0.5 is a
+Pashto-wiki article on an Arabic honorific (Arabic). Noor-Khan
+noor-pashto-corpus-v1.0 (CC BY-SA 4.0; 440,062 documents): fatha 1,417
+(0.32%), any harakat 3,267 (0.74%); high rows are Pashto-wiki pages
+carrying Arabic duas (0.76–0.78 per letter, at most 1% Pashto letters).
+ihanif/pashto-wikipedia-corpus (CC BY-SA 4.0; 21,032 documents): fatha
+580, any 1,444; 30 sampled at 0.010 per letter; two rows at 2.03–2.25
+per letter are detached mark runs after spaces with no marked tokens.
+AliMuhammad73/Pashto-Poetry (CC BY 4.0; 71,292 rows): fatha 202 (0.28%),
+damma 408, any 634; 191 fatha rows 0.061 per letter and 203 damma rows
+0.0445 per letter; no row at or above 0.5 except one 37-character
+entry. Archive.org `language:pus` (39 items; 38 with at least 1,000
+Arabic letters; 10,061,735 Arabic letters): 34 non-Quran items median
+0.0041 per letter, max 0.0341; high items are Arabic-vocalized
+(quran-pashto_202211 0.158 overall, Pashto-like tokens 0.0055, 136 of
+45,949 vocalized lines with Pashto letters; Maqame Mahmood 1911 0.1246
+overall, Pashto-like 0.0237; Madani Qaida 2025 0.1115 overall,
+Pashto-like 0.0105; 20251101_1332 0.0997, Pashto-like 0.0028). Typed
+Afghan schoolbooks (github.com/LiaBooks/Afghan-CurriculumBooks):
+P_G-1_Pashto.pdf 0.0977 (Pashto-like 0.0137; 325 fully-marked tokens,
+8 Pashto-like; 0 vocalized lines), P_G-2 0.046, P_G-3 0.0014, old G1
+0.0002, workbook 0.0007, teacher guide 0.0005; CIIL Pashto Primer
+0.0025. wikisource.org Pashto (56 pages): 148,005 Arabic letters, 9
+marks (0.0001). Pashto Academy Dictionary 0.003; Raverty 1860 0.001.
+Zenodo, figshare, GitHub and HF returned no vocalized Pashto dataset
+(espeak-ng PR #2466 is word-level only: 3,031 dictionary entries and
+763 corpus-attested vocalizations).
+
+**Verdict unchanged: no sentence-level human-vocalized Pashto text
+exists; the gold eval remains human annotation of the 500-skeleton seed
+kit, whose packets are staged on
+`isx-training:/wo98-pus-annotation-packets/`.**
