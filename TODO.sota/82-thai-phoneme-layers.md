@@ -76,7 +76,7 @@ prints counts only; verdicts at `isx-training:/run-080-thai-tone-audit/`).
 | v1 raw test (`run-080-thai-lexicon/tha-phonemic-test.jsonl`; 3,225; sha `a5abe80b…`) | 3,225 | 3,225 (100%) | 7,378 / 7,611 (96.94%) | 7,380 | 99.51% (36) | 91 / 3 (2.91%) | 10.64% |
 | clean v1 eval split (`run-080-thai-evalclean/tha-phonemic-test.jsonl`; 3,210; sha `dfd748b7…`) | 3,210 | 3,210 (100%) | 7,342 / 7,567 (97.03%) | 7,344 | 99.51% (36) | 90 / 3 (2.90%) | 10.57% |
 | v5 train (`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl`; 92,669; sha `0083788a…`) | 92,669 | 92,547 (99.87%) | 195,363 / 198,158 (98.59%) | 195,425 | 99.29% (1,393) | 654 / 321 (1.05%) | 1.34% |
-| v5 dev (1,223; sha `ed3e193e…`, byte-identical to v2/v3 dev) | 1,223 | 1,223 (100%) | 5,173 / 5,456 (94.81%) | 5,173 | 97.93% (107) | 337 / 3 (27.79%) | 60.00% |
+| v5 dev (1,223; sha `ed3e193e…`, byte-identical to v2/v3 dev) | 1,223 | 1,223 (100%) | 5,173 / 5,456 (94.81%) | 5,173 | 97.93% (107) | 337 / 3 (27.80%) | 60.00% |
 | v5 test (11,119; sha `e0e58034…`, byte-identical to v2/v3 test) | 11,119 | 11,119 (100%) | 56,196 / 60,638 (92.67%) | 56,284 | 98.10% (1,069) | 4,493 / 59 (40.94%) | 70.19% |
 
 Canonical per-tone counts (mid U+02E7 / low U+02E8 U+02E9 / falling
