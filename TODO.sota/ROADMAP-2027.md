@@ -26,7 +26,14 @@ are the next step. The Jawi re-probes of 2026-12-31 (including the
 lead-class sweep) kept R3 at NO VERIFIED SOURCE. The full-text sweeps
 of Ottoman and Pashto sources on 2026-12-31 found no usable
 human-vocalized running text, so the staged human-annotation packets
-remain the gold-eval path for R2 and R4. R5 stays parked. The
+remain the gold-eval path for R2 and R4. The R5 source-availability
+probe (WO106, `TODO.sota/106-r5-shahmukhi-probe.md`) found no public,
+redistributable, fully vocalized Sindhi or Punjabi Shahmukhi running
+text (the only public vocalized Sindhi text is a small Wikisource Shah
+Jo Risalo — Trumpp 1866, PD-old, 3,540 tokens, 96% of tokens marked,
+poetry only — and the AMBILE Shah Jo Risalo is only partially vocalized
+with a contradictory licence record); R5 stays parked and the record is
+not planned (probe complete). The
 2026-12-31 SOTA-2027 landscape scan is recorded in
 `TODO.sota/105-sota-2027-landscape.md` (external SOTA, gaps, ranked
 remaining work, candidate issues).
@@ -100,7 +107,7 @@ run-097 direct-gold arm is the live continuation).
 | R2 | Ottoman Turkish (`ota-vocalized`, new line) | extreme | none | public corpora exist, licenses UNVERIFIED | build | hybrid (curriculum + direct-gold) | 100–200 |
 | R3 | Jawi / Malay (`jawi-vocalized`, new line) | heavy | none | Quranic-Jawi mining, UNVERIFIED | build | clean-room direct-gold | 60–120 |
 | R4 | Pashto (`pus-vocalized`, new line) | real | none | undiacritized mass only | build (annotated) | direct-gold after annotation | 50–100 (+ human lead time) |
-| R5 | Sindhi / Punjabi Shahmukhi (parked pair) | moderate | none | none identified | none | blocked on gold | — |
+| R5 | Sindhi / Punjabi Shahmukhi (parked pair) | moderate | none | none verified (WO106 probe: no public redistributable fully vocalized running text) | none | blocked on gold | — |
 
 ### R1 — Persian register expansion (`fas-vocalized` line)
 
@@ -226,6 +233,23 @@ enough in running text that "gold" is unstable (the conventions
 problem, not the data problem). Revisit on any of: a community
 corpus offer (the 2-YAML intake path, B8), a licensed source, or a
 Track A batch that surfaces companion demand.
+
+- **Source probe (2026-12-31, WO106):** NO VERIFIED SOURCE. Zero-GPU
+  sweep of Archive.org (2,591 priority items), Wikimedia (Wikisource /
+  Wikipedia / Wiktionary), Hugging Face, GitHub, Zenodo / figshare,
+  OpenITI, Quran.com and the Sindhi diacritization literature
+  (`TODO.sota/106-r5-shahmukhi-probe.md`). **Shahmukhi:** no vocalized
+  text of any size exists publicly. **Sindhi:** the only public,
+  redistributable, near-vocalized text is Wikisource `شاھ جو رسالو`
+  (Shah Jo Risalo, Trumpp 1866; `{{PD-old}}`, CC BY-SA 4.0; 14 sur
+  pages, 3,540 tokens; density 0.587, 95.9% of tokens marked, 58.4% of
+  letters marked) — poetry only, tiny, partial gaps: a near-miss seed,
+  not a corpus; the AMBILE Shah Jo Risalo (4,767 / 43,779 verses) is
+  only partially vocalized (density 0.43–0.47) with a contradictory
+  licence record (HF CC BY-NC, Zenodo CC BY 4.0, GitHub GPL-3.0, site
+  terms); the academic Sindhi diacritization corpora are described in
+  papers and unreleased. Nothing staged; R5 remains parked and the
+  record is not planned (probe complete).
 
 ## 4. In-org corpus census (2026-11-25) — every entry
 
