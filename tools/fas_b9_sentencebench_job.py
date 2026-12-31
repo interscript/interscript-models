@@ -331,7 +331,7 @@ def main() -> int:
     verdict["wall_s"] = round(time.time() - t0, 1)
     sums = []
     for path in sorted(OUT.iterdir()):
-        if path.is_file() and path.name != "SHA256SUMS.txt":
+        if path.is_file() and path.name not in ("SHA256SUMS.txt", "verdict.json"):
             sums.append(f"{sha256_file(path)}  {path.name}\n")
     (OUT / "SHA256SUMS.txt").write_text("".join(sums), encoding="utf-8")
     verdict["sha256sums"] = sums
