@@ -80,3 +80,41 @@ mining gate:
 **Verdict unchanged: the mining gate did not verify.** Nothing staged;
 R3 remains gated on a public, redistributable, fully-vocalized Jawi
 source.
+
+### Re-probe 2026-12-31 (second pass, lead-class sweep) — STILL NO VERIFIED SOURCE
+
+Zero-GPU, counts-only pass over the lead classes the first probe did not
+cover. **Archive.org**: swept all 366 texts matching `jawi` (358 with
+djvu.txt) plus 89 `pegon` and 17 `tulisan jawi` hits — 124 items carry
+any Arabic-block text, 115 any harakat; the highest density among Malay
+Jawi items is 0.12 (two unlicensed doa/fiqh booklets), OCR misreads the
+Jawi-specific letters (nga U+06A0 rendered as ghain), and only 42/358
+items carry any license field (none a vocalized Jawi text; the licensed
+items with Arabic-block text are three Arabic books under CC BY-ND and
+two PDM items with near-zero script capture). The single density-1.11
+item (`kitab-tanqihul-qaul`: 111,714 harakat / 100,607 letters) is a
+Latin-script Indonesian translation with fully-vocalized Arabic
+quotations and zero Jawi-specific letters, not Jawi. **OpenITI**: the
+2025-1-9 metadata (14,107 texts) contains zero Malay/Jawi texts; OpenITI
+MAKHZAN (CC BY-NC-SA 4.0) holds 6 Jawi manuscript parts (page-level,
+manual layer, transcription-complete column blank). **Wikisource /
+Wikipedia**: ms.wikisource's 703 harakat-bearing Page-namespace
+transcriptions (549 analyzed; 548,229 letters, 24,706 harakat, aggregate
+density 0.045; best 0.51 on a single 663-letter page) and its 601-page
+Jawi Gospel (275,655 letters, 22 harakat) are not vocalized; the 126
+main-namespace harakat pages are the Arabic Al-Quran; ms.wikipedia's 974
+harakat pages are article-level snippets. **Zenodo/figshare**: only a
+600-row Rumi post-OCR correction set (CC BY 4.0, 0 Arabic-block chars);
+nothing vocalized. **Shamela**: full-text search returns Arabic
+lexicons/history only. **Near-miss** (fails language + license):
+islamika.co "Quran Jawi Edisi 1905" (Bagus Ngarpah / Yayasan Sastra
+Lestari) is a fully-vocalized Pegon (Javanese) Qur'an translation in
+Unicode — 114 surahs, 330,478 Arabic letters, 316,713 harakat (density
+0.958), 21,579 unique vocalized tokens — but the language is Javanese,
+not Malay; the site states no license, and the credited source's terms
+(sastra.org) are CC BY-NC 4.0 with automated-access prohibition. The
+only large Malay Jawi corpora traced (NUWT, 187,827 words, commercial; a
+157,388-word Quranic Malay Jawi corpus, "upon request") are not publicly
+redistributable.
+
+**Verdict unchanged: NO VERIFIED SOURCE; nothing staged.**
