@@ -202,9 +202,11 @@ ledger `docs/RESULTS.md` (WO82 computed-tone section).
 1. **Licensed IPA+tone data supply (OWNER ASK):** Royal Institute
    dictionary machine-readable source + licence — not in the staged
    lexicon (tones there are neural `thaig2p` output).
-2. **IPA (toneless) layer measurement:** convention defined; a decode
-   with pure-tone tokens stripped from prediction and gold is needed to
-   report toneless PER (models.yaml layer status `defined`,
-   measurement pending).
+2. **IPA (toneless) layer measurement — DONE (2026-12-31):** metric
+   `thai_toneless_ipa_per_v1` (`scripts/eval_thai_ipa_layer.py`) on
+   `tha-phonemic-1.0` clean v1 split: **PER 0.1961**, string CER 0.1717
+   (5,016 errors / 25,579 gold toneless tokens; HF job
+   `6b367cac8ed4b5948fa103a2`). models.yaml layer `ipa` status
+   `measured`; ledger `docs/RESULTS.md` WO82 toneless IPA section.
 3. **Learned-IPA fallback for novel tokens** (issue #586 item 4) —
    unstarted; depends on the IPA layer definition above.

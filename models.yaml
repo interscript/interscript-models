@@ -102,6 +102,14 @@ models:
         3,117 eligible rows), clean v1 test split (3,210 rows); pythainlp 5.3.5
         syllabification; WO82
       source: interscript/interscript-models docs/RESULTS.md#wo82-thai-computed-tone-rule-check--standard-tone-rules-vs-lexicon-tones-on-the-clean-v1-split-2026-12-31
+    - name: toneless_ipa_per
+      value: 0.1961
+      protocol: >-
+        thai_toneless_ipa_per_v1: tone tokens stripped from prediction and gold,
+        phoneme-token PER on the remaining base phoneme + '.' tokens (5,016
+        errors / 25,579 gold tokens), clean v1 test split (3,210 rows),
+        single-row greedy; WO82
+      source: interscript/interscript-models docs/RESULTS.md#wo82-thai-toneless-ipa-layer--tha-phonemic-10-on-the-clean-v1-split-2026-12-31
     layers:
     - id: rtgs
       target: toneless Royal Thai General System of Transcription
@@ -110,12 +118,13 @@ models:
       source: interscript/interscript-maps bgnpcgn-tha rule composite (maps#204)
     - id: ipa
       target: toneless phonemic IPA
-      status: defined
+      status: measured
       metric: >-
         toneless phoneme-token PER (pure Chao tone tokens stripped from gold
         and prediction), clean v1 test split (3,210 rows), single-row greedy
-      measurement: pending decode
-      source: TODO.sota/82-thai-phoneme-layers.md
+      metrics: [toneless_ipa_per]
+      measurement: 0.1961 PER / 0.1717 string CER (run-080-thai-lex-v6a, 2026-12-31)
+      source: interscript/interscript-models docs/RESULTS.md#wo82-thai-toneless-ipa-layer--tha-phonemic-10-on-the-clean-v1-split-2026-12-31
     - id: ipa_tone
       target: phonemic IPA with Chao tone letters (TTS)
       status: measured
