@@ -3638,3 +3638,242 @@ syllables total 222,658 train / 3,790 dev / 7,355 test vs gold
   shas train `80237742…`, dev `bc451639…`, test `fd08ada8…`; env pins
   torch 2.5.1 / transformers 4.46.3 / pythainlp 5.3.5. No corpus text
   in logs, PRs, issues, or docs.
+
+## WO70 B9 — Hebrew external-protocol reconciliation: Nakdimon DEC/CHA/WOR/VOC + MILIM-Bench G2P (2026-12-31)
+
+First protocol-matched measurement of the shipped Hebrew vocalization
+artifacts on the two published external Hebrew test sets (issue #578,
+WO70 B9; resolves the "not comparable" Hebrew rows of the WO105
+SOTA-2027 landscape scan). Inference only — no new data, no retraining.
+The external gold is pinned and both evaluators are vendored as tested
+harnesses in this repo (`src/harness/nakdimon.py`,
+`src/harness/milim.py`) with their benchmarks
+(`benchmarks/heb_nakdimon_eval.py`, `benchmarks/heb_milim_bench.py`) and
+an HF Jobs driver (`tools/heb_b9_external_eval_job.py`).
+
+**Protocols.**
+- **Nakdimon** — gold `tests/new/expected` from
+  github.com/elazarg/nakdimon (MIT, © 2022 Elazar Gershuni) at commit
+  `66ec5b615b448f442565bf8b13320ae8565f9c4b`: 110 documents across 11
+  sources, the 20,474-token test set of Gershuni & Pinter (Findings of
+  NAACL 2022, arXiv 2105.05209, §2.3). Tarball sha256 `f4927de3…`;
+  110-file manifest sha256 `b2219703…`. Metrics are the paper's DEC /
+  CHA / WOR / VOC definitions with the paper's document-level macro
+  aggregation (mean within source, mean over the 11 sources), ported
+  from the reference implementation's order-tolerant v2 parser. The port
+  reproduces `spec/golden/metrics_v2.json` exactly (delta 0.0 at 1e-9)
+  on the repository's own system predictions: Nakdimon 97.9063 /
+  96.3675 / 89.7473 / 91.6450, Dicta 97.9519 / 96.7704 / 94.1095 /
+  94.9218, Morfix 96.8375 / 94.9201 / 90.3849 / 92.3942, Snopi 91.2877
+  / 85.8439 / 76.4510 / 78.9076. The OOV-variant metrics are not
+  reported (they need the majority vocabulary over the Nakdimon training
+  corpus, which is not redistributed here).
+- **MILIM-Bench** — gold `data/gold.tsv` from
+  huggingface.co/datasets/renikud/MILIM-Bench (MIT) at revision
+  `8bf223bf7dd844e660a74bf2545f05440267ad9f`, sha256 `3168f465…`:
+  1,653 rows / 3,110 target words / 11 categories (ReNikud, arXiv
+  2606.20179, §III-B; the benchmark is public, resolving the WO05
+  "awaiting release" note). Scoring is the leaderboard scorer (phoneme
+  normalization x→χ, r→ʁ, g→ɡ and phoneme-set filter; target-index
+  alignment; word/char edit rates pooled micro and per-category macro;
+  exact). The port reproduces the public `data/predictions.tsv` columns
+  exactly: ReNikud 26.43 WER / 7.83 CER / 54.51 exact; Phonikud 34.66 /
+  10.31 / 43.32.
+
+**Decode protocols** (each shipped artifact under its own protocol of
+record; nothing re-tuned). Plane artifact (`heb-vocalized-plane-3.0`):
+crown plane protocol — K=3 mask-predict greedy via `PlaneModel`,
+≤1400-byte skeleton windows at word boundaries, original-separator
+stitching. IMF artifact (`multi-vocalized-base-1.0`, he fold): crown
+seq2seq protocol (WO95, models#495) — gold windows ≤230 bytes,
+per-window skeleton, single-row greedy `max_len` 512,
+original-separator stitching. Input to the model is the undotted
+skeleton of each gold document; predictions are scored as emitted.
+
+**Nakdimon test set — document-level macro %, 110 docs / 11 sources.**
+
+| system | DEC | CHA | WOR | VOC | source |
+|---|---|---|---|---|---|
+| Dicta | 97.95 | 96.77 | 94.11 | 94.92 | Nakdimon paper Table 3 (2022, single run) |
+| Nakdimon | 97.91 | 96.37 | 89.75 | 91.64 | Nakdimon paper Table 3 (2022, single run) |
+| Morfix | 96.84 | 94.92 | 90.38 | 92.39 | Nakdimon paper Table 3 |
+| Snopi | 91.29 | 85.84 | 76.45 | 78.91 | Nakdimon paper Table 3 |
+| Majority baseline | 93.79 | 90.01 | 84.87 | 86.19 | Nakdimon paper Table 3 |
+| Dicta (re-run) | 98.94 | 98.23 | 95.83 | 95.93 | MenakBERT Table 2 (2024) / DiViRit Table 1 |
+| MenakBERT | 98.82 | 97.95 | 94.12 | 95.22 | MenakBERT Table 2 (2024) |
+| Nakdimon (re-run) | 97.37 | 95.41 | 87.21 | 89.32 | MenakBERT Table 2 (2024) |
+| **heb-vocalized-plane-3.0** (int8-dynamic, 211 windows) | **95.33** | **92.72** | **86.31** | **88.27** | this row |
+| **multi-vocalized-base-1.0** (he fold, int8, 1,688 windows) | **93.59** | **89.78** | **80.39** | **83.80** | this row |
+
+**MILIM-Bench — WER / CER in % (lower better), exact %; 1,653 rows /
+3,110 target words / 22,827 gold chars.**
+
+| system | WER | CER | exact | source |
+|---|---|---|---|---|
+| ReNikud (public column) | 26.43 | 7.83 | 54.51 | recomputed from `data/predictions.tsv` |
+| Phonikud (public column) | 34.66 | 10.31 | 43.32 | recomputed |
+| Gemini-3.1-Pro@p1 (public column) | 15.56 | 3.36 | 72.05 | recomputed |
+| **heb-vocalized-plane-3.0 → `nikud_to_ipa`** | **100.00*** | **26.22** | **0.00*** | this row |
+| **multi-vocalized-base-1.0 he fold → `nikud_to_ipa`** | **100.00*** | **27.91** | **0.00*** | this row |
+
+\*structural: the WO07 rule layer emits no lexical stress, and every
+MILIM gold target carries the stress mark U+02C8, so every target word
+is a word-level substitution (WER 100 by construction) and exact is 0.
+The comparable number is CER. Informational stress-stripped view
+(U+02C8 removed from ref and hyp — our derivation, not the MILIM
+protocol): plane-3.0 chain WER 56.05 / CER 14.93 / exact 32.55;
+multi-vocalized he fold WER 59.65 / CER 17.12 / exact 26.98; on the same
+public data ReNikud is CER 6.08 and Phonikud 6.68 stress-stripped.
+Per-category CER (plane-3.0 chain): rare phonemes 47.97, colloquial
+36.29, acronyms 35.87, slang 34.39, homographs 28.43, minimal stress
+pairs 26.17, names 25.74, foreign 24.40, gender 23.79, ilspeech-v2
+22.25, penultimate stress 21.47; macro CER 29.71. Multi-vocalized he
+fold macro CER 32.16 (per category: rare phonemes 47.88, acronyms
+41.71, colloquial 37.45, slang 36.03, gender 33.05, homographs 29.31,
+names 28.60, foreign 27.43, minimal stress pairs 26.71, ilspeech-v2
+23.00, penultimate stress 22.62). The plane artifact is the better G2P
+front end despite the seq2seq he fold being the better diacritizer on
+the in-house protocol; neither reaches the ReNikud/Phonikud level.
+
+**phonikud/heb-g2p-benchmark (250 sentences, their scoring; WO05
+protocol, same script).** New row for the shipped plane-3.0 artifact
+(WO05's rows used plane-2.0: 0.2551 CER / 0.1575 no-stress for 1.0;
+0.2393 / 0.1389 for 2.0):
+
+| system | WER | CER | CER (no stress) |
+|---|---|---|---|
+| **heb-vocalized-plane-3.0 + rules** | **1.0*** | **0.2217** | **0.1180** |
+
+\*structural (no stress), as in the WO05 entry; this is the same
+artifact and chain as the MILIM rows above (the 250-sentence set is
+generic running text, hence the lower CER than MILIM's targeted items).
+
+**Contamination audit** (`tools/heb_b9_overlap_audit.py`, job
+`rhtse/6b36612c96fdc27e8a63de10`, output
+`hf://buckets/Interscript/isx-training/heb-b9-overlap/overlap.json`):
+40-char normalized letter-stream windows (stride 20, the WO92
+decontamination rule) from the 110 Nakdimon test documents — 5,488
+windows — have **0 hits** in hebrew-v4 `train.jsonl` (50,433 rows) and
+**0 hits** in the in-house `test.jsonl` (1,864 rows). The shipped
+artifacts' training lineage is not contaminated with the external test
+set at that window size.
+
+**Verdict — the Hebrew diacritization gap is confirmed, and the external
+protocol reverses the in-house ordering.** The best shipped Hebrew
+diacritizer on the external Nakdimon test set is
+`heb-vocalized-plane-3.0` (95.33 / 92.72 / 86.31 / 88.27) — **2.6 DEC /
+3.7 CHA / 3.4 WOR / 3.4 VOC points behind Nakdimon's 2022 LSTM**
+(97.91 / 96.37 / 89.75 / 91.64) and 3.5–5.5 DEC/CHA and 6.7–9.5 WOR/VOC
+points behind MenakBERT / Dicta (98.82/97.95/94.12/95.22; 98.94/98.23/
+95.83/95.93). This confirms and sharpens the WO105 indicative estimate
+(2–4 CHA points behind); the gap is larger on word-level metrics (WOR
+3.4–9.5, VOC 3.4–7.7) than on decision/character metrics. The plane
+artifact's external CHA (92.72) is consistent with the in-house
+crown-plane unit accuracy implied by its DER (1 − 6.6078 = 93.39%) — the
+1,864-row in-house split was not hiding a protocol gap. Per source DEC /
+CHA (plane): president 89.21 / 84.90, books 93.72 / 90.60, tapuz 93.48 /
+90.66, saloona 95.13 / 92.30 vs eureka 97.33 / 95.30, verdicts 97.18 /
+95.02, subs 97.17 / 95.06 — the gap concentrates in the literary/formal
+and user-generated registers, not the news register.
+
+`multi-vocalized-base-1.0` (he fold) is **worse** than the plane artifact
+on the external protocol (93.59 / 89.78 / 80.39 / 83.80): its output
+changes the letter stream on 6 / 110 documents (insertions/deletions
+that the Nakdimon positional zip truncates; 104-doc aligned subset DEC
+95.23 / CHA 92.00 / WOR 80.78 / VOC 84.13), and even aligned it loses
+word-level accuracy (WOR 80.78 vs 86.31). Its external score sits at or
+below the paper's majority-dotting baseline (93.79 / 90.01 / 84.87 /
+86.19). This reverses the in-house crown-protocol ordering (seq2seq
+5.3075 DER < plane 6.6078): the generative artifact's DER advantage on
+the 1,864-row split does not transfer to the external test set under the
+Nakdimon metric. The plane artifact is the Hebrew B9 row of record until
+a retrained model beats it here. (Both artifacts were decoded under
+their own shipped protocols; the plane model preserves the skeleton by
+construction.)
+
+Hebrew G2P is further behind: the best MILIM-Bench CER is the plane-3.0
+rules chain at 26.22 (stress-stripped 14.93) vs ReNikud 7.83 (6.08) and
+Phonikud 10.31 (6.68) on the same revision, with no stress produced —
+the WO105 §2.5 direction (deterministic stress layer v0 + spoken-norm
+data) is confirmed as the lever.
+
+**Follow-up scope (not launched here; WO70 ledger).** (i) Diacritization
+data/research: re-baseline B2's target on the external protocol (owner
+decision — the current "beats published SOTA" wording was written against
+the self-protocol); mine additional Hebrew gold (WO48b Wikisource dump
+pending), and run open external baselines (Dicta-LM 3.0,
+`dictabert-large-char-menaked`) on this same harness as anchors. Capacity
+arms stay closed (WO20/26 negatives). (ii) G2P: stress-lexicon/
+morphophonology v0 over `nikud_to_ipa` (zero-GPU) and the
+audio-supervised spoken-norm line; MILIM-Bench + phonikud are now the
+two pinned external protocols. (iii) The seq2seq artifact's
+skeleton-preservation loss on external text is a decode/quality defect
+class to investigate before further generative Hebrew releases.
+
+**Comparability caveats.**
+- The external reference rows are not one run: Nakdimon's Table 3
+  reports the 2022 single-run measurements (Dicta 97.95/96.77/94.11/
+  94.92; Nakdimon 97.91/96.37/89.75/91.64), while MenakBERT's Table 2
+  (2024) re-ran the systems (Dicta 98.94/98.23/95.83/95.93; Nakdimon
+  97.37/95.41/87.21/89.32) and DiViRit's Table 1 mixes the two sources
+  (Dicta from MenakBERT, Nakdimon from the 2022 paper). Cite the source
+  column, not a single "SOTA" row.
+- Our rows are the shipped artifacts under their own decode protocols
+  (window sizes, K-pass greedy) — not an architecture-controlled
+  comparison, and not a re-run of our training recipe on the external
+  gold. The external systems run their own segmentation and decoding.
+- MILIM-Bench's public prediction columns changed after the paper
+  (ReNikud's paper Table III reports 24.3 WER / 6.6 CER micro on an
+  earlier benchmark revision; the current public revision's own
+  `renikud` column scores 26.43 / 7.83 under the ported scorer). The
+  external MILIM rows above are our recomputation of the current public
+  `data/predictions.tsv` columns, not the paper's Table III figures.
+- MILIM gold contains 2 out-of-range target indexes and one row with
+  stray niqqud in `Text` (handled uniformly: out-of-range targets score
+  as empty predictions exactly as the reference evaluator does; input is
+  undotted to the skeleton before the model). No row was dropped.
+- The MILIM chain is the WO05/WO07 rules chain verbatim: no stress
+  (WER/exact structurally penalized), no learned spoken-norm
+  phonology — which is precisely the gap the ReNikud line addresses.
+- The Nakdimon test set is evaluated with the original `tests/new` gold
+  (the one every published Table 3 / Table 2 / Table 1 row uses). The
+  repository's 2026 "corrected test gold" is a different label revision
+  with no published external rows; it is not used here.
+
+**Provenance.**
+- Model artifacts (sha256 pinned in `models.yaml`):
+  `heb-vocalized-plane-3.0-int8-dynamic.zip` `d6833fc79751…`;
+  `multi-vocalized-base-1.0-int8-r2.zip` `35e8bea25e72…`.
+- Jobs: `rhtse/6b365cc28ed4b5948fa0d772` (`heb-b9-external`, cpu-xl:
+  the Nakdimon rows — completed both evals, then hit the 4h timeout at
+  the MILIM step, which is covered by the split job),
+  `rhtse/6b36605a8ed4b5948fa0ddce` (`heb-b9-milim`, cpu-xl: MILIM both
+  artifacts + phonikud — all MILIM rows and the phonikud row),
+  `rhtse/6b36612c96fdc27e8a63de10` (`heb-b9-overlap`, cpu-upgrade), and
+  the parallel-decode cross-check `rhtse/6b36879f8ed4b5948fa1139a`
+  (`heb-b9-nakdimon-par`, cpu-xl, `--workers 12`: its plane predictions
+  are byte-identical — sha256 `3c61ab0b…` — and its IMF run is an
+  independent rerun of the Nakdimon IMF row). No GPU used.
+- Predictions and provenance (bucket
+  `hf://buckets/Interscript/isx-training/`):
+  - `heb-b9/heb-nakdimon-plane-3.0.preds.jsonl` sha256
+    `3c61ab0b3b4193e6f58f6591e807d09ae262d89a6cba584c4b148492ff42f149`
+    + `.provenance.json`;
+  - `heb-b9/heb-nakdimon-multi-vocalized-base-1.0.preds.jsonl` sha256
+    `7c8876932168f22d139c419d0d1e3752808c74cf45fdceb63a0bf1dd19fd1d6c`
+    + `.provenance.json`;
+  - `heb-b9-milim/interscript-plane-3.0.preds.tsv` sha256
+    `2f33a2bb230f1f9a57e7615536cfff397367f3fe47b7aaf39d1bde6006a5133b`
+    + `.provenance.json` (`1aa75ad3b4b8d6765abafc50a69ac57bb3c0935ee3790f378843534bb1da5d8b`);
+    phonikud verdict `phonikud-plane-3.0.verdict.json`
+    (`7587dd5fd5506c2169379add646dcc23e65ad9e70124a613d0fbdda3d8bf9f4a`);
+  - `heb-b9-milim/interscript-multi-vocalized-base-1.0.preds.tsv` sha256
+    `376a8d29d8bb5b94b19af53c2eab56420aff71393773b8343751b1ebbba588c9`
+    + `.provenance.json` (`753f38f4ea592d8d45164a06849ef8005d6fd186f43d230437f59152fed692b9`);
+  - `heb-b9-milim/SHA256SUMS.txt` and `verdict.json` (job 2);
+  - `heb-b9-overlap/overlap.json`.
+- Code: `src/harness/nakdimon.py`, `src/harness/milim.py`,
+  `benchmarks/heb_nakdimon_eval.py`, `benchmarks/heb_milim_bench.py`,
+  `tools/heb_b9_external_eval_job.py`,
+  `tools/heb_b9_overlap_audit.py`; tests
+  `tests/test_harness_nakdimon.py`, `tests/test_harness_milim.py`.
