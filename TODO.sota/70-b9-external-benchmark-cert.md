@@ -1,6 +1,6 @@
 # WO70 — B9: external-benchmark certification
 
-Status: IN_PROGRESS (SadeedDiac protocol shipped as interscript-ml-tools; Hebrew Nakdimon + MILIM protocols shipped; protocol-package consolidation pending)
+Status: IN_PROGRESS (SadeedDiac protocol shipped as interscript-ml-tools; Hebrew Nakdimon + MILIM, Persian SentenceBench and Thai thai-g2p-v4 protocols shipped; Urdu/Khmer at public-availability gates; protocol-package consolidation pending)
 Goal: no self-graded SOTA claims — every headline reconciles to an
 external leaderboard/protocol package.
 Method: per language, pin the external protocol (Arabic: SadeedDiac +
@@ -81,6 +81,130 @@ predictions + provenance under
 `.../heb-b9-milim-stress/`, `.../heb-b9-overlap/` (sha256 in RESULTS +
 each `.provenance.json`).
 
-Remaining B9 rows: Thai (published split), Khmer (MekongPhon test),
-Persian G2P PER, Urdu anchor (Zabar Mini), plus protocol-package
-consolidation.
+## Persian G2P rows — LANDED 2027-01-01 (issue #588)
+
+RESULTS anchor:
+`docs/RESULTS.md#wo70-b9--persian-g2p-external-protocol-sentencebench-per--homograph-accuracy-2027-01-01`.
+
+Protocol package (pinned, tested, in this repo):
+- **SentenceBench** — `src/harness/sentencebench.py`,
+  `benchmarks/fas_sentencebench_eval.py`,
+  `tools/fas_b9_sentencebench_job.py`, `tools/fas_b9_overlap_audit.py`.
+  Gold huggingface.co/datasets/MahtaFetrat/SentenceBench (GPL), revision
+  `7662d421ac3ba5b63952c74df70332dfc98095a6`, CSV sha256 `858e42f4…`,
+  400 rows (100 mana-tts + 88 commonvoice + 212 homograph). Scoring =
+  github.com/MahtaFetrat/Persian-G2P-Tools-Benchmark (MIT) commit
+  `8ca3e7e9ae907cc5654bd705c6e4c25930c443ef`,
+  `Benchmark_Homo_GE2PE.ipynb` ported verbatim: per-sentence jiwer 4.0.0
+  CER averaged ×100 (prediction as reference argument, hyphen removal,
+  word-only cleaning) and `pronunciation in output` substring homograph
+  accuracy. Port validated: the published Homo-GE2PE checkpoint (HF rev
+  `9587f1e7…`, weights sha256 `77305197…`, GE2PE.py `c37d7f30…`,
+  Parsivar `fe97e364…`) reproduces the notebook rows **exactly**
+  (PER 3.9804 / homograph 76.8868, delta 0.0) under transformers 4.52.3
+  + torch 2.5.1; 4.49.0 drifts to 4.4492 / 77.3585.
+
+Measured (shipped artifact, inference only, own decode protocol; no GPU):
+- **`fas-phonemic-1.0`** (fp32 zip sha256 `b53fd691…`) on SentenceBench
+  400 rows: **PER 3.0101% / homograph accuracy 83.9623% (178/212)** vs
+  reproduced Homo-GE2PE **3.9804 / 76.8868** (paper Table 3: 3.98 /
+  76.89) — ahead on both (+0.97pp PER, +7.08pp homograph). Gold-input
+  ceiling of the substring homograph metric: 88.2075% (187/212). Strip
+  sensitivity (raw vs stripped grapheme field): 2 rows changed, PER
+  2.9989; standard gold-length-denominator PER 3.0103; corpus char error
+  rate 2.9185%.
+- Contamination audit: SentenceBench 400 rows vs the reproduced seed-42
+  HomoRich train split (507,688/10,576/10,576; parquet sha256
+  `6003df3d…`): **174/400 rows in train** (mana-tts 96/100, commonvoice
+  74/88, homograph 4/212); full HomoRich 180/400 (homograph 5/212).
+  Published Homo-GE2PE trains on the entire HomoRich dataset (paper
+  dataset docs), so the published reference row shares the same corpus
+  leak; the homograph subset leak is small (4 vs 5 of 212), PER is
+  confounded.
+- The earlier 77.34% ezafe-normalised SentenceBench row is superseded
+  (local word-position-alignment protocol over 203 homograph rows).
+
+Provenance: jobs `rhtse/6b36a3078ed4b5948fa161d5` (fas decode, then the
+GE2PE step failed on a Parsivar cwd path), `rhtse/6b36a75596fdc27e8a645bcf`
+(GE2PE 4.49.0 drift + overlap), `rhtse/6b36a86396fdc27e8a645d7d` (4.52.3
+reproduction experiment), `rhtse/6b36a93096fdc27e8a645f32` and
+`rhtse/6b36b44996fdc27e8a649520` (finalize: canonical 4.52.3 reproduction
++ overlap + verdict, SHA256SUMS excluding verdict.json); predictions and
+provenance under
+`hf://buckets/Interscript/isx-training/wo70-b9-persian-sentencebench/`
+(sha256 in RESULTS + `SHA256SUMS.txt`).
+
+## Thai G2P rows — LANDED 2027-01-01 (issue #588)
+
+RESULTS anchor:
+`docs/RESULTS.md#wo70-b9--thai-g2p-external-protocol-pythainlp-thai-g2p-v4-rows-for-tha-phonemic-10-2027-01-01`.
+
+Protocol package (pinned, tested, in this repo):
+- **PyThaiNLP thai-g2p-v4** — `src/harness/thai_g2p_v4.py`,
+  `benchmarks/tha_g2p_v4_eval.py`, `tools/tha_b9_eval_job.py`,
+  `tools/tha_b9_overlap_audit.py`. Dataset
+  huggingface.co/datasets/pythainlp/thai-g2p-v4-dataset (CC0-1.0),
+  revision `a85c204f8893ee58d1d33b2ca708fd3be6476a74`: test 8,076
+  (sha256 `9b61ee35…`), validation 10,055 (`c66f5208…`), train 126,718
+  (`880618f6…`); word → `/.../` IPA. Published anchor: dataset authors'
+  model `pythainlp/thaig2p-v4` (Apache-2.0, rev `3e16d5f7…`) validation
+  exact-match 88.29% (model card, self-reported).
+- **IEEE Access 2026 Thai/Isarn split — NOT public.** Janyoi, Thangthai
+  & Seresangtakul, IEEE Access 14:45053–45070 (23 Mar 2026), DOI
+  10.1109/ACCESS.2026.3676694: Thai data is Rugchatjaroen et al. 2019
+  (102,530 words), Isarn data is Janyoi & Seresangtakul 2018 (4,330 +
+  1,598 words); neither redistributed, no code/data repo. Gate recorded.
+
+Measured (shipped artifact, inference only, own decode protocol; no GPU):
+- **`tha-phonemic-1.0`** (zip sha256 `cbee359e…`): **test 8,076 rows:
+  exact match 42.8306% (3,459) / char CER 25.2801% / token PER
+  26.3904%**; **validation 10,055 rows: exact match 39.5724% (3,979) /
+  char CER 25.1793% / token PER 26.1323%** vs PyThaiNLP's published
+  validation 88.29% — behind. Row-mean char CER 18.1619% / 18.885%;
+  row-mean token PER 18.8742% / 19.4897%.
+- Error composition (test): 184 non-exact rows become exact dropping
+  `ː` only, 200 dropping tone letters only, 422 dropping both; 2,639
+  rows have <0.8× gold token count (early EOS on unseen compounds).
+- Contamination/convention audit: v1 train (28,644; sha `68a79971…`)
+  covers 1,286/8,076 test words (15.92%) and 1,549/10,055 validation
+  words (15.41%); targets identical on 62.1% / 59.2% of the overlaps
+  (mean CER 0.1173 / 0.1380 on the rest). Test exact match is 70.53% on
+  train-overlap words vs 37.58% on the 6,790 unseen words.
+
+Provenance: shard jobs `rhtse/6b36a56a96fdc27e8a645929`,
+`rhtse/6b36a56e8ed4b5948fa165c6`, `rhtse/6b36a57296fdc27e8a645933`,
+`rhtse/6b36a5758ed4b5948fa165d3`; merge+overlap
+`rhtse/6b36b3ee8ed4b5948fa1a346`; outputs under
+`hf://buckets/Interscript/isx-training/wo70-b9-thai-g2p-v4/` (sha256 in
+RESULTS + `SHA256SUMS.txt`).
+
+## Urdu anchor + Khmer — public-availability gates (2027-01-01)
+
+- **Urdu (Zabar Mini, arXiv 2612.22337, 14 Dec 2026)**: GATED — HF model
+  `mahwizzzz/Zabar-Mini` (rev `70a43f3f…`) is `gated: auto` with a
+  non-commercial research licence (Zabar Mini Model License v1.0;
+  citation + credit obligations; priors derive from the unlicensed Ali &
+  Hussain resources); `hf download` returns "requires approval". Test
+  data not licence-cleared: dense test reconstructed by the MIT
+  `training/prepare.py` from `abbasrazaali/Automatic-Urdu-Diacritization`
+  (no licence file) and editorial test from Makhzan (raw-text
+  republishing not permitted); the paper itself states no redistribution
+  licence has been identified for the historic resources. Metric not
+  convertible to CER: letter/word accuracy on 12-class dense mark bundles
+  (plus editorial recall) on a different split from our `urd-dia`
+  (573,130/11,940 word/subphrase rows, humair025 dictionary IPA→haraqat
+  weak labels). No acquisition attempted; `urd-vocalized-2.1` raw-char
+  CER 3.632 (11,940 rows) stays self-protocol. Owner follow-up: decide
+  whether to request the HF gate / seek rights clarification.
+- **Khmer (MekongPhon)**: licence gate tracked in #579 — no LICENSE file
+  in `byu-matrix-lab/MekongPhon` (API licence empty; README no licence
+  section), LREC 2026 paper (ACL Anthology `2026.lrec-1.129`) does not
+  state repository terms; redistribution unverified pending authors'
+  terms. No acquisition attempted; `khm-phonemic-1.0` dev CER 24.50 and
+  `khm-latn-1.0` 27.42 CER / 59.66 EM stay self-protocol.
+
+Remaining B9 rows: none unblocked — Thai and Persian are measured;
+Khmer and Urdu are at recorded public-availability/licence gates
+(MekongPhon #579; Zabar Mini HF approval + Ali & Hussain rights). Open
+follow-up: protocol-package consolidation into `interscript-ml-tools`
+(owner-scheduled).
