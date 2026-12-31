@@ -3165,3 +3165,58 @@ decision).
   models.yaml entry; conformance vectors
   `conformance/fas-vocalized-poetry-1.0-vectors.json` (600 rows);
   HF mirror `Interscript/fas-vocalized-poetry-1.0`.
+
+## WO20u Thai lexicon lane — ByT5 schedule + capacity arms: both FAIL (2026-12-31)
+
+The two pre-registered WO20u arms on the v5 lexicon corpus
+(`run-080-thai-lexicon-v5`; trainer logs `[data] train=92669 dev=1223`,
+length-filtered <=20 phoneme tokens) were executed on HF Jobs.
+Gate (issue #443; plan of record `interscript-train` branch
+`wo20u-thai`, `scripts/wo20u-thai/README.md`): `eval_thai_lex.py`
+unchanged, latest `oepoch-*`, single-row greedy, phoneme-token PER on
+the clean v1 split (3,210 rows, sha `dfd748b7…`); **PASS iff
+PER < 0.1929** (strictly better than the shipped v6a small-4ep
+`tha-phonemic-1.0`).
+
+| arm | run dir | backbone | epochs | updates | final dev CER | clean-split PER | string CER | token errors | gate |
+|---|---|---|---|---|---|---|---|---|---|
+| B — schedule | `run-wo20u-thai-small-8ep` | byt5-small | 8 | 185,344 | 0.5403 | **0.2047** | 0.1808 | 6,739 / 32,923 | **FAIL** (+1.18pp) |
+| A — capacity | `run-wo20u-thai-base-4ep` | byt5-base | 4 | 92,672 | 0.5355 | **0.1934** | 0.1682 | 6,366 / 32,923 | **FAIL** (+0.05pp) |
+| shipped reference | `run-080-thai-lex-v6a` | byt5-small | 4 | 92,668 | — | 0.1929 | — | — | baseline |
+
+- **Arm B — schedule probe: FAIL.** Doubling the v6a schedule to 8
+  epochs on the same corpus raised clean-split PER from 19.29 to
+  **20.47** (+1.18pp). Dev CER per epoch: 0.5497, 0.5395, 0.5325,
+  0.5359, 0.5328, 0.5456, 0.5426, 0.5403 — best at `oepoch-2`, no
+  improvement across epochs 4–7. The undertrained hypothesis is
+  rejected on this corpus.
+- **Arm A — capacity probe: FAIL (narrow).** ByT5-base under the exact
+  v6a protocol (4 epochs, BS4, 92,672 updates) reached **19.34%**
+  (+0.05pp over the small baseline). Dev CER per epoch: 0.5405,
+  0.5368, 0.5321, 0.5355 (best at `oepoch-2`). The missing base-tier
+  lexicon-lane cell is measured: at this update budget, capacity does
+  not beat the shipped small-4ep model.
+- **A-vs-B attribution.** Capacity > schedule at equal-or-lower update
+  budget: base-4ep (19.34) beat small-8ep (20.47) by 1.13pp with half
+  the updates. Schedule doubling is negative.
+- **Pre-registered contingency NOT triggered:** the base epoch fit the
+  4h window on the first attempt (all 4 epochs completed in one
+  3h51m window), so the BS8/8ep fallback was never used.
+- **Caveat / resume path.** Arm B's epoch 7 ran in a second 4h window
+  resumed from `oepoch-6` (window 1 was killed by the 4h timeout mid
+  epoch 7); the unchanged trainer rebuilds optimizer state and the
+  cosine schedule on resume — the plan-of-record resume mechanism.
+  Arm A ran uninterrupted in one window.
+- **Provenance.** Fixture (passed 2026-11-17, job
+  `6afc52ad4643bac7ac62801f`): `run-wo20u-thai-fixture/`. Arm B:
+  window 1 job `6b3594968ed4b5948f9edd98` (a100-large, 4h timeout,
+  `oepoch-0..6`), resume job `6b35cf7c8ed4b5948f9f63d9` (`oepoch-7`),
+  eval job `6b35d7c996fdc27e8a62899a`. Arm A: job
+  `6b3594988ed4b5948f9edd9d` (a100-large, completed, `oepoch-0..3`),
+  eval job `6b35cf828ed4b5948f9f63df`. Checkpoints and
+  `eval-verdict.json` on `isx-training:/run-wo20u-thai-small-8ep/` and
+  `/run-wo20u-thai-base-4ep/`. Env pins torch 2.5.1 / transformers
+  4.46.3 (the v6a environment).
+- **Disposition.** Both gates FAIL: no release, no version numbers
+  picked. `tha-phonemic-1.0` (v6a, 19.29%) remains the lexicon-lane
+  reference recipe and shipped model.
