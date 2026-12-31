@@ -81,6 +81,46 @@ models:
       value: 19.29
       protocol: phoneme-token PER, clean v1 test split (3,210 rows), single-row greedy
       source: interscript/interscript-train run-080-thai-lex-v6a eval (run-080-thai-lex-v6a/eval-verdict.json lineage; WO67)
+    - name: tone_accuracy
+      value: 0.9769
+      protocol: >-
+        skeleton_aligned_tone_accuracy_v1 (all aligned base-token pairs),
+        clean v1 test split (3,210 rows), single-row greedy; WO82/#574
+      source: interscript/interscript-models docs/RESULTS.md#wo82-thai-tone-accuracy--tha-phonemic-10-skeleton-aligned-tone-metric-on-the-clean-v1-split-2026-12-31
+    - name: tone_accuracy_gold_toned
+      value: 0.9379
+      protocol: >-
+        skeleton_aligned_tone_accuracy_v1 restricted to aligned pairs with a
+        gold tone (syllable-final tone reproduction), clean v1 test split
+        (3,210 rows), single-row greedy; WO82/#574
+      source: interscript/interscript-models docs/RESULTS.md#wo82-thai-tone-accuracy--tha-phonemic-10-skeleton-aligned-tone-metric-on-the-clean-v1-split-2026-12-31
+    - name: computed_tone_rule_agreement
+      value: 0.9595
+      protocol: >-
+        thai_computed_tone_rule_agreement_v1: standard Thai tone rules vs gold
+        lexicon tones on onset-verified aligned syllables (4,358/4,542; 2,628 of
+        3,117 eligible rows), clean v1 test split (3,210 rows); pythainlp 5.3.5
+        syllabification; WO82
+      source: interscript/interscript-models docs/RESULTS.md#wo82-thai-computed-tone-rule-check--standard-tone-rules-vs-lexicon-tones-on-the-clean-v1-split-2026-12-31
+    layers:
+    - id: rtgs
+      target: toneless Royal Thai General System of Transcription
+      status: shipped
+      kind: deterministic-map
+      source: interscript/interscript-maps bgnpcgn-tha rule composite (maps#204)
+    - id: ipa
+      target: toneless phonemic IPA
+      status: defined
+      metric: >-
+        toneless phoneme-token PER (pure Chao tone tokens stripped from gold
+        and prediction), clean v1 test split (3,210 rows), single-row greedy
+      measurement: pending decode
+      source: TODO.sota/82-thai-phoneme-layers.md
+    - id: ipa_tone
+      target: phonemic IPA with Chao tone letters (TTS)
+      status: measured
+      metrics: [per, tone_accuracy, tone_accuracy_gold_toned, computed_tone_rule_agreement]
+      source: interscript/interscript-models docs/RESULTS.md#wo82-thai-computed-tone-rule-check--standard-tone-rules-vs-lexicon-tones-on-the-clean-v1-split-2026-12-31
     parity:
       samples: 600
       cer_delta: 0.0001

@@ -3375,3 +3375,161 @@ committed modules reproduce all 500 saved predictions byte-for-byte
 locally (the only post-run module diff was a behavior-preserving
 refactor). Bench: `benchmarks/heb_g2p_bench.py <plane.zip> --stress`.
 
+## WO82 Thai tone/IPA data-supply audit — staged lexicons carry model-generated tones (2026-12-31)
+
+Counts-only audit of the staged Thai phonemic lexicons for WO82 (issue
+#586): `scripts/audit_thai_tone_supply.py` streams each JSONL from the
+bucket, hashes the input, and reports tone coverage, token forms,
+syllable-type coverage, orthographic tone-mark cross-tabs and defect
+rows (adjacent repeated syllable — identical body and tone tokens, the
+`thaig2p` repeat-loop signature — or an empty dot-run syllable). No
+corpus text is printed or written. Verdicts:
+`isx-training:/run-080-thai-tone-audit/audit-{evalclean,v1-train,v1-test-raw,v5-train,v5-dev,v5-test}.json`;
+script sha256 `82e5c441e7bd81643f4877d3ad104f566e861266c2785a9d38891c16895736a0`.
+
+| file | rows | rows toned | syllables toned | tone tokens | canonical share | defect rows: repeated / dot-run | defect tone-token share |
+|---|---|---|---|---|---|---|---|
+| v1 train (`run-080-thai-lexicon/tha-phonemic-train.jsonl`; 28,644; sha `68a79971…`) | 28,644 | 28,631 (99.95%) | 62,231 / 64,196 (96.94%) | 62,283 | 99.46% (338 non-canonical) | 593 / 65 (2.30%) | 8.06% |
+| v1 raw test (`run-080-thai-lexicon/tha-phonemic-test.jsonl`; 3,225; sha `a5abe80b…`) | 3,225 | 3,225 (100%) | 7,378 / 7,611 (96.94%) | 7,380 | 99.51% (36) | 91 / 3 (2.91%) | 10.64% |
+| clean v1 eval split (`run-080-thai-evalclean/tha-phonemic-test.jsonl`; 3,210; sha `dfd748b7…`) | 3,210 | 3,210 (100%) | 7,342 / 7,567 (97.03%) | 7,344 | 99.51% (36) | 90 / 3 (2.90%) | 10.57% |
+| v5 train (`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl`; 92,669; sha `0083788a…`) | 92,669 | 92,547 (99.87%) | 195,363 / 198,158 (98.59%) | 195,425 | 99.29% (1,393) | 654 / 321 (1.05%) | 1.34% |
+| v5 dev (1,223; sha `ed3e193e…`, byte-identical to v2/v3 dev) | 1,223 | 1,223 (100%) | 5,173 / 5,456 (94.81%) | 5,173 | 97.93% (107) | 337 / 3 (27.79%) | 60.00% |
+| v5 test (11,119; sha `e0e58034…`, byte-identical to v2/v3 test) | 11,119 | 11,119 (100%) | 56,196 / 60,638 (92.67%) | 56,284 | 98.10% (1,069) | 4,493 / 59 (40.94%) | 70.19% |
+
+- **Token forms (clean split).** 14 distinct pure-tone token types:
+  canonical mid U+02E7 2,784; low U+02E8 U+02E9 2,584; falling
+  U+02E5 U+02E9 717; high U+02E6 U+02E5 544; rising U+02E9 U+02E9 U+02E6
+  679 (7,308 canonical = 99.51%); 36 non-canonical tokens in 9 types
+  (U+02E7 U+02E9 ×15, U+02E9 ×9, U+02E9 U+02E9 ×6, and six singletons:
+  U+02E5, U+02E5 U+02E5, U+02E5 U+02E9 U+02E6, U+02E6, U+02E6 U+02E7,
+  U+02E7 U+02E9 U+02E6). v5 train: 42 token types, 194,032 canonical
+  (99.29%: mid 72,829, low 40,583, falling 29,161, high 35,331, rising
+  16,128), 1,393 non-canonical. v1 train: 22 types, 61,945 canonical
+  (99.46%: mid 23,368, low 13,433, falling 8,402, high 10,863, rising
+  5,879), 338 non-canonical. In the clean split every canonical tone
+  occurs on live and on dead-short syllables; dead-long syllables carry
+  four (mid 2, low 348, high 19, falling 90; no rising). Syllable types:
+  live 4,273, dead-short 2,710, dead-long 459, unparsed 125 (empty
+  syllables 78, no-vowel bodies 35, unknown coda 8, multi-nucleus 2,
+  mixed tone/base token 2).
+- **Orthographic tone-mark cross-tab.** Clean split: 1,092 rows carry a
+  tone mark (ek 453, tho 651, tri 65, chattawa 28); 0 rows have a tone
+  mark without a phonemic tone; 2,118 rows are toned without a mark
+  (unmarked-tone syllables). v5 train: 33,503 marked rows, 31
+  marked-but-untoned, 122 untoned rows. v1 train: 9,685 marked, 10
+  marked-but-untoned, 13 untoned rows.
+- **Sources (v5).** train: orst 28,976 / thai_words 15,757 / volubilis
+  28,581 / wiki-agree 19,355; dev: orst 443 / thai_words 142 / volubilis
+  638; test: orst 2,396 / thai_words 1,810 / volubilis 6,913. The
+  v5-test defect rows concentrate in the volubilis block (3,550
+  repeated + 53 dot-run of 6,913 rows); v5-dev volubilis has 235
+  repeated + 3 dot-run of 638.
+- **Provenance finding — the tones are neural-model output, not RID
+  gold.** The builders called `pythainlp.transliterate.transliterate(w,
+  engine="royin")`. In pythainlp 5.3.5, `transliterate()` has no
+  `royin` branch and falls through to the default `thaig2p` engine — a
+  PyTorch seq2seq G2P model (corpus `thai-g2p`) emitting IPA + Chao
+  tone letters; the rule-based `royin` module is the `romanize()` RTGS
+  engine (`romanize("กา", engine="royin")` → `ka`), not
+  phonemic+tones. The staged lexicon's phonemic strings are therefore
+  model predictions (hence the non-canonical tones, mixed tokens,
+  repeat-loop rows and dot-runs); the ORST word list supplied words
+  only. No licensed Royal Institute pronunciation/tone annotations
+  were used.
+- **Supply verdict.** Coverage is sufficient for training/distillation
+  and for the tone metric (all five tones, dense across syllable types,
+  canonical token forms ≥99.3%); as gold for the TTS IPA+tone layer it
+  is NOT sufficient — the Royal Institute dictionary machine-readable
+  pronunciation+tone source and its licence remain unidentified (OWNER
+  ASK). Additional findings: (a) the v5 corpus (92,669-row train) has
+  no `corpora/*.yaml` entry although models.yaml's `trained_from` cites
+  `corpora/tha-phonemic-v5.yaml`; (b) v5 dev/test are byte-identical
+  to v2/v3 and contaminated by repeat loops (27.8% / 40.9% of rows,
+  70.2% of test tone tokens) — not clean eval splits; the clean v1
+  split is the eval of record; (c) the clean v1 split still carries 93
+  defect rows (90 repeated-syllable + 3 dot-run; 776 of 7,344 tone
+  tokens = 10.57%); its 15-row clean filter (raw test 91 repeated + 3
+  dot-run → clean 90 + 3) removed only 1 repeated-syllable row by this
+  definition.
+- **Provenance.** Inputs streamed from `hf://buckets/Interscript/isx-training/`
+  and hashed in-stream (no local corpus copy); input sha256 values are
+  in the table and in each verdict; Python 3.10.5 stdlib only.
+
+## WO82 Thai computed-tone rule check — standard tone rules vs lexicon tones on the clean v1 split (2026-12-31)
+
+Second WO82 measurement (issue #586): the standard Thai tone rules
+(`scripts/thai_tone_rules.py`; consonant class mid/high/low × tone mark
+none/ek/tho/tri/chattawa × syllable type live/dead-short/dead-long →
+tone; full 3×5×3 table) computed against the tones of the gold lexicon
+on the clean v1 split, via `scripts/eval_thai_tone_rule.py`. Metric
+`thai_computed_tone_rule_agreement_v1`; C2 convention and anchor are
+embedded in the verdict.
+
+- **Rule and inputs.** Consonant class + tone mark are read from the
+  orthographic syllable: pythainlp 5.3.5 `pronunciate` pronunciation
+  spelling split on `-` (w2p model `thai_w2p_npz 0.2`), used when its
+  syllable count equals the gold phonemic count; fallback
+  `syllable_tokenize(engine="dict")` (bundled `syllables_th.txt`) when
+  its count matches. Syllable type and vowel length come from the gold
+  phonemic syllable body (pure Chao tone tokens stripped): live =
+  sonorant coda (n ŋ m j w) or open long vowel (U+02D0; a diphthong
+  with the non-syllabic glide a̯ counts long); dead = stop coda
+  (t̚ k̚ p̚), glottal coda ʔ, or open short vowel. Orthographic
+  syllables are paired positionally with gold phonemic syllables and
+  onset-verified (expected onset from the first Thai consonant, leading
+  ห/อ + low sonorant, or clusters; must equal the phonemic onset
+  tokens).
+- **Exclusions.** 93 defect rows (90 adjacent repeated syllable —
+  identical body and tone tokens — plus 3 empty dot-run rows); 489 rows
+  with unequal syllable counts; 845 onset-mismatched syllables; 10
+  unparsable phonemic bodies; 2 gold-untone syllables; 18
+  gold-non-canonical-tone syllables. A secondary dict-only alignment is
+  reported for sensitivity.
+
+| measure | primary (pronunciate-first) | dict-only |
+|---|---|---|
+| eligible rows (3,210 minus 93 defect) | 3,117 | 3,117 |
+| aligned rows | 2,628 (2,397 pronunciate + 231 dict) | 2,332 |
+| aligned syllables | 5,417 | 4,716 |
+| onset-verified syllables | 4,562 | 3,950 |
+| scored syllables | 4,542 | 3,931 |
+| agree / disagree | 4,358 / 184 | 3,779 / 152 |
+| **agreement** | **0.9595** | **0.9613** |
+
+- **Breakdown (primary).** By consonant class: mid 0.9769 (2,508),
+  high 0.9590 (1,121), low 0.9124 (913). By syllable type: live 0.9654
+  (2,630), dead-short 0.9577 (1,584), dead-long 0.9207 (328). By tone
+  mark: none 0.9679 (3,733), ek 0.9076 (303), tho 0.9361 (454), tri
+  0.8780 (41), chattawa 0.8182 (11). Top error cells (computed → gold):
+  low|none|dead_short high→low 23; high|none|live rising→mid 14;
+  low|none|dead_long falling→low 14; high|none|dead_short low→high 10;
+  low|none|live mid→rising 8; mid|none|dead_short low→mid 8; low|ek|live
+  falling→mid 7; mid|none|dead_short low→high 7; low|ek|live
+  falling→low 6; low|tho|live high→falling 6.
+- **What it is / limits.** Agreement between the standard rule and the
+  lexicon's tones on onset-verified aligned syllables — not an
+  attribution of errors: disagreements mix gold-model tone errors, rule
+  exceptions (irregular initial readings, loanwords), and
+  syllabification/pairing errors. Syllable type and length come from
+  the gold phonemic body (not the orthography); the orthographic side
+  supplies only consonant class and tone mark. Glide-diphthong length
+  sensitivity: short 0.9586, glide syllables excluded 0.9623 (default
+  long 0.9595). pythainlp 5.3.5 `tone_detector` is not a complete
+  implementation of the rule — on synthetic canonical syllables it
+  returns rising for high+tri and mid for low+tri / low+chattawa where
+  the standard table gives high / high / rising — so the evaluator
+  implements the full table (`tests/test_thai_tone_rules.py`, synthetic
+  syllables only).
+- **Provenance.** Clean v1 split `run-080-thai-evalclean/tha-phonemic-test.jsonl`
+  (3,210 rows, sha256
+  `dfd748b7ee8940b73368999b7eaedc9b80859fea4ce8444c4952788927cd4f98`)
+  streamed from the bucket through the evaluator and hashed in-stream
+  (no local corpus copy); Python 3.10.5, pythainlp 5.3.5, `thai_w2p_npz
+  0.2`, bundled `syllables_th.txt`; `eval_thai_tone_rule.py` sha256
+  `0fe7bce02a892bde00c3a43d34f546c93c37be267a75ed1ae160f7b8a3cedd48`,
+  `thai_tone_rules.py` sha256
+  `29eef28d2166380d400cb250786e3f15a4f74f393eca249e6ceea0e3cb732d83`;
+  verdict
+  `isx-training:/run-080-thai-tone-rule-eval/verdict-tha-phonemic-1.0-computed-tone.json`
+  (sha256 `5b74b8f3de6cbd3c8d3fcda0da52f103c17ffb0975df6847d6de1dc911502b11`);
+  three layers tracked in `models.yaml` (`tha-phonemic-1.0.layers`).
