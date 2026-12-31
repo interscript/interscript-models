@@ -39,34 +39,47 @@ record; no GPU):
   behind). `multi-vocalized-base-1.0` he fold: 93.59 / 89.78 / 80.39 /
   83.80 (below the majority baseline; 6/110 docs non-skeleton-preserving)
   — the external protocol reverses the in-house crown-protocol ordering.
-- MILIM-Bench WER / CER / exact — `heb-vocalized-plane-3.0` chain:
-  100.00 / 26.22 / 0.00 (WER/exact structural: no stress; stress-stripped
-  CER 14.93). `multi-vocalized-base-1.0` he fold chain: 100.00 / 27.91 /
-  0.00 (stress-stripped CER 17.12). Public columns (current revision):
-  ReNikud 26.43 / 7.83 / 54.51; Phonikud 34.66 / 10.31 / 43.32.
-- phonikud 250-sentence bench (WO05 protocol), plane-3.0 chain:
-  CER 0.2217 / no-stress 0.1180 (plane-2.0 was 0.2393 / 0.1389).
+- MILIM-Bench WER / CER / exact — pre-#595 runtime (interscript-py
+  `a442b47`): `heb-vocalized-plane-3.0` chain 100.00 / 26.22 / 0.00
+  (WER/exact structural: no stress; stress-stripped CER 14.93);
+  `multi-vocalized-base-1.0` he fold 100.00 / 27.91 / 0.00
+  (stress-stripped CER 17.12). Current chain (word-local rules +
+  stress layer v0, #595; interscript-py `6dc0158`): plane-3.0 no-stress
+  100.00 / 24.30 / 0.00 (stress-stripped CER 12.63); **with stress
+  layer v0: 54.41 / 16.77 / 26.26** (macro WER 67.58 / CER 23.13).
+  Public columns (current revision): ReNikud 26.43 / 7.83 / 54.51;
+  Phonikud 34.66 / 10.31 / 43.32; Gemini-3.1-Pro@p1 15.56 / 3.36 /
+  72.05.
+- phonikud 250-sentence bench (WO05 protocol), plane-3.0 pre-#595 chain:
+  CER 0.2217 / no-stress 0.1180 (plane-2.0 was 0.2393 / 0.1389); the
+  #595 section reports the current chain: word-local no-stress 0.1950 /
+  0.0872, word-local + stress v0 0.4762 WER / 0.1073 CER.
 - Contamination audit (hebrew-v4 vs Nakdimon test gold, 40-char
   windows): 0 hits in train (50,433 rows) and in-house test (1,864
   rows) in 5,488 test windows.
 
 Verdict: the Hebrew diacritization gap the WO105 scan estimated
 (2–4 CHA points) is confirmed and quantified (2.6–5.5 DEC/CHA; 3.4–9.5
-WOR/VOC); Hebrew G2P is far behind ReNikud/Phonikud on MILIM (stress +
-segmental/spoken-norm gap) — scope follow-ups (data/research) per
-WO105 §2.4–2.5 (re-baseline B2 target = owner decision; stress-layer v0;
-WO48b gold mining; open external anchors Dicta-LM 3.0 / dictabert; and
-the seq2seq skeleton-preservation defect before further generative
-Hebrew releases).
+WOR/VOC); Hebrew G2P is far behind ReNikud/Phonikud on MILIM (with the
+stress layer v0: WER 54.41 / CER 16.77 vs ReNikud 26.43 / 7.83 —
+segmental/spoken-norm gap remains) — scope follow-ups (data/research)
+per WO105 §2.4–2.5 (re-baseline B2 target = owner decision; stress
+accuracy + spoken-norm audio line; WO48b gold mining; open external
+anchors Dicta-LM 3.0 / dictabert; and the seq2seq skeleton-preservation
+defect before further generative Hebrew releases).
 
 Provenance: jobs `rhtse/6b365cc28ed4b5948fa0d772` (heb-b9-external:
 Nakdimon rows; hit the 4h timeout at the MILIM step),
 `rhtse/6b36605a8ed4b5948fa0ddce` (heb-b9-milim: MILIM + phonikud),
 `rhtse/6b36612c96fdc27e8a63de10` (heb-b9-overlap),
-`rhtse/6b36879f8ed4b5948fa1139a` (heb-b9-nakdimon-par: parallel decode
-cross-check, plane sha identical); predictions + provenance under
+`rhtse/6b3696698ed4b5948fa137b7` (heb-b9-milim-stress: current-chain
+MILIM rows), parallel-decode cross-checks
+`rhtse/6b36879f8ed4b5948fa1139a` (plane) and
+`rhtse/6b368f9796fdc27e8a641cf5` (IMF; both byte-identical to serial);
+predictions + provenance under
 `hf://buckets/Interscript/isx-training/heb-b9/`, `.../heb-b9-milim/`,
-`.../heb-b9-overlap/` (sha256 in RESULTS + each `.provenance.json`).
+`.../heb-b9-milim-stress/`, `.../heb-b9-overlap/` (sha256 in RESULTS +
+each `.provenance.json`).
 
 Remaining B9 rows: Thai (published split), Khmer (MekongPhon test),
 Persian G2P PER, Urdu anchor (Zabar Mini), plus protocol-package

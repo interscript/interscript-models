@@ -3713,40 +3713,59 @@ skeleton of each gold document; predictions are scored as emitted.
 | ReNikud (public column) | 26.43 | 7.83 | 54.51 | recomputed from `data/predictions.tsv` |
 | Phonikud (public column) | 34.66 | 10.31 | 43.32 | recomputed |
 | Gemini-3.1-Pro@p1 (public column) | 15.56 | 3.36 | 72.05 | recomputed |
-| **heb-vocalized-plane-3.0 → `nikud_to_ipa`** | **100.00*** | **26.22** | **0.00*** | this row |
-| **multi-vocalized-base-1.0 he fold → `nikud_to_ipa`** | **100.00*** | **27.91** | **0.00*** | this row |
+| **heb-vocalized-plane-3.0 → `nikud_to_ipa`** (pre-#595 runtime) | **100.00*** | **26.22** | **0.00*** | this row |
+| **multi-vocalized-base-1.0 he fold → `nikud_to_ipa`** (pre-#595 runtime) | **100.00*** | **27.91** | **0.00*** | this row |
+| **heb-vocalized-plane-3.0 → word-local rules (no stress)** | **100.00*** | **24.30** | **0.00*** | this row (current chain) |
+| **heb-vocalized-plane-3.0 → word-local rules + stress layer v0** | **54.41** | **16.77** | **26.26** | this row (current chain) |
 
-\*structural: the WO07 rule layer emits no lexical stress, and every
-MILIM gold target carries the stress mark U+02C8, so every target word
-is a word-level substitution (WER 100 by construction) and exact is 0.
-The comparable number is CER. Informational stress-stripped view
-(U+02C8 removed from ref and hyp — our derivation, not the MILIM
-protocol): plane-3.0 chain WER 56.05 / CER 14.93 / exact 32.55;
-multi-vocalized he fold WER 59.65 / CER 17.12 / exact 26.98; on the same
-public data ReNikud is CER 6.08 and Phonikud 6.68 stress-stripped.
-Per-category CER (plane-3.0 chain): rare phonemes 47.97, colloquial
-36.29, acronyms 35.87, slang 34.39, homographs 28.43, minimal stress
-pairs 26.17, names 25.74, foreign 24.40, gender 23.79, ilspeech-v2
-22.25, penultimate stress 21.47; macro CER 29.71. Multi-vocalized he
-fold macro CER 32.16 (per category: rare phonemes 47.88, acronyms
-41.71, colloquial 37.45, slang 36.03, gender 33.05, homographs 29.31,
-names 28.60, foreign 27.43, minimal stress pairs 26.71, ilspeech-v2
-23.00, penultimate stress 22.62). The plane artifact is the better G2P
-front end despite the seq2seq he fold being the better diacritizer on
-the in-house protocol; neither reaches the ReNikud/Phonikud level.
+\*structural: without the stress layer no lexical stress is emitted,
+and every MILIM gold target carries the stress mark U+02C8, so every
+target word is a word-level substitution (WER 100 by construction) and
+exact is 0. The stress row is the current chain of record (WO07 lexical
+stress layer v0, landed in #595 / interscript-py#100 while this
+evaluation was running; interscript-py `6dc0158`): WER 54.41 / CER 16.77
+/ exact 26.26 — still ~2.1× ReNikud's WER and ~1.6× Phonikud's. The
+first two rows used the runtime pinned at dispatch (interscript-py
+`a442b47`, pre-#595 legacy sentence-stateful rules); the word-local
+rule fix alone takes CER 26.22 → 24.30 and the stress layer takes it to
+16.77 (exact 0 → 26.26%). Informational stress-stripped view (U+02C8
+removed from ref and hyp — our derivation, not the MILIM protocol):
+plane-3.0 legacy chain WER 56.05 / CER 14.93 / exact 32.55;
+multi-vocalized he fold WER 59.65 / CER 17.12 / exact 26.98; plane-3.0
+word-local chain (with or without stress — same phonemes) WER 46.46 /
+CER 12.63 / exact 37.87; on the same public data ReNikud is CER 6.08
+and Phonikud 6.68 stress-stripped. Per-category CER (plane-3.0 legacy
+chain): rare phonemes 47.97, colloquial 36.29, acronyms 35.87, slang
+34.39, homographs 28.43, minimal stress pairs 26.17, names 25.74,
+foreign 24.40, gender 23.79, ilspeech-v2 22.25, penultimate stress
+21.47; macro CER 29.71. Multi-vocalized he fold macro CER 32.16 (per
+category: rare phonemes 47.88, acronyms 41.71, colloquial 37.45, slang
+36.03, gender 33.05, homographs 29.31, names 28.60, foreign 27.43,
+minimal stress pairs 26.71, ilspeech-v2 23.00, penultimate stress
+22.62). Per-category WER with the stress layer: rare phonemes 99.34,
+colloquial 96.03, acronyms 91.45, penultimate stress 88.74, foreign
+84.52, slang 66.03, names 49.33, minimal stress pairs 48.67, gender
+42.76, ilspeech-v2 39.12, homographs 37.44 (macro WER 67.58, macro CER
+23.13). The plane artifact is the better G2P front end despite the
+seq2seq he fold being the better diacritizer on the in-house protocol;
+neither reaches the ReNikud/Phonikud level.
 
 **phonikud/heb-g2p-benchmark (250 sentences, their scoring; WO05
-protocol, same script).** New row for the shipped plane-3.0 artifact
-(WO05's rows used plane-2.0: 0.2551 CER / 0.1575 no-stress for 1.0;
-0.2393 / 0.1389 for 2.0):
+protocol, same script).** Row for the shipped plane-3.0 artifact at the
+dispatch runtime (WO05's rows used plane-2.0: 0.2551 CER / 0.1575
+no-stress for 1.0; 0.2393 / 0.1389 for 2.0):
 
 | system | WER | CER | CER (no stress) |
 |---|---|---|---|
-| **heb-vocalized-plane-3.0 + rules** | **1.0*** | **0.2217** | **0.1180** |
+| **heb-vocalized-plane-3.0 + rules** (pre-#595 runtime) | **1.0*** | **0.2217** | **0.1180** |
 
 \*structural (no stress), as in the WO05 entry; this is the same
-artifact and chain as the MILIM rows above (the 250-sentence set is
+artifact and chain as the first MILIM rows (the 250-sentence set is
 generic running text, hence the lower CER than MILIM's targeted items).
+The #595 section above reports the current chain on the same benchmark:
+word-local rules, no stress 0.1950 CER / 0.0872 no-stress; word-local +
+stress layer v0 **0.4762 WER / 0.1073 CER / 0.5175 word exact** (plane
+2.0: 0.5220 / 0.1301).
 
 **Contamination audit** (`tools/heb_b9_overlap_audit.py`, job
 `rhtse/6b36612c96fdc27e8a63de10`, output
@@ -3791,11 +3810,17 @@ a retrained model beats it here. (Both artifacts were decoded under
 their own shipped protocols; the plane model preserves the skeleton by
 construction.)
 
-Hebrew G2P is further behind: the best MILIM-Bench CER is the plane-3.0
-rules chain at 26.22 (stress-stripped 14.93) vs ReNikud 7.83 (6.08) and
-Phonikud 10.31 (6.68) on the same revision, with no stress produced —
-the WO105 §2.5 direction (deterministic stress layer v0 + spoken-norm
-data) is confirmed as the lever.
+Hebrew G2P is further behind. With the current chain (word-local rules
++ stress layer v0, #595) the best MILIM-Bench row is **WER 54.41 / CER
+16.77 / exact 26.26** vs ReNikud 26.43 / 7.83 / 54.51, Phonikud 34.66 /
+10.31 / 43.32 and Gemini-3.1-Pro@p1 15.56 / 3.36 / 72.05 — about 2.1×
+ReNikud's WER and 2.1× its CER; without stress (dispatch runtime) the
+CER is 26.22 (stress-stripped 14.93). The stress layer v0 already halves
+the WER, but the remaining gap is segmental/spoken-norm phonology and
+stress accuracy (per-category WER: rare phonemes 99.34, colloquial
+96.03, acronyms 91.45, penultimate stress 88.74) — the WO105 §2.5
+direction (spoken-norm/audio-supervised line; lexicon expansion) is
+confirmed as the lever.
 
 **Follow-up scope (not launched here; WO70 ledger).** (i) Diacritization
 data/research: re-baseline B2's target on the external protocol (owner
@@ -3803,12 +3828,14 @@ decision — the current "beats published SOTA" wording was written against
 the self-protocol); mine additional Hebrew gold (WO48b Wikisource dump
 pending), and run open external baselines (Dicta-LM 3.0,
 `dictabert-large-char-menaked`) on this same harness as anchors. Capacity
-arms stay closed (WO20/26 negatives). (ii) G2P: stress-lexicon/
-morphophonology v0 over `nikud_to_ipa` (zero-GPU) and the
-audio-supervised spoken-norm line; MILIM-Bench + phonikud are now the
-two pinned external protocols. (iii) The seq2seq artifact's
-skeleton-preservation loss on external text is a decode/quality defect
-class to investigate before further generative Hebrew releases.
+arms stay closed (WO20/26 negatives). (ii) G2P: the zero-GPU stress
+layer v0 landed in #595; next are its stress-accuracy refinement
+(MILIM's minimal-stress-pair / penultimate-stress categories), lexicon
+expansion and the audio-supervised spoken-norm line; MILIM-Bench +
+phonikud are now the two pinned external protocols. (iii) The seq2seq
+artifact's skeleton-preservation loss on external text is a
+decode/quality defect class to investigate before further generative
+Hebrew releases.
 
 **Comparability caveats.**
 - The external reference rows are not one run: Nakdimon's Table 3
@@ -3832,9 +3859,12 @@ class to investigate before further generative Hebrew releases.
   stray niqqud in `Text` (handled uniformly: out-of-range targets score
   as empty predictions exactly as the reference evaluator does; input is
   undotted to the skeleton before the model). No row was dropped.
-- The MILIM chain is the WO05/WO07 rules chain verbatim: no stress
-  (WER/exact structurally penalized), no learned spoken-norm
-  phonology — which is precisely the gap the ReNikud line addresses.
+- The MILIM chain is the WO05/WO07 rules chain: the pre-#595 rows carry
+  no stress (WER/exact structurally penalized); the current-chain rows
+  add the word-local rule fix and the deterministic stress layer v0
+  (#595), which is not learned spoken-norm phonology — precisely the gap
+  the ReNikud line addresses. #595 landed while this evaluation was in
+  flight; both runtime pins are reported with the rows.
 - The Nakdimon test set is evaluated with the original `tests/new` gold
   (the one every published Table 3 / Table 2 / Table 1 row uses). The
   repository's 2026 "corrected test gold" is a different label revision
@@ -3849,11 +3879,16 @@ class to investigate before further generative Hebrew releases.
   the MILIM step, which is covered by the split job),
   `rhtse/6b36605a8ed4b5948fa0ddce` (`heb-b9-milim`, cpu-xl: MILIM both
   artifacts + phonikud — all MILIM rows and the phonikud row),
-  `rhtse/6b36612c96fdc27e8a63de10` (`heb-b9-overlap`, cpu-upgrade), and
-  the parallel-decode cross-check `rhtse/6b36879f8ed4b5948fa1139a`
-  (`heb-b9-nakdimon-par`, cpu-xl, `--workers 12`: its plane predictions
-  are byte-identical — sha256 `3c61ab0b…` — and its IMF run is an
-  independent rerun of the Nakdimon IMF row). No GPU used.
+  `rhtse/6b36612c96fdc27e8a63de10` (`heb-b9-overlap`, cpu-upgrade),
+  `rhtse/6b3696698ed4b5948fa137b7` (`heb-b9-milim-stress`, cpu-xl:
+  current-chain MILIM rows on interscript-py `6dc0158`). Runtime pins:
+  the pre-#595 MILIM rows used interscript-py `a442b47`; the stress rows
+  `6dc0158b5a88707cf28a8f1aa77813978fb22183`.
+  Parallel-decode cross-checks (`--workers 12`): `rhtse/6b36879f8ed4b5948fa1139a`
+  (`heb-b9-nakdimon-par`: plane predictions byte-identical — sha256
+  `3c61ab0b…`), `rhtse/6b368f9796fdc27e8a641cf5` (`heb-b9-imf-par`:
+  IMF predictions byte-identical — sha256 `7c887693…` — in 1,586 s vs
+  13,132 s serial, 8.3×). No GPU used.
 - Predictions and provenance (bucket
   `hf://buckets/Interscript/isx-training/`):
   - `heb-b9/heb-nakdimon-plane-3.0.preds.jsonl` sha256
@@ -3871,6 +3906,12 @@ class to investigate before further generative Hebrew releases.
     `376a8d29d8bb5b94b19af53c2eab56420aff71393773b8343751b1ebbba588c9`
     + `.provenance.json` (`753f38f4ea592d8d45164a06849ef8005d6fd186f43d230437f59152fed692b9`);
   - `heb-b9-milim/SHA256SUMS.txt` and `verdict.json` (job 2);
+  - `heb-b9-milim-stress/interscript-plane-3.0-wordlocal.preds.tsv` sha256
+    `4121c4c2cf459662d665ed5974c8565097236f7b6ca70e94cdb2bfb9ed1ae483`
+    + `.provenance.json` (`f628359b9ef2b600d43a2760c364e8a6799b2b0e57e29b953d16b1fefa6d028d`);
+  - `heb-b9-milim-stress/interscript-plane-3.0-stress.preds.tsv` sha256
+    `53d86dbfd8b4f13638520244889b4f9de0927912fa3c5cd807c7239a9131ef54`
+    + `.provenance.json` (`2d60d95b3d8a77fd496911f606997c9570762f19a8f418e9f2586a8b36d49bda`);
   - `heb-b9-overlap/overlap.json`.
 - Code: `src/harness/nakdimon.py`, `src/harness/milim.py`,
   `benchmarks/heb_nakdimon_eval.py`, `benchmarks/heb_milim_bench.py`,
