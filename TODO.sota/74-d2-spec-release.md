@@ -1,11 +1,19 @@
 # WO74 — D2: IS-1/ISC as a citable standard
 
-Status: BLOCKED-ON-A4 (2026-10-21 finding): the IS-1 spec DOCUMENT
-does not exist in any repo — TODOs across interscript-ruby reference
-`spec/isc/document.adoc` but only `spec/isc/parser_spec.rb` and the
-grammar sources (`spec/isc/grammar*`) are committed. The A4 semantics
-work is therefore the AUTHORING of the spec document from the grammar,
-not an edit of an existing one; D2 releases its output.
+Status: **READY FOR OWNER RELEASE DECISION** — A4 authoring is done
+(2026-12-31 closure audit): `docs/IS-1-v2.md` DRAFT v2 is the spec
+document (the 2026-10-21 finding — "the IS-1 spec document does not
+exist in any repo" — is addressed: the A4 work authored it). The
+publication itself is owner-held: no tag, PDF/HTML artifact or citation
+block is created from this work.
+
+Preconditions before the v2.0 tag:
+- `docs/IS-1-v2.md` §15 items 1–5 closed or explicitly scoped out
+  (strict-parse sync in the PG grammar → TS/Py; dependency alias
+  scoping + qualified form; reverse/strip/swapcase directives; parallel
+  `to` fn literal; word_boundary/non_boundary primitives).
+- Owner sets the version/tag (v2.0 per WO74) and the release artifacts.
+
 Goal: versioned spec releases with a citation block; the spec becomes
 an artifact others implement against.
 Method: IS-1 v2 (WO60) tagged as spec release v2.0 on the canonical
