@@ -3294,3 +3294,84 @@ groups / aligned pairs whose gold tone group is non-empty
   structure probe `isx-training:/run-080-thai-tone-eval/probe-structure.json`
   (job `6b3610498ed4b5948f9ff8e8`, counts only).
 
+## Hebrew G2P stress-layer v0 (WO07, 2026-12-31)
+
+WO07/#580 v0: a deterministic, zero-training Hebrew lexical-stress layer
+(`src/interscript/ml/hebrew_stress.py`, interscript-py#100) over the
+existing `nikud_to_ipa` rules, measured on phonikud/heb-g2p-benchmark
+(`gt.tsv` sha256
+`b7cd3db93cbad54d915f5423ecc1ff504e0e69b82b2493c7918c72b228ea2f3d`;
+250 sentences / 2,597 words; their jiwer-equivalent WER/CER scoring).
+The convention is the benchmark's (espeak IPA surface): one `ˈ`
+immediately before the stressed vowel of each word (`hˈu`, `tsafˈa`,
+`ʔˈet`).
+
+Rule priority (first match wins; full table and limits in the module
+docstring): hand-curated standard Israeli Hebrew lexicon (28 entries:
+function words, irregulars; unpointed-skeleton keys with up to two
+proclitics stripped) → one-nucleus words → furtive patach → dual
+`-ַיִם` / `CáyiC` → possessive `-ֶיךָ`/`-ֶיהָ`/`-ֵינוּ` → past 1cs
+`-תִּי` / 1cp `-נוּ` → segolate class (final segol; patach directly
+after segol before a final guttural/resh; patach-patach on a guttural)
+→ default final (milra). No audio or spoken-norm evidence is used, and
+no lexicon entry is derived from the benchmark corpus.
+
+Two changes landed together and are attributed separately below:
+(a) the rule layer was made word-local — word-initial sheva, word-final
+heh and the qamats-qatan lexicon are applied per Hebrew word; previously
+their state spanned the whole input string (so only the first/last word
+of a sentence received them); (b) the stress layer v0 inserts one stress
+mark per vowel-bearing Hebrew word.
+
+| plane artifact | variant | WER | CER | CER no stress | word exact |
+|---|---|---|---|---|---|
+| heb-vocalized-plane-2.0 (int8, sha `9c8f0432…`) | WO05 documented baseline | 1.0* | 0.2393 | 0.1389 | — |
+| | legacy rules, reproduced | 1.0* | 0.2392 | 0.1387 | 0.0000 |
+| | word-local rules, no stress | 1.0* | 0.2135 | 0.1088 | 0.0000 |
+| | **word-local + stress layer v0** | **0.5220** | **0.1301** | 0.1088 | **0.4725** |
+| heb-vocalized-plane-3.0 (int8 dynamic, sha `d6833fc7…`) | legacy rules, reproduced | 1.0* | 0.2216 | 0.1179 | 0.0000 |
+| | word-local rules, no stress | 1.0* | 0.1950 | 0.0872 | 0.0000 |
+| | **word-local + stress layer v0** | **0.4762** | **0.1073** | 0.0872 | **0.5175** |
+
+*structural: no stress is produced while every gold word carries one.
+The WO05 documented plane-2.0 baseline (0.2393 / 0.1389) reproduces
+within 1e-4 / 2e-4 (0.2392 / 0.1387) in this run. CER (no stress) is
+unchanged by the stress layer by construction (same phoneme output);
+the word-local fix alone accounts for the no-stress CER gain (plane-2.0
+0.1387 → 0.1088; plane-3.0 0.1179 → 0.0872).
+
+Stress-layer quality, counted on phone-exact words (gold and prediction
+identical once the stress mark is stripped): plane-2.0 **1,227 / 1,345**
+words carry the stress mark on the gold vowel (0.9123), lifting exact
+whole-word matches to 1,227 / 2,597 (0.4725) and WER from 1.0 to
+0.5220; plane-3.0 **1,344 / 1,467** (0.9162), 1,344 / 2,597 exact words
+(0.5175) and WER 0.4762. Stress-position agreement over all stressed
+words (including phone errors) is 0.8438 / 0.8604. The layer emits
+2,608 marks over 2,614 Hebrew runs (2,608 vowel-bearing, 6 vowelless)
+against 2,601 gold marks (gold has 3 multi-stress words); the extra
+predicted marks are words split across two Hebrew runs.
+
+Residual stress-position errors on phone-exact words are dominated by
+loanword plurals/adjectives and loanword antepenultima (`-ים`, `-ית`,
+`-יה`, `-יות` forms such as מוֹדֶלִים, מוֹדֶרְנִי, אָמֶרִיקָה): v0
+implements native Hebrew milra/milel classes, not loanword stress;
+construct-state shifts and homographs (שֵׁנִי / שְׁנֵי) also resolve to
+the default. False-penult cases (predicting penult where gold is final)
+are 5 on plane-2.0 and 2 on plane-3.0: plane niqqud disagreements on
+verb/noun homographs (e.g. לַחַץ vs לָחַץ, יֵשׁ written with segol) and
+הַפַּעַם. These are limits documented in the module, not tuned per word.
+
+Provenance: HF job `6b3661e08ed4b5948fa0df79` (cpu-upgrade; plane zips
+sha-verified: 2.0
+`9c8f0432294ebae6abc847ddb79572c1ab979f4851f03d44a9bb6495ba767a9e`,
+3.0 `d6833fc79751ad39ee6a6a7d45632038997ec060955e46f77d39c1fdb848959a`;
+gt.tsv sha verified; code sha `nikud_ipa.py` `17a1d9b42bf2…`,
+`hebrew_stress.py` `97a7931e2f21…`, bench script `08ba846e799d…`;
+`results_final.json` + pointed outputs at private bucket
+`hf://buckets/rhtse/jobs-artifacts/heb-g2p-stress-v0/final-1/out`). The
+same job ran `benchmarks/heb_g2p_bench.py <plane.zip> --stress` on
+plane-3.0 and reproduced the WER/CER/diagnostic line exactly. The final
+committed modules reproduce all 500 saved predictions byte-for-byte
+locally (the only post-run module diff was a behavior-preserving
+refactor). Bench: `benchmarks/heb_g2p_bench.py <plane.zip> --stress`.
+
