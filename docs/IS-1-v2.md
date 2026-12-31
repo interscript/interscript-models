@@ -1,11 +1,13 @@
 # IS-1 v2 — the ISC language specification (normative semantics)
 
 Status: **DRAFT v2** (revision 2027-01-01 — cross-runtime sync of §15
-items 1–3). Code anchors are `interscript-ruby` origin/main `517cb07`
-(2027-01-01), the closure vectors of interscript-ruby#931, and the
-cross-runtime PRs interscript-ruby#932 and interscript-ts#202. This is
-a draft, not a released standard: publication is owner-held (WO74/D2,
-§16).
+items 1–3; semantics-fix follow-up closing §15 items 4–5, R10.2 and
+R7.2/R7.3). Code anchors are `interscript-ruby` origin/main `517cb07`
+(2027-01-01), the closure vectors of interscript-ruby#931, the
+cross-runtime PRs interscript-ruby#932 and interscript-ts#202, and the
+semantics-fix PRs interscript-ruby#933, interscript-ts#203 and
+interscript-rs#106. This is a draft, not a released standard:
+publication is owner-held (WO74/D2, §16).
 
 **How to read this document.** Sections 1–13 and 16 are normative.
 Each ruling names its grammar anchor (`interscript-ruby
@@ -15,9 +17,10 @@ and the frozen vector that pins it (`interscript-ruby
 spec/isc/semantics_spec.rb` unless another file is named). Section 14
 records the cross-runtime state measured on 2027-01-01. Section 15
 lists items the audit found NOT agreed across the must-ship runtimes:
-items 1–3 were closed in the 2027-01-01 sync and are now normative;
-items 4–6 remain **OPEN** (not normative until fixed), and item 7 is
-the owner-held publication gate.
+items 1–3 were closed in the 2027-01-01 sync and items 4–5 in the
+2027-01-01 semantics-fix follow-up, so all five are now normative;
+item 6 remains **OPEN** (owner/runtime decision, not normative until
+decided), and item 7 is the owner-held publication gate.
 
 ## 0. WO80 ruling status
 
@@ -29,10 +32,10 @@ the owner-held publication gate.
 | 4 | funcall (`rababa` + kwargs) / ML adapter | RULED on the ISC surface (#823, ruby#926, models#566); cross-runtime provisioning OPEN | `tst-fn-3`, provisioning vector, `rababa_model_id_spec.rb` (5), `stdlib_functions_spec.rb` |
 | 5 | item algebra (`any`, classes, ranges, alternation) | RULED (#822) | `tst-item-1`, `tst-item-2`; no alternation operator in grammar |
 | 6 | maybe + capture + ref | RULED (#820, #822) | `tst-maybe-2`, `tst-capseq-2`, `tst-item-3`, `tst-cappar-1`, `tst-cappar-2` |
-| 7 | boundary / word guards + casing | PARTIAL: contexts RULED; `word_boundary`/`non_boundary` OPEN | `tst-before-2`, `tst-after-2`, `tst-notbefore-1`, `tst-notafter-1`, `tst-item-4` |
+| 7 | boundary / word guards + casing | RULED (contexts #820; R7.2/R7.3 boundary synonyms, 2027-01-01) | `tst-before-2`, `tst-after-2`, `tst-notbefore-1`, `tst-notafter-1`, `tst-item-4`, `tst-wb-seq`, `tst-nb-seq`, `tst-wb-par`, `tst-nb-par` |
 | 8 | aliases (local/remote/imported) + dependency resolution | RULED (#823 + closure); cross-runtime synced (ruby#932, ts#202) | `tst-alias-1`, `tst-alias-2`, `tst-alias-imp-1`, `tst-alias-qual-1`, `tst-alias-bare-1`, `tst-alias-any-1`, `tst-alias-any-2` |
 | 9 | metadata contract + embedded tests | RULED (#822) | `tst-test-1` |
-| 10 | charset/casing directives | PARTIAL: directives RULED + synced (reverse/strip/swapcase are directives, ruby#932); `to` fn in parallel OPEN | `tst-fn-1`, `tst-fn-2`, `tst-fn-5`, `tst-fn-6`, `tst-fn-7`, `tst-up-1`, `tst-item-1` |
+| 10 | charset/casing directives | directives RULED + synced (reverse/strip/swapcase are directives, ruby#932); `to` fn literals RULED (R10.1/R10.2, 2027-01-01) | `tst-fn-1`, `tst-fn-2`, `tst-fn-5`, `tst-fn-6`, `tst-fn-7`, `tst-up-1`, `tst-item-1`, `tst-fnlit-*` |
 
 ## 1. The language
 
@@ -179,12 +182,19 @@ Constraints are zero-width and do not consume input
   (`concerns/items.rb:41-51`).
 - Runtime values (`stdlib.rb:2-19`): `boundary` → `\b`, `line_start`
   → `^`, `line_end` → `$`, `space` → `" "`; `non_word_boundary` → `\B`
-  (a stdlib alias, not a grammar primitive token).
+  (a stdlib alias, not a grammar primitive token); `word_boundary` →
+  `\b` and `non_boundary` → `\B` (the grammar-token synonyms, R7.2/R7.3).
 - **R7.1** `boundary` is a **zero-width word edge** (`\b`): string
   edges match; mid-word never (vector `tst-item-4`).
-- **OPEN (see §15)**: `word_boundary` and `non_boundary` parse as
-  primitives but have no runtime value — all three compilers raise a
-  named "Alias word_boundary/not found" error.
+- **R7.2** `word_boundary` is the **grammar-token synonym of
+  `boundary`** (`\b`) (vectors `tst-wb-seq`, `tst-boundary-seq`).
+- **R7.3** `non_boundary` is the **grammar-token synonym of
+  `non_word_boundary`** (`\B`) (vectors `tst-nb-seq`, `tst-nwb-seq`).
+  Both synonyms resolve through the stdlib alias table in every runtime,
+  are re-only (a parallel block carrying one takes the megaregexp path;
+  vectors `tst-wb-par`, `tst-nb-par`), and per R6.6 a local alias
+  cannot shadow them. Closed in interscript-ruby#933,
+  interscript-ts#203 and interscript-rs#106 (2027-01-01; §15 item 5).
 
 ## 8. Run dispatch and strict parse (batch 3, #821; #828)
 
@@ -258,12 +268,18 @@ Directives execute at their rule position on the whole string
   function to the **matched text**, not to the whole string
   (`interpreter.rb:286-294`; the matched text of `any("a".."c")` under
   `to upcase` on `abc` is `ABC` in all three compilers).
-- **OPEN (see §15)**: inside a **parallel** block, a `to` fn literal
-  (`to upcase`, literal or `any` class) raises `NoMethodError:
-  undefined method 'nth_string' for an instance of Symbol` on the Ruby
-  Regexp executor (vector `tst-up-1`) and silently leaves the string
-  unchanged in TS/Py (both cannot be the final semantics). The ruling
-  target is R10.1 in parallel too.
+- **R10.2** R10.1 holds in a **parallel** block too (closed
+  2027-01-01): a `to` fn literal applies the function to the **matched
+  text** — literal or `any`-class `from` on the trie path (vector
+  `tst-up-1`; `tst-fnlit-par-*`) and on the megaregexp path under
+  constraints (vectors `tst-fnlit-mega-*`). The block stays on the trie
+  path, so §3 last-declared-wins for duplicate `from`s is preserved
+  (vectors `tst-fnlit-dup-*`). All six fn literals (`upcase`,
+  `downcase`, `title_case`, `reverse`, `strip`, `swapcase`) behave this
+  way sequentially (`tst-fnlit-seq-*`) and in parallel; fixed in
+  interscript-ruby#933 (Regexp executor + Python subtree),
+  interscript-ts#203 (host executor) and interscript-rs#106 (Rust
+  engine; `title_case` added as a `to` target). §15 item 4.
 
 ## 11. Metadata and embedded tests (batch 4, #822)
 
@@ -335,7 +351,7 @@ none of W1–W3 compiles and runs unchanged). The grammar additions
 `concerns/stages.rb:23-51`, `concerns/system.rb:17-24`) are present in
 all four grammars.
 
-## 14. Cross-runtime conformance state (2027-01-01 cross-runtime sync)
+## 14. Cross-runtime conformance state (2027-01-01 cross-runtime sync; 2027-01-01 semantics-fix follow-up for R10.1/R10.2 and R7.2/R7.3)
 
 Measured with the three must-ship compilers (Ruby interpreter, TS
 source build, Python subtree parser) plus the Rust portable grammar
@@ -346,6 +362,15 @@ interscript-ruby#932 and interscript-ts#202 (the 2026-12-31 closure
 audit baseline); the TS host runtime implements the scoping in
 `src/runtime/context.ts`/`compile-item.ts`, and the default wasm engine
 already matched.
+
+Rows marked `†` were re-measured in the semantics-fix follow-up for
+§15 items 4–5 (interscript-ruby#933, interscript-ts#203,
+interscript-rs#106): the ruby column is `Interscript::Interpreter`,
+the ts column the host executor (`engine: "host"`), the py column the
+Python subtree, and the Rust corpus maps pin the same vectors. The
+Ruby `NativeEngine` (published crate 0.4.8) and the TS default wasm
+engine (bundled rs core 0.4.8) inherit the fixes on the next crate
+release / wasm roll (owner-held).
 
 | behaviour | ruby | ts | py | state |
 |---|---|---|---|---|
@@ -358,13 +383,13 @@ already matched.
 | aliased dependency: bare alias | error | error | error | §6 R6.3 (fixed) |
 | `any(alias)` range alias / string alias | agree | agree | agree | §6 R6.5 |
 | `boundary`, `line_start`, `line_end` | agree | agree | agree | §7 |
-| `word_boundary`, `non_boundary` | named error | named error | named error | OPEN |
+| `word_boundary`, `non_boundary` | agree (R7.2/R7.3) | agree | agree | §7 R7.2/R7.3 (fixed) |
 | `run stage.<n>` / `run map.<a>.stage.<n>` | agree | agree | agree | §8 |
 | bare stray identifier in stage body | parse error | parse error | parse error | §8 R8.1 (fixed) |
 | `downcase` / `upcase` / `title_case` / `compose` / `decompose` / `separate` | agree | agree | agree | §9 |
 | `reverse` / `strip` / `swapcase` stage directive | executes | executes | executes | §9 R9.3 (fixed) |
-| `to upcase` sequential | agree | agree | agree | §10 R10.1 |
-| `to upcase` in a parallel block | `NoMethodError` | no-op | no-op | OPEN |
+| `to` fn literal sequential (all six) | agree | agree | agree | §10 R10.1 (fixed) |
+| `to` fn literal in a parallel block (all six) | agree (R10.2) | agree † | agree | §10 R10.2 (fixed) |
 | ML funcall without a model | named error | named async error | named async error | §12, OPEN |
 | embedded tests not run by `transliterate` | yes (`tst-test-1`) | not re-probed | not re-probed | §11 |
 
@@ -372,7 +397,7 @@ The model × runtime conformance matrix (`conformance/*.json`, C1) is
 separate and green (WO71): every shipped model is byte-exact in ruby,
 ts and py in CI. This table is the ISC **language** surface.
 
-## 15. Open items (tracked — not normative until fixed)
+## 15. Open items (tracked — not normative until fixed; items 1–5 closed 2027-01-01)
 
 ### Closed in the 2027-01-01 cross-runtime sync
 
@@ -412,23 +437,64 @@ ts and py in CI. This table is the ISC **language** surface.
    `grammar/isc.parg` matches, and TS/Py/Rust already executed them.
    Vectors `tst-fn-5`, `tst-fn-6`, `tst-fn-7`.
 
+### Closed in the 2027-01-01 semantics-fix follow-up (items 4–5)
+
+4. **`to` fn literal inside a parallel block.** FIXED —
+   interscript-ruby#933 (Ruby Regexp executor + Python subtree),
+   interscript-ts#203 (TS host executor), interscript-rs#106 (Rust
+   engine, which also gained `title_case` as a `to` target). Ruling
+   R10.2 (§10): the named function applies to the matched text on the
+   trie path (`tst-up-1`, `tst-fnlit-par-*`) and the megaregexp path
+   (`tst-fnlit-mega-*`), for all six fn literals sequentially
+   (`tst-fnlit-seq-*`) and in parallel, while duplicate `from`s keep §3
+   last-declared-wins (`tst-fnlit-dup-*`). The Ruby `NativeEngine`
+   crate pin (0.4.8) and the TS bundled wasm engine inherit the fix on
+   the next release/roll (owner-held).
+5. **`word_boundary` / `non_boundary` primitives.** FIXED —
+   interscript-ruby#933, interscript-ts#203, interscript-rs#106.
+   Ruling R7.2/R7.3 (§7): `word_boundary` → `\b` (synonym of
+   `boundary`) and `non_boundary` → `\B` (synonym of
+   `non_word_boundary`) resolve in every runtime's stdlib alias table;
+   vectors `tst-wb-seq`, `tst-nb-seq`, `tst-wb-par`, `tst-nb-par`
+   (plus `tst-boundary-seq`, `tst-nwb-seq`). No grammar change: the
+   corpus parse gate is untouched and no corpus map uses either name.
+
 ### Still open
 
-4. **`to` fn literal inside a parallel block.** Ruby Regexp executor
-   raises `NoMethodError: nth_string` (vector `tst-up-1` pins the
-   current behaviour); TS/Py silently no-op. Decide per §10 R10.1
-   (apply the function to the matched text) and implement in all
-   runtimes.
-5. **`word_boundary` / `non_boundary` primitives.** Parsed, but no
-   runtime resolves them (all three raise a named alias-not-found
-   error). Implement (`word_boundary` → `\b`, `non_boundary` → `\B`)
-   or remove from `concerns/items.rb:41-51` and the parsers.
-6. **ML adapter provisioning cross-runtime.** §12: the provisioning
-   contract is implemented only in Ruby; TS/Py/Rust declare ML calls
-   async/unsupported. Owner/runtime decision on whether the sync
-   contract is required for IS-1 conformance.
-7. **Publication (WO74/D2).** §16. Prerequisite: items 4–5 closed or
-   explicitly scoped out by the owner (items 1–3 closed 2027-01-01).
+6. **ML adapter provisioning cross-runtime (owner/runtime decision).**
+   §12. Current observed behavior (confirmed 2027-01-01; no code change):
+   - **Ruby** implements the synchronous provisioning contract: a
+     model-id-shaped `config:` resolves through the `models.yaml`
+     registry (`RegistryError` on an unknown id); an unshaped key raises
+     `ExternalUtilError: No rababa config registered under '<key>'`; a
+     bare `rababa` raises `MapLogicError` ("rababa requires config:");
+     the `NativeEngine` routes an ML-funcall map to the Regexp executor.
+     Pinned by `rababa_model_id_spec.rb` (5 examples) and the
+     `semantics_spec.rb` provisioning vector.
+   - **TS**: the host executor's synchronous `transliterate` raises a
+     named `SystemConversionError` ("Stage \"main\" contains ML function
+     calls (rababa/secryst). Use transliterateAsync() instead of
+     transliterate()."); provisioning runs through `transliterateAsync`.
+     The bundled wasm engine (rs core built without the `ml` feature)
+     rejects `rababa config:` at load with a named
+     `IscLoadError: unsupported: funcall "rababa" needs ONNX Runtime
+     (the ml feature; native builds only)`; a bare `rababa` still raises
+     the named `MapLogicError: rababa requires config:`.
+   - **Python subtree**: raises the named `AsyncFunctionError` ("map
+     calls ML function 'rababa'; the model layer is not mounted …")
+     until a model layer is mounted through `register_async_function`.
+   - **Rust**: `rababa` runs through its own IMF/ONNX path only when
+     built with the `ml` feature (native); without it the call raises
+     the named `Unsupported` error. `secryst` is not an ISC directive
+     (host stdlib function, out of IS-1 scope; parse error).
+   All four raise named errors — never an accidental crash — but only
+   Ruby implements the full synchronous contract on `transliterate`.
+   Whether the sync contract is required for IS-1 conformance remains
+   an **owner/runtime decision**.
+7. **Publication (WO74/D2).** §16. Prerequisite: items 1–5 closed or
+   explicitly scoped out by the owner — all five are closed (1–3 in
+   the 2027-01-01 cross-runtime sync; 4–5 in the 2027-01-01
+   semantics-fix follow-up); item 6 is an owner/runtime decision.
 
 ## 16. Publication (WO74/D2)
 
