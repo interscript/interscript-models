@@ -29,6 +29,9 @@ protocols (Nakdimon gold tree; MILIM-Bench gold.tsv), then runs:
   - benchmarks/heb_g2p_bench.py: the 250-sentence phonikud benchmark for
     the plane artifact (same-model pair with MILIM).
 
+PARTS=nakdimon,milim,phonikud (env) selects a subset; OUT_DIR selects the
+bucket output directory (default /ckpt/heb-b9).
+
 Predictions and provenance land in /ckpt/heb-b9; the printed verdict carries
 metrics and sha256s only — no Hebrew corpus text.
 """
@@ -104,19 +107,29 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(REPO / "src"))
-    import harness.nakdimon as nakdimon
     import harness.milim as milim
+    import harness.nakdimon as nakdimon
 
     verdict: dict = {"run": "heb-b9-external", "repo": str(REPO), "py_src": str(PYSRC)}
+    parts = {
+        p.strip()
+        for p in os.environ.get("PARTS", "nakdimon,milim,phonikud").split(",")
+        if p.strip()
+    }
+    verdict["parts"] = sorted(parts)
     artifacts = {}
     for model_id in MODELS:
         path, meta = fetch_artifact(model_id)
         artifacts[model_id] = (path, meta)
 
-    gold_dir = nakdimon.fetch_gold(WORK / "nakdimon-gold")
-    log("nakdimon gold verified", nakdimon.GOLD_MANIFEST_SHA256[:12])
-    milim_gold = milim.fetch_gold(WORK / "milim-gold.tsv")
-    log("milim gold verified", milim.MILIM_GOLD_SHA256[:12])
+    gold_dir = WORK / "nakdimon-gold"
+    milim_gold = WORK / "milim-gold.tsv"
+    if "nakdimon" in parts:
+        gold_dir = nakdimon.fetch_gold(gold_dir)
+        log("nakdimon gold verified", nakdimon.GOLD_MANIFEST_SHA256[:12])
+    if "milim" in parts:
+        milim_gold = milim.fetch_gold(milim_gold)
+        log("milim gold verified", milim.MILIM_GOLD_SHA256[:12])
     verdict["gold"] = {
         "nakdimon_manifest_sha256": nakdimon.GOLD_MANIFEST_SHA256,
         "nakdimon_commit": nakdimon.NAKDIMON_COMMIT,
@@ -126,92 +139,95 @@ def main() -> int:
 
     # --- Nakdimon DEC/CHA/WOR/VOC ---
     verdict["nakdimon"] = {}
-    for model_id, (kind, stem) in NAKDIMON_KINDS.items():
-        model_path, meta = artifacts[model_id]
-        out = OUT / f"{stem}.preds.jsonl"
-        prov = OUT / f"{stem}.provenance.json"
-        proc = run(
-            [
-                sys.executable,
-                str(REPO / "benchmarks" / "heb_nakdimon_eval.py"),
-                "--kind", kind,
-                "--model", str(model_path),
-                "--gold-dir", str(gold_dir),
-                "--out", str(out),
-                "--provenance", str(prov),
-            ]
-        )
-        print(proc.stdout, flush=True)
-        if proc.returncode != 0:
-            print(proc.stderr, flush=True)
-            raise SystemExit(f"nakdimon eval failed for {model_id}")
-        data = json.loads(prov.read_text(encoding="utf-8"))
-        verdict["nakdimon"][model_id] = {
-            "metrics_pct": data["metrics"],
-            "n_windows": data.get("n_windows"),
-            "generate_s": data.get("generate_s"),
-            "model_sha256": meta["sha256"],
-            "predictions_sha256": data.get("predictions_sha256"),
-            "predictions_file": out.name,
-            "provenance_file": prov.name,
-        }
+    if "nakdimon" in parts:
+        for model_id, (kind, stem) in NAKDIMON_KINDS.items():
+            model_path, meta = artifacts[model_id]
+            out = OUT / f"{stem}.preds.jsonl"
+            prov = OUT / f"{stem}.provenance.json"
+            proc = run(
+                [
+                    sys.executable,
+                    str(REPO / "benchmarks" / "heb_nakdimon_eval.py"),
+                    "--kind", kind,
+                    "--model", str(model_path),
+                    "--gold-dir", str(gold_dir),
+                    "--out", str(out),
+                    "--provenance", str(prov),
+                ]
+            )
+            print(proc.stdout, flush=True)
+            if proc.returncode != 0:
+                print(proc.stderr, flush=True)
+                raise SystemExit(f"nakdimon eval failed for {model_id}")
+            data = json.loads(prov.read_text(encoding="utf-8"))
+            verdict["nakdimon"][model_id] = {
+                "metrics_pct": data["metrics"],
+                "n_windows": data.get("n_windows"),
+                "generate_s": data.get("generate_s"),
+                "model_sha256": meta["sha256"],
+                "predictions_sha256": data.get("predictions_sha256"),
+                "predictions_file": out.name,
+                "provenance_file": prov.name,
+            }
 
     # --- MILIM-Bench G2P (both artifacts through the rules chain) ---
     verdict["milim"] = {}
-    for model_id, (kind, column) in MILIM_KINDS.items():
-        model_path, meta = artifacts[model_id]
-        out = OUT / f"{column}.preds.tsv"
-        prov = OUT / f"{column}.provenance.json"
+    if "milim" in parts:
+        for model_id, (kind, column) in MILIM_KINDS.items():
+            model_path, meta = artifacts[model_id]
+            out = OUT / f"{column}.preds.tsv"
+            prov = OUT / f"{column}.provenance.json"
+            proc = run(
+                [
+                    sys.executable,
+                    str(REPO / "benchmarks" / "heb_milim_bench.py"),
+                    "--kind", kind,
+                    "--model", str(model_path),
+                    "--gold", str(milim_gold),
+                    "--column", column,
+                    "--out", str(out),
+                    "--provenance", str(prov),
+                ]
+            )
+            print(proc.stdout, flush=True)
+            if proc.returncode != 0:
+                print(proc.stderr, flush=True)
+                raise SystemExit(f"milim eval failed for {model_id}")
+            data = json.loads(prov.read_text(encoding="utf-8"))
+            verdict["milim"][model_id] = {
+                "micro": data["scores"]["micro"],
+                "macro": data["scores"]["macro"],
+                "stress_stripped_micro": data["scores_stress_stripped_informational"]["micro"],
+                "n_fallback_rows": data.get("n_fallback_rows"),
+                "generate_s": data.get("generate_s"),
+                "model_sha256": meta["sha256"],
+                "predictions_sha256": data.get("predictions_sha256"),
+                "predictions_file": out.name,
+                "provenance_file": prov.name,
+            }
+
+    # --- phonikud 250-sentence benchmark (plane artifact; same-model row) ---
+    if "phonikud" in parts:
+        plane_path, _ = artifacts["heb-vocalized-plane-3.0"]
         proc = run(
             [
                 sys.executable,
-                str(REPO / "benchmarks" / "heb_milim_bench.py"),
-                "--kind", kind,
-                "--model", str(model_path),
-                "--gold", str(milim_gold),
-                "--column", column,
-                "--out", str(out),
-                "--provenance", str(prov),
+                str(REPO / "benchmarks" / "heb_g2p_bench.py"),
+                str(plane_path),
             ]
         )
         print(proc.stdout, flush=True)
         if proc.returncode != 0:
             print(proc.stderr, flush=True)
-            raise SystemExit(f"milim eval failed for {model_id}")
-        data = json.loads(prov.read_text(encoding="utf-8"))
-        verdict["milim"][model_id] = {
-            "micro": data["scores"]["micro"],
-            "macro": data["scores"]["macro"],
-            "stress_stripped_micro": data["scores_stress_stripped_informational"]["micro"],
-            "n_fallback_rows": data.get("n_fallback_rows"),
-            "generate_s": data.get("generate_s"),
-            "model_sha256": meta["sha256"],
-            "predictions_sha256": data.get("predictions_sha256"),
-            "predictions_file": out.name,
-            "provenance_file": prov.name,
+            raise SystemExit("phonikud bench failed")
+        phonikud_line = [ln for ln in proc.stdout.splitlines() if ln.startswith("{")]
+        verdict["phonikud_plane_3.0"] = {
+            "result": json.loads(phonikud_line[-1]) if phonikud_line else None,
+            "model_sha256": artifacts["heb-vocalized-plane-3.0"][1]["sha256"],
         }
-
-    # --- phonikud 250-sentence benchmark (plane artifact; same-model row) ---
-    plane_path, _ = artifacts["heb-vocalized-plane-3.0"]
-    proc = run(
-        [
-            sys.executable,
-            str(REPO / "benchmarks" / "heb_g2p_bench.py"),
-            str(plane_path),
-        ]
-    )
-    print(proc.stdout, flush=True)
-    if proc.returncode != 0:
-        print(proc.stderr, flush=True)
-        raise SystemExit("phonikud bench failed")
-    phonikud_line = [ln for ln in proc.stdout.splitlines() if ln.startswith("{")]
-    verdict["phonikud_plane_3.0"] = {
-        "result": json.loads(phonikud_line[-1]) if phonikud_line else None,
-        "model_sha256": artifacts["heb-vocalized-plane-3.0"][1]["sha256"],
-    }
-    (OUT / "phonikud-plane-3.0.verdict.json").write_text(
-        json.dumps(verdict["phonikud_plane_3.0"], indent=2) + "\n", encoding="utf-8"
-    )
+        (OUT / "phonikud-plane-3.0.verdict.json").write_text(
+            json.dumps(verdict["phonikud_plane_3.0"], indent=2) + "\n", encoding="utf-8"
+        )
 
     verdict["wall_s"] = round(time.time() - t0, 1)
     sums = []
