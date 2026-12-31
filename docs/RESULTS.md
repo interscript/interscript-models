@@ -3918,3 +3918,43 @@ Hebrew releases.
   `tools/heb_b9_external_eval_job.py`,
   `tools/heb_b9_overlap_audit.py`; tests
   `tests/test_harness_nakdimon.py`, `tests/test_harness_milim.py`.
+
+
+## WO82 Thai lexicon-first composite — hit-rate and learned-IPA fallback on the clean v1 split (2027-01-01)
+
+Fourth WO82 measurement (issue #586): lexicon-first doctrine audit
+(`scripts/eval_thai_lexicon_first.py`) on the clean v1 split (3,210 rows,
+sha `dfd748b7…`) with the v5 training lexicon
+(`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl`, 92,669 entries)
+as the deterministic lookup and `tha-phonemic-1.0`
+(`run-080-thai-lex-v6a/oepoch-3`) as the ByT5 fallback for novel words.
+
+| quantity | value |
+|---|---|
+| lexicon entries | 92,669 |
+| clean-split rows | 3,210 (3,210 unique words) |
+| lexicon hits on clean split | **783 / 3,210 (24.39%)** |
+| lookup exact match on hits | 783 / 783 (100%) |
+| novel (fallback) rows | 2,427 (26,227 gold tokens) |
+| **fallback PER on novel words** | **0.2222** (5,827 token errors) |
+| fallback string CER on novel words | 0.1985 |
+| **lexicon-first composite PER (all 3,210 rows)** | **0.1770** (5,827 / 32,923) |
+| lexicon-first composite string CER | 0.1545 |
+
+Finding — recorded honestly: the clean v1 split is **not disjoint** from
+the v5 training lexicon (24.39% of its words are lexicon hits, all exact);
+the shipped `tha-phonemic-1.0`'s 0.1929 tone-inclusive PER is therefore
+partly memorization on seen words. On truly novel words the ByT5 fallback
+scores **0.2222** PER; applying the lexicon-first doctrine (deterministic
+lookup on hits + fallback on novel tokens) yields the composite
+**0.1770** PER / 0.1545 string CER. This also qualifies the WO20u and
+syllable-boundary arms, which share the same split and corpus: their
+like-for-like comparison against the baseline remains valid, but the
+absolute numbers include seen words.
+
+Convention: hit word -> lexicon phonemic; novel word -> model greedy
+output; PER = phoneme-token Levenshtein / gold tokens (tone marks are
+tokens); string CER on raw phonemic strings; decode single-row greedy,
+num_beams=1, max_input_length=256, max_new_tokens=256. Provenance: HF job
+`6b369dea96fdc27e8a644b8b` (a100-large); verdict
+`isx-training:/run-080-thai-tone-eval/verdict-tha-phonemic-1.0-lexicon-first.json`.
