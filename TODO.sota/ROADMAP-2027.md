@@ -26,7 +26,10 @@ are the next step. The Jawi re-probes of 2026-12-31 (including the
 lead-class sweep) kept R3 at NO VERIFIED SOURCE. The full-text sweeps
 of Ottoman and Pashto sources on 2026-12-31 found no usable
 human-vocalized running text, so the staged human-annotation packets
-remain the gold-eval path for R2 and R4. R5 stays parked.
+remain the gold-eval path for R2 and R4. R5 stays parked. The
+2026-12-31 SOTA-2027 landscape scan is recorded in
+`TODO.sota/105-sota-2027-landscape.md` (external SOTA, gaps, ranked
+remaining work, candidate issues).
 
 Inputs: `corpora/` + `corpora/PROVENANCE.md` (full corpus census,
 2026-11-25), `models.yaml` (index-v17), WO89 Track B matrix,
