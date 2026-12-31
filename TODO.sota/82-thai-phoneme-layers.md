@@ -208,5 +208,12 @@ ledger `docs/RESULTS.md` (WO82 computed-tone section).
    (5,016 errors / 25,579 gold toneless tokens; HF job
    `6b367cac8ed4b5948fa103a2`). models.yaml layer `ipa` status
    `measured`; ledger `docs/RESULTS.md` WO82 toneless IPA section.
-3. **Learned-IPA fallback for novel tokens** (issue #586 item 4) —
-   unstarted; depends on the IPA layer definition above.
+3. **Learned-IPA fallback for novel tokens — DONE (2027-01-01):** the
+   ByT5 fallback `tha-phonemic-1.0` evaluated under lexicon-first doctrine
+   on the clean v1 split (`scripts/eval_thai_lexicon_first.py`): lexicon
+   hits 783/3,210 (24.39%, all exact); novel-word fallback PER **0.2222**
+   (string CER 0.1985); composite PER **0.1770** / CER 0.1545 (job
+   `6b369dea96fdc27e8a644b8b`). Finding: the clean v1 split is not
+   disjoint from the v5 training lexicon — shipped 0.1929 includes 24.39%
+   seen words; WO20u/syllable comparisons stay like-for-like. Ledger:
+   `docs/RESULTS.md` WO82 lexicon-first section.
