@@ -49,3 +49,34 @@ Nothing is staged.
        B8 / a Track A batch signal).
 3. [ ] On a verified source: unit census + conventions law + eval
        slice build → clean-room direct-gold.
+
+## Re-probe (2026-12-31) — two candidates examined, still NO VERIFIED SOURCE
+
+A follow-up search surfaced two Jawi candidates; both were probed
+(zero-GPU, read-only; counts only, no text retained) and both fail the
+mining gate:
+
+- **Turath-Nusantara v0.2** (`ridloabelian/turath-nusantara`, HF,
+  **Apache-2.0**, 240 items; arXiv:2612.34617) — a clean-room benchmark
+  across four tracks (60 each): `SCRIPT_NORMALIZATION`,
+  `PEGON_JAWI_TRANSLITERATION`, `MAKNA_GANDUL_PARSING`,
+  `KITAB_KUNING_AUTO_TASHKEEL`. Jawi appears only as script-
+  normalization / transliteration fragments; the tashkeel track is
+  Arabic kitab kuning. Whole dataset carries ~2,987 harakat codepoints
+  across all tracks — a 240-item benchmark, **not** a sentence-level
+  vocalized Jawi corpus.
+- **ArabicPersian Jawi Quran JSON**
+  (`dfordev1/ArabicPersian`, `data/source/jawi/quranjawifinal.json`,
+  3,348,102 B) — 6,236 ayah rows (`surahNumber`, `ayahNumber`,
+  `rumiTranslation`, `jawiTranslation`). The Jawi field (887,781
+  chars; 706,931 Arabic-block chars) carries 2,950 harakat codepoints =
+  **0.42% harakat per Arabic-block char** — an essentially unvocalized
+  Jawi Quran *translation*. The repository also carries **no license
+  file and no redistribution grant** in its README (source state
+  UNVERIFIED).
+- Other leads (e.g. `mesolitica/rumi-jawi` Wikipedia pairs) are
+  unvocalized Rumi↔Jawi transliteration pairs.
+
+**Verdict unchanged: the mining gate did not verify.** Nothing staged;
+R3 remains gated on a public, redistributable, fully-vocalized Jawi
+source.

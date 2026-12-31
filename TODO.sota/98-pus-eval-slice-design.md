@@ -71,3 +71,22 @@ track is the lead-time item and starts in parallel.
 
 Next: owner approval of the design + annotator budget — then annotation
 builds the gold slice.
+
+## Re-probe (2026-12-31) — word-level lead only; no sentence-level gold
+
+A follow-up search surfaced a word-level lead and nothing
+sentence-level:
+
+- **espeak-ng Pashto lexicon work** — PR #2444 (merged 2026-07-22;
+  regenerated `ps_list`) and PR #2466 (open: 3,031 already-diacritized
+  dictionary entries; 763 corpus-attested vocalizations mined from
+  diacritized Pashto text — poetry, Quran/hadith quotations, primers).
+  This is word-level G2P dictionary data, not a sentence-level
+  vocalized corpus; the mined source corpus is not released.
+- Afghan MoE Pashto Quran textbooks (PDF) carry the Arabic Quran text
+  with Pashto instruction — Arabic vocalization, not Pashto.
+- Pashto Quran API/translation repos are unvocalized translations.
+
+**Gate unchanged:** no sentence-level vocalized Pashto gold exists;
+the human-annotated eval slice (seed kit: 500 Common Voice skeletons)
+still requires owner approval + annotator budget.
