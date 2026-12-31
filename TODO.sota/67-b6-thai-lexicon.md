@@ -82,3 +82,16 @@ tokens (names); RTGS rule composite over the inferred layer (banked:
 CTC cannot); tiny contract for the edge tier.
 Acceptance: three-layer eval published; hit-rate + PER external-
 protocol certified.
+
+**WO20u update (2026-12-31, Thai lexicon-lane ByT5 arms):** both
+pre-registered arms on the v5 corpus FAILED the gate (PER < 0.1929).
+Arm B — schedule probe (byt5-small, 8 epochs, 185,344 updates):
+clean-split PER **20.47** (string CER 18.08; dev CER best 0.5325 at
+epoch 2). Arm A — capacity probe (byt5-base, exact v6a protocol,
+4 epochs, BS4 = 92,672 updates): clean-split PER **19.34** (string CER
+16.82; dev CER best 0.5321 at epoch 2; completed in one 4h window, so
+the BS8/8ep fallback was not triggered). Capacity beat schedule by
+1.13pp at half the update budget; schedule doubling is negative;
+v6a (`tha-phonemic-1.0`, 19.29%) remains the lexicon-lane reference
+recipe and shipped model. Ledger: `docs/RESULTS.md` (WO20u section);
+issue #443.
