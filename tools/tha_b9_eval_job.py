@@ -17,15 +17,18 @@ Dispatched on HF Jobs (cpu-xl, detached):
 
 Expects /repo = this repo's PR checkout and /ckpt = the isx-training bucket
 mount. Env:
-  SPLITS=test,validation   splits to decode (default both)
+  SPLITS=test,validation   splits to decode/merge (default both)
+  SHARD_INDEX / SHARD_COUNT  optional shard decoding (contiguous row ranges)
+  MERGE=1                  merge shard predictions + score + overlap audit
   OUT_DIR=/ckpt/wo70-b9-thai-g2p-v4
   WORK_DIR=/tmp/tha-b9-work
 
 Downloads the shipped `tha-phonemic-1.0` zip (sha256-verified against
 models.yaml), the pinned thai-g2p-v4 parquet splits (sha256-verified),
-runs benchmarks/tha_g2p_v4_eval.py per split, and runs the overlap audit
-against /ckpt/run-080-thai-lexicon/tha-phonemic-train.jsonl. Metrics,
-hashes and counts only in the printed verdict; predictions stay in /ckpt.
+runs benchmarks/tha_g2p_v4_eval.py per split/shard, merges shards, and
+runs the overlap audit against
+/ckpt/run-080-thai-lexicon/tha-phonemic-train.jsonl. Metrics, hashes and
+counts only in the printed verdict; predictions stay in /ckpt.
 """
 
 from __future__ import annotations
@@ -161,6 +164,32 @@ def _merge_split(split: str) -> dict:
     }
 
 
+def _run_overlap(splits: list[str], work: Path) -> dict:
+    overlap_out = OUT / "overlap-audit.json"
+    overlap_cmd = [
+        sys.executable,
+        str(REPO / "tools" / "tha_b9_overlap_audit.py"),
+        "--train-jsonl", str(V1_TRAIN),
+        "--out", str(overlap_out),
+        "--work-dir", str(work / "overlap"),
+    ]
+    for split in splits:
+        cached = work / "eval" / f"thai-g2p-v4-{split}.parquet"
+        if cached.exists():
+            overlap_cmd += [f"--{split}-parquet", str(cached)]
+    proc = run(overlap_cmd)
+    print(proc.stdout, flush=True)
+    if proc.returncode != 0:
+        print(proc.stderr, flush=True)
+        raise SystemExit("tha overlap audit failed")
+    overlap = json.loads(overlap_out.read_text(encoding="utf-8"))
+    return {
+        "file": overlap_out.name,
+        "sha256": sha256_file(overlap_out),
+        "splits": overlap["overlap"],
+    }
+
+
 def main() -> int:
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -171,15 +200,14 @@ def main() -> int:
     merge = os.environ.get("MERGE", "") == "1"
     shard_count = int(os.environ.get("SHARD_COUNT", "1"))
     shard_index = int(os.environ.get("SHARD_INDEX", "0"))
-    verdict: dict = {
-        "run": "tha-b9-g2p-v4",
-        "splits": splits,
-        "mode": "merge" if merge else "shard" if shard_count > 1 else "full",
-    }
+    mode = "merge" if merge else ("shard" if shard_count > 1 else "full")
+    verdict: dict = {"run": "tha-b9-g2p-v4", "splits": splits, "mode": mode}
 
     if merge:
         for split in splits:
             verdict[f"split_{split}"] = _merge_split(split)
+        if os.environ.get("OVERLAP", "1") == "1":
+            verdict["overlap"] = _run_overlap(splits, WORK / "merge")
     else:
         model_path, meta = fetch_model(MODEL_ID)
         verdict["model"] = meta
@@ -217,35 +245,23 @@ def main() -> int:
                 "predictions_sha256": data.get("predictions_sha256"),
                 "provenance_file": prov.name,
             }
-
-        overlap_out = OUT / "overlap-audit.json"
-        overlap_cmd = [
-            sys.executable,
-            str(REPO / "tools" / "tha_b9_overlap_audit.py"),
-            "--train-jsonl", str(V1_TRAIN),
-            "--out", str(overlap_out),
-            "--work-dir", str(WORK / "overlap"),
-        ]
-        for split in splits:
-            cached = WORK / "eval" / f"thai-g2p-v4-{split}.parquet"
-            if cached.exists():
-                overlap_cmd += [f"--{split}-parquet", str(cached)]
-        proc = run(overlap_cmd)
-        print(proc.stdout, flush=True)
-        if proc.returncode != 0:
-            print(proc.stderr, flush=True)
-            raise SystemExit("tha overlap audit failed")
-        overlap = json.loads(overlap_out.read_text(encoding="utf-8"))
-        verdict["overlap"] = {
-            "file": overlap_out.name,
-            "sha256": sha256_file(overlap_out),
-            "splits": overlap["overlap"],
-        }
+        if shard_count == 1:
+            verdict["overlap"] = _run_overlap(splits, WORK)
+        elif os.environ.get("OVERLAP", "0") == "1":
+            # only one shard job should run the overlap audit
+            verdict["overlap"] = _run_overlap(splits, WORK)
+        else:
+            name = f"verdict.shard-{shard_index:02d}-of-{shard_count:02d}.json"
+            (OUT / name).write_text(json.dumps(verdict, indent=2) + "\n", encoding="utf-8")
+            print("THA_B9_VERDICT_BEGIN", flush=True)
+            print(json.dumps(verdict, indent=2), flush=True)
+            print("THA_B9_VERDICT_END", flush=True)
+            return 0
 
     verdict["wall_s"] = round(time.time() - t0, 1)
     sums = []
     for path in sorted(OUT.iterdir()):
-        if path.is_file() and path.name != "SHA256SUMS.txt":
+        if path.is_file() and path.name not in ("SHA256SUMS.txt", "verdict.json"):
             sums.append(f"{sha256_file(path)}  {path.name}\n")
     (OUT / "SHA256SUMS.txt").write_text("".join(sums), encoding="utf-8")
     verdict["sha256sums"] = sums
