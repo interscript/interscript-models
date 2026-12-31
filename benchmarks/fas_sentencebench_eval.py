@@ -38,6 +38,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -63,6 +64,17 @@ GE2PE_PROTOCOL = (
     "max_length=512, early_stopping; notebook repr-2->repr-1 character map "
     "(a->A, $->S, /->a, 1->'', ;->Z, @->?, c->C)"
 )
+
+
+def library_versions() -> dict:
+    """Importable library versions (diagnostic for generation drift)."""
+    from importlib import metadata
+
+    out: dict[str, str] = {"python": platform.python_version()}
+    for pkg in ("numpy", "onnxruntime", "torch", "transformers", "tokenizers", "jiwer"):
+        with contextlib.suppress(metadata.PackageNotFoundError):
+            out[pkg] = metadata.version(pkg)
+    return out
 
 
 def sha256_file(path: Path) -> str:
@@ -215,6 +227,7 @@ def main() -> int:
         },
         "python": platform.python_version(),
         "platform": platform.platform(),
+        "library_versions": library_versions(),
     }
 
     if args.score_only:

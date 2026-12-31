@@ -30,7 +30,10 @@ PARTS selects a subset of `sentencebench,ge2pe,overlap`:
   - ge2pe: protocol cross-check — run the published Homo-GE2PE checkpoint
     (pinned HF revision) through the authors' GE2PE.py + Parsivar and the
     official scoring, and assert the published notebook rows
-    (PER 3.9804 / Homograph 76.8868) reproduce;
+    (PER 3.9804 / Homograph 76.8868) reproduce. Pin transformers==4.52.3
+    (the release a May-2025 `pip install transformers` installed): 4.49.0
+    gives 4.4492 / 77.3585 (generation drift), 4.52.3 gives 3.9804 /
+    76.8868 exactly (doc 2025-05-29 benchmark commit);
   - overlap: SentenceBench vs HomoRich training-split contamination audit
     (tools/fas_b9_overlap_audit.py).
 
