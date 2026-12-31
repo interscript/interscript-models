@@ -91,37 +91,90 @@ def load_model(kind: str, zip_path: Path):
     raise SystemExit(f"unknown model kind: {kind}")
 
 
-def predict_plane(
-    model, docs: list[nakdimon.GoldDoc]
-) -> tuple[list[tuple[nakdimon.GoldDoc, str]], int]:
-    out: list[tuple[nakdimon.GoldDoc, str]] = []
-    n_windows = 0
-    for doc in docs:
-        text = doc.text.strip()
-        skeleton = nakdimon.strip_marks(text)
-        windows = nakdimon.split_windows(skeleton, PLANE_WINDOW_BYTES)
-        n_windows += len(windows)
-        preds = [model.translate(window) for window in windows]
-        out.append((doc, nakdimon.stitch_windows(preds, text)))
-    return out, n_windows
+_WORKER_MODEL = None
 
 
-def predict_imf(
-    model, docs: list[nakdimon.GoldDoc]
-) -> tuple[list[tuple[nakdimon.GoldDoc, str]], int]:
-    out: list[tuple[nakdimon.GoldDoc, str]] = []
-    n_windows = 0
+def _worker_init(kind: str, model_path: str) -> None:
+    global _WORKER_MODEL
+    _WORKER_MODEL = load_model(kind, Path(model_path))
+
+
+def _worker_translate(task: tuple[int, str, int | None]) -> tuple[int, str]:
+    idx, text, max_len = task
+    if max_len is None:
+        out = _WORKER_MODEL.translate(text)
+    else:
+        out = _WORKER_MODEL.translate(text, max_len=max_len)
+    return idx, out
+
+
+def window_plan(
+    kind: str, docs: list[nakdimon.GoldDoc]
+) -> list[tuple[nakdimon.GoldDoc, str, list[str]]]:
+    """Per document: (doc, text used for separator stitching, model windows)."""
+    plan: list[tuple[nakdimon.GoldDoc, str, list[str]]] = []
     for doc in docs:
-        text = doc.text.replace("|", "").strip()
-        windows: list[str] = []
-        for window in nakdimon.split_windows(text, HE_WINDOW_BYTES):
-            skeleton = nakdimon.strip_marks(window)
-            if skeleton:
-                windows.append(skeleton)
-        n_windows += len(windows)
-        preds = [model.translate(window, max_len=IMF_MAX_LEN) for window in windows]
+        if kind == "plane":
+            text = doc.text.strip()
+            windows = nakdimon.split_windows(nakdimon.strip_marks(text), PLANE_WINDOW_BYTES)
+        else:
+            text = doc.text.replace("|", "").strip()
+            windows = []
+            for window in nakdimon.split_windows(text, HE_WINDOW_BYTES):
+                skeleton = nakdimon.strip_marks(window)
+                if skeleton:
+                    windows.append(skeleton)
+        plan.append((doc, text, windows))
+    return plan
+
+
+def predict(
+    kind: str,
+    model,
+    docs: list[nakdimon.GoldDoc],
+    *,
+    workers: int = 1,
+    model_path: Path | None = None,
+) -> tuple[list[tuple[nakdimon.GoldDoc, str]], int]:
+    """Decode every document's windows and stitch them back per document.
+
+    `workers > 1` forks worker processes, each loading its own model copy
+    (single-thread sessions are the runtime contract), and maps windows
+    across them — the same outputs, just parallel across CPU cores.
+    """
+    plan = window_plan(kind, docs)
+    max_len = IMF_MAX_LEN if kind == "imf" else None
+    tasks = [
+        (idx, window, max_len)
+        for idx, window in enumerate(
+            window for _doc, _text, windows in plan for window in windows
+        )
+    ]
+    results: dict[int, str] = {}
+    if workers > 1 and tasks:
+        if model_path is None:
+            raise SystemExit("--workers needs --model")
+        import multiprocessing as mp
+
+        ctx = mp.get_context("fork")
+        chunksize = max(1, len(tasks) // (workers * 8))
+        with ctx.Pool(
+            workers, initializer=_worker_init, initargs=(kind, str(model_path))
+        ) as pool:
+            for idx, out in pool.imap_unordered(_worker_translate, tasks, chunksize=chunksize):
+                results[idx] = out
+    else:
+        for idx, text, ml in tasks:
+            results[idx] = (
+                model.translate(text) if ml is None else model.translate(text, max_len=ml)
+            )
+    out: list[tuple[nakdimon.GoldDoc, str]] = []
+    k = 0
+    for doc, text, windows in plan:
+        preds = [results[k + j] for j in range(len(windows))]
+        k += len(windows)
         out.append((doc, nakdimon.stitch_windows(preds, text)))
-    return out, n_windows
+    return out, len(tasks)
 
 
 def score_pairs(pairs: list[tuple[nakdimon.GoldDoc, str]]) -> dict[str, float]:
@@ -177,6 +230,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--score-only", action="store_true")
     parser.add_argument("--preds", type=Path, help="existing predictions jsonl (--score-only)")
     parser.add_argument("--limit", type=int, default=0, help="score only the first N docs (smoke)")
+    parser.add_argument(
+        "--workers", type=int, default=1, help="parallel decode processes (same outputs)"
+    )
     args = parser.parse_args(argv)
 
     gold_dir = args.gold_dir if args.gold_dir is not None else GOLD_CACHE
@@ -211,20 +267,22 @@ def main(argv: list[str] | None = None) -> int:
         if not args.model or not args.out:
             raise SystemExit("evaluation needs --model and --out")
         t0 = time.time()
-        model = load_model(args.kind, args.model)
+        workers = max(1, args.workers)
+        model = load_model(args.kind, args.model) if workers == 1 else None
         provenance["model_file"] = args.model.name
         provenance["model_sha256"] = sha256_file(args.model)
         provenance["model_id"] = _model_id(args.model)
         provenance["model_load_s"] = round(time.time() - t0, 1)
+        provenance["workers"] = workers
         print(
-            f"[model] {provenance['model_id']} sha256={provenance['model_sha256'][:12]}",
+            f"[model] {provenance['model_id']} sha256={provenance['model_sha256'][:12]} "
+            f"workers={workers}",
             flush=True,
         )
         t0 = time.time()
-        if args.kind == "plane":
-            pairs, n_windows = predict_plane(model, docs)
-        else:
-            pairs, n_windows = predict_imf(model, docs)
+        pairs, n_windows = predict(
+            args.kind, model, docs, workers=workers, model_path=args.model
+        )
         provenance["n_windows"] = n_windows
         provenance["generate_s"] = round(time.time() - t0, 1)
         write_predictions(args.out, pairs)

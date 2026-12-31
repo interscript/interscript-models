@@ -29,8 +29,9 @@ protocols (Nakdimon gold tree; MILIM-Bench gold.tsv), then runs:
   - benchmarks/heb_g2p_bench.py: the 250-sentence phonikud benchmark for
     the plane artifact (same-model pair with MILIM).
 
-PARTS=nakdimon,milim,phonikud (env) selects a subset; OUT_DIR selects the
-bucket output directory (default /ckpt/heb-b9).
+PARTS=nakdimon,milim,phonikud (env) selects a subset; NAKDIMON_WORKERS
+sets the parallel Nakdimon decode processes (default 1); OUT_DIR selects
+the bucket output directory (default /ckpt/heb-b9).
 
 Predictions and provenance land in /ckpt/heb-b9; the printed verdict carries
 metrics and sha256s only — no Hebrew corpus text.
@@ -153,6 +154,7 @@ def main() -> int:
                     "--gold-dir", str(gold_dir),
                     "--out", str(out),
                     "--provenance", str(prov),
+                    "--workers", os.environ.get("NAKDIMON_WORKERS", "1"),
                 ]
             )
             print(proc.stdout, flush=True)
