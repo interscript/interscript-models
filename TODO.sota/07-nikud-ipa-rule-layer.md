@@ -4,6 +4,14 @@
 tested rule table over the v4 corpus cluster inventory; composes with
 the plane runtime (`heb plane → nikud text → IPA`).
 
+**Status (2026-12-31):** rule layer landed earlier; stress-layer v0
+(the #580 zero-GPU step) landed in interscript-py#100 and is
+measured on phonikud/heb-g2p-benchmark in
+`docs/RESULTS.md#hebrew-g2p-stress-layer-v0-wo07-2026-12-31`.
+Word-local phonemization (per-word initial sheva, final heh, qamats-qatan
+lexicon) landed with the stress layer. Audio-supervised spoken-norm
+variation remains WO09/ReNikud territory.
+
 ## Why
 
 ReNikud's target surface is IPA for TTS (lexical stress, spoken norms).
@@ -41,4 +49,19 @@ model, and unlocks WO05's comparability with heb-g2p-benchmark.
 
 ## Non-goals
 
-Learning anything (rules only); stress assignment; teamim.
+Learning anything (rules only); stress assignment beyond the
+deterministic v0 layer; teamim; audio-supervised spoken-norm variation.
+
+## Stress layer v0 (2026-12-31)
+
+Deterministic lexical stress over the rules: `hebrew_stress.py` in
+interscript-py (hand-curated standard Hebrew lexicon + documented
+morphophonology; no benchmark-derived entries; `nikud_to_ipa(text,
+stress=True)`). Measured on the phonikud 250-sentence benchmark with the
+shipped plane artifacts (WER / CER / stress-stripped CER, rules see
+`docs/RESULTS.md`): plane-3.0 WER 0.4762, CER 0.1073 (0.0872
+stress-stripped); plane-2.0 WER 0.5220, CER 0.1301 (0.1088
+stress-stripped; WO05 documented baseline CER 0.2393 / 0.1389). Remaining
+limits documented in the module: loanword plurals/adjectives and
+antepenultima, construct-state shifts, homographs. The audio-supervised
+path (WO09/ReNikud) stays parked behind the data gate.
