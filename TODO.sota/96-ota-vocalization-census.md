@@ -90,3 +90,12 @@ annotation, on a public-domain-lineage skeleton seed:
 - `scripts/validate_ota_eval_slice.py` — load-time validator.
 
 Next: human annotation (annotator sourcing / budget owner-stated).
+
+## Re-probe (2026-12-31) — no new harakat-annotated source
+
+A follow-up web search surfaced no vocalized Ottoman text: the hits are
+transcription/OCR-HTR corpora (e.g. an Osmanlıca.com-derived corpus
+built for HTR/transliteration, and thesis transliteration datasets)
+with no harakat gold. The census verdict stands: no publicly available
+harakat-annotated Ottoman dataset. Gate unchanged — owner license
+decisions per source + annotator budget for the gold-eval build.
