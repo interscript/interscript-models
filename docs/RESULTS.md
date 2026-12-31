@@ -4078,19 +4078,23 @@ ezafe-normalised" SentenceBench number (test row above, rababa-farsi
 min; predictions written, then the GE2PE step failed on a Parsivar cwd
 path), `rhtse/6b36a75596fdc27e8a645bcf` (GE2PE 4.49.0 drift run +
 overlap), `rhtse/6b36a86396fdc27e8a645d7d` (GE2PE 4.52.3 exact
-reproduction experiment), `rhtse/6b36a93096fdc27e8a645f32` (finalize:
-canonical GE2PE 4.52.3 reproduction + overlap + verdict). Predictions
-and provenance on `hf://buckets/Interscript/isx-training/`:
+reproduction experiment), `rhtse/6b36a93096fdc27e8a645f32` and
+`rhtse/6b36b44996fdc27e8a649520` (finalize: canonical GE2PE 4.52.3
+reproduction + overlap + verdict; the re-run excludes verdict.json from
+SHA256SUMS). Predictions and provenance on
+`hf://buckets/Interscript/isx-training/`:
 - `wo70-b9-persian-sentencebench/fas-phonemic-1.0.preds.jsonl` sha256
   `fb1e2b932f8ac1a58f4d1bb9c03cf05ac337f7db802eeeb7532f12bd89f1b23b`
   + `.provenance.json` (`10cdee1808840f02badb6beeeff2ec87d3160d2ee8ace6b4252454560fa10eec`);
 - `wo70-b9-persian-sentencebench/homoge2pe-repro.preds.jsonl` sha256
   `c8dcb6825845158c8c3e5f29ba67af93e54eb496060726c4c95bafc65a56984e`
-  + `.provenance.json` (`5cf2fb03d72e5ecd6303f178883081534cdf520ef20c4e75265b2a726e5341bc`);
+  + `.provenance.json` (`ea91f8026f151ff3b6131449d9f63106df4f7b2059b2e9ad76cb5a4b30cabf3b`);
 - `wo70-b9-persian-sentencebench/overlap-audit.json` sha256
-  `bafc42bcc624b1431bfd75dd199402afa1ac2a4c9894c94c0618a38a33c96ae2`;
-- `wo70-b9-persian-sentencebench/SHA256SUMS.txt`; `verdict.json` sha256
-  `48c74945d3f39b7615340b4ae053dac9c1fb542bec29cd55d82d59463d88fcd7`;
+  `39c11d6c156062a4029823666337636e6da292c6e405e2f76deb928a53d0e943`;
+- `wo70-b9-persian-sentencebench/SHA256SUMS.txt` sha256
+  `89659dc22c659a87b330cec61cec5affcb58bd1cac64b81c661e3113bb579cef`;
+  `verdict.json` sha256
+  `1a06797be9612b01ea0914b200dfd8a177c2d7f7a629efcb926a61d28fb9ef8c`;
 - `wo70-b9-persian-sentencebench-tf452/` (the 4.52.3 experiment run).
 - Code: `src/harness/sentencebench.py`,
   `benchmarks/fas_sentencebench_eval.py`,

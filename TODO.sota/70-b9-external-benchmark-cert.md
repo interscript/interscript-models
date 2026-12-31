@@ -127,8 +127,9 @@ Measured (shipped artifact, inference only, own decode protocol; no GPU):
 Provenance: jobs `rhtse/6b36a3078ed4b5948fa161d5` (fas decode, then the
 GE2PE step failed on a Parsivar cwd path), `rhtse/6b36a75596fdc27e8a645bcf`
 (GE2PE 4.49.0 drift + overlap), `rhtse/6b36a86396fdc27e8a645d7d` (4.52.3
-reproduction experiment), `rhtse/6b36a93096fdc27e8a645f32` (finalize:
-canonical 4.52.3 reproduction + overlap + verdict); predictions and
+reproduction experiment), `rhtse/6b36a93096fdc27e8a645f32` and
+`rhtse/6b36b44996fdc27e8a649520` (finalize: canonical 4.52.3 reproduction
++ overlap + verdict, SHA256SUMS excluding verdict.json); predictions and
 provenance under
 `hf://buckets/Interscript/isx-training/wo70-b9-persian-sentencebench/`
 (sha256 in RESULTS + `SHA256SUMS.txt`).
