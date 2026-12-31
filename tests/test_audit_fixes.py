@@ -50,8 +50,8 @@ def _tmp_registry(tmp_path: Path, license_value: str) -> Path:
         "task": "transliteration",
         "sources": [{"kind": "hf-dataset", "id": "org/ds", "license": license_value}],
         "splits": {
-            "train": {"path": "train.jsonl", "rows": 10},
-            "test": {"path": "test.jsonl", "rows": 5},
+            "train": {"path": "train.jsonl", "rows": 10, "sha256": "0" * 64},
+            "test": {"path": "test.jsonl", "rows": 5, "sha256": "0" * 64},
         },
     }
     recipe = {
@@ -136,7 +136,13 @@ def test_publish_refuses_missing_conformance(tmp_path: Path) -> None:
 def test_publish_ready_happy_path(tmp_path: Path) -> None:
     reg = _tmp_registry(tmp_path, "CC0-1.0")
     (reg / "vectors.json").write_text(
-        json.dumps({"model": "xx", "vectors": [{"src": "a", "out": "b"}]})
+        json.dumps(
+            {
+                "model": "xx",
+                "decode": {"mode": "single-row-greedy"},
+                "vectors": [{"src": "a", "out": "b"}],
+            }
+        )
     )
     recipe = load_recipe(reg / "recipes" / "xx-test.yaml")
     checks = check_publish_ready(
@@ -149,7 +155,32 @@ def test_publish_ready_happy_path(tmp_path: Path) -> None:
         conformance_path=reg / "vectors.json",
     )
     assert checks["gates"]["license"] is True
+    assert checks["gates"]["conformance"] is True
     assert checks["conformance"] is True
+
+
+def test_publish_refuses_invalid_conformance(tmp_path: Path) -> None:
+    reg = _tmp_registry(tmp_path, "CC0-1.0")
+    (reg / "vectors.json").write_text(
+        json.dumps(
+            {
+                "model": "xx",
+                "decode": {"mode": "batched"},
+                "vectors": [{"src": "a", "out": "b"}],
+            }
+        )
+    )
+    recipe = load_recipe(reg / "recipes" / "xx-test.yaml")
+    with pytest.raises(PublishRefusal, match="conformance gate"):
+        check_publish_ready(
+            recipe,
+            reg / "corpora",
+            version="1.0.0",
+            metrics={"cer": 0.05},
+            parity={"ort_single_cer": 0.05, "single_vs_batched_agree": 1.0,
+                    "agree_bf16_ort": 1.0},
+            conformance_path=reg / "vectors.json",
+        )
 
 
 def test_owner_approved_waiver_opens_the_gate(tmp_path: Path) -> None:
@@ -171,8 +202,8 @@ def test_owner_approved_waiver_opens_the_gate(tmp_path: Path) -> None:
             },
         }],
         "splits": {
-            "train": {"path": "train.jsonl", "rows": 10},
-            "test": {"path": "test.jsonl", "rows": 5},
+            "train": {"path": "train.jsonl", "rows": 10, "sha256": "0" * 64},
+            "test": {"path": "test.jsonl", "rows": 5, "sha256": "0" * 64},
         },
     }
     c = CorpusSpec.model_validate(corpus)

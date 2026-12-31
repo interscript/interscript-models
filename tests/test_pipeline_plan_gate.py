@@ -103,8 +103,8 @@ def test_license_gate_blocks_publish(tmp_path: Path) -> None:
         "sources": [{"kind": "bucket", "id": "org/data",
                      "license": "LicenseRef-unresolved"}],
         "splits": {
-            "train": {"path": "train.jsonl", "rows": 10},
-            "test": {"path": "test.jsonl", "rows": 5},
+            "train": {"path": "train.jsonl", "rows": 10, "sha256": "0" * 64},
+            "test": {"path": "test.jsonl", "rows": 5, "sha256": "0" * 64},
         },
     }
     rec = {
