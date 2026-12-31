@@ -115,7 +115,8 @@ or tones were used.
 
 **Supply verdict.** For training/distillation and for the tone metric,
 the staged lexicon encodes tones *sufficiently in coverage* (all five
-tones, dense on all syllable types, canonical token forms ≥99.3%) with
+tones, dense on all syllable types, canonical token forms ≥99.3% in the
+v1/v5 train and clean eval splits; v5 dev/test 97.93% / 98.10%) with
 the defect rates above. As a *gold* source for the TTS IPA+tone layer
 it is NOT sufficient: the Royal Institute dictionary machine-readable
 pronunciation+tone source and its licence remain unidentified → **OWNER

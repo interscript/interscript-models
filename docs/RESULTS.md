@@ -3438,7 +3438,8 @@ script sha256 `82e5c441e7bd81643f4877d3ad104f566e861266c2785a9d38891c16895736a0`
   were used.
 - **Supply verdict.** Coverage is sufficient for training/distillation
   and for the tone metric (all five tones, dense across syllable types,
-  canonical token forms ≥99.3%); as gold for the TTS IPA+tone layer it
+  canonical token forms ≥99.3% in the v1/v5 train and clean eval splits;
+  v5 dev/test 97.93% / 98.10%); as gold for the TTS IPA+tone layer it
   is NOT sufficient — the Royal Institute dictionary machine-readable
   pronunciation+tone source and its licence remain unidentified (OWNER
   ASK). Additional findings: (a) the v5 corpus (92,669-row train) has
