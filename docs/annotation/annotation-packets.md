@@ -1,14 +1,14 @@
 # Annotation packets — OTA / Pashto eval slices (WO96, WO98)
 
-**Status: readiness-only.** These tools turn the committed skeleton seed
-candidates into annotator packets and merge human annotations back into the
-gold-slice schema, but no annotation has been commissioned and no gold slice
-exists yet. Both slices wait on the owner gates recorded in
-`TODO.sota/96-ota-vocalization-census.md` (every license decision; the OTA
-seed derives from CC BY-SA 4.0 UD_Ottoman_Turkish-BOUN, so the slice inherits
-share-alike) and `TODO.sota/98-pus-eval-slice-design.md` (design approval +
-annotator budget). Nothing here is a claim that annotations or a gold eval
-exist.
+**Status: owner-approved, packets staged.** On 2026-12-31 the owner
+approved the R2 license decisions and annotation budget (issue #534) and
+the R4 design and annotation budget (issue #536). Annotation packets for
+both seed kits (annotator slots A1/A2, seed 2026) are staged on the
+training bucket at `isx-training:/wo96-ota-annotation-packets/` and
+`isx-training:/wo98-pus-annotation-packets/`, each with the annotator
+README, adjudication plan, assignment manifest and SHA256SUMS. No
+annotations have been returned and no gold slice exists yet, so nothing
+here is a claim that annotations or a gold eval exist.
 
 The annotation law itself lives in the committed guidelines:
 

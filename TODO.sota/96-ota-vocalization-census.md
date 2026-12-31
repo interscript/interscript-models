@@ -99,3 +99,15 @@ built for HTR/transliteration, and thesis transliteration datasets)
 with no harakat gold. The census verdict stands: no publicly available
 harakat-annotated Ottoman dataset. Gate unchanged — owner license
 decisions per source + annotator budget for the gold-eval build.
+
+## Owner decisions (2026-12-31)
+
+The owner has approved the license decisions for the Ottoman campaign and
+the annotation budget. Annotation packets for the 378-row seed kit are
+staged on the training bucket at `isx-training:/wo96-ota-annotation-packets/`
+(annotator slots A1/A2, seed 2026; 38 QC rows: test 30 / train 8; manifest,
+adjudication plan and SHA256SUMS included). The next step is human
+annotation of the packets; completed packets are merged with
+`scripts/merge_annotation_packets.py` and validated with
+`scripts/validate_ota_eval_slice.py`. No annotations or gold slice exist
+yet, and no model arm runs until the gold eval exists.

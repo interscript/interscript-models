@@ -90,3 +90,15 @@ sentence-level:
 **Gate unchanged:** no sentence-level vocalized Pashto gold exists;
 the human-annotated eval slice (seed kit: 500 Common Voice skeletons)
 still requires owner approval + annotator budget.
+
+## Owner approval (2026-12-31)
+
+The owner has approved the eval-slice design and the annotation budget.
+Annotation packets for the 500-row seed kit are staged on the training
+bucket at `isx-training:/wo98-pus-annotation-packets/` (annotator slots
+A1/A2, seed 2026; 50 QC rows: short 15 / medium 23 / long 12; manifest,
+adjudication plan and SHA256SUMS included). The next step is human
+annotation of the packets; completed packets are merged with
+`scripts/merge_annotation_packets.py` and validated with
+`scripts/validate_pashto_eval_slice.py`. No annotations or gold slice exist
+yet, and no model arm runs until the gold eval exists.
