@@ -40,6 +40,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import sys
 import time
@@ -128,6 +129,9 @@ def decode_ge2pe(
 ) -> tuple[list[str], list[str]]:
     if str(code_dir) not in sys.path:
         sys.path.insert(0, str(code_dir))
+    # Parsivar's DictatioinNormalizer loads './Parsivar/resource/...'
+    # relative to the working directory (the notebook unzips it in cwd).
+    os.chdir(code_dir)
     from GE2PE import GE2PE
 
     g2p = GE2PE(model_path=str(model_dir))

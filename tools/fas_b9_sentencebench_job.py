@@ -240,7 +240,8 @@ def main() -> int:
                 "--out", str(out),
                 "--provenance", str(prov),
                 "--work-dir", str(WORK / "eval-ge2pe"),
-            ]
+            ],
+            cwd=str(code_dir),
         )
         print(proc.stdout, flush=True)
         if proc.returncode != 0:
@@ -286,6 +287,43 @@ def main() -> int:
             "train_homograph_hits": data["homograph_subset_in_train"]["hits"],
             "windows_intersection": data["window_overlap_40_stride_20"]["intersection"],
         }
+
+    # Adopt outputs of a previous (partial) run from the bucket directory.
+    if "sentencebench" not in verdict:
+        prov_path = OUT / "fas-phonemic-1.0.provenance.json"
+        if prov_path.exists():
+            data = json.loads(prov_path.read_text(encoding="utf-8"))
+            verdict["sentencebench"] = {
+                "scores": data["scores"],
+                "strip_sensitivity": data.get("strip_sensitivity"),
+                "generate_s": data.get("generate_s"),
+                "predictions_file": "fas-phonemic-1.0.preds.jsonl",
+                "predictions_sha256": data.get("predictions_sha256"),
+                "provenance_file": prov_path.name,
+                "adopted_from_existing_output": True,
+            }
+    if "homoge2pe_repro" not in verdict:
+        prov_path = OUT / "homoge2pe-repro.provenance.json"
+        if prov_path.exists():
+            data = json.loads(prov_path.read_text(encoding="utf-8"))
+            scores = data["scores"]
+            expected = sb.HOMOGE2PE_RUN
+            d_per = round(abs(scores["per_pct"] - expected["per_pct"]), 4)
+            d_hom = round(
+                abs(scores["homograph_acc_pct"] - expected["homograph_acc_pct"]), 4
+            )
+            verdict["homoge2pe_repro"] = {
+                "scores": scores,
+                "published_notebook": expected,
+                "abs_delta_per": d_per,
+                "abs_delta_homograph": d_hom,
+                "reproduced": bool(d_per <= 0.01 and d_hom <= 0.01),
+                "generate_s": data.get("generate_s"),
+                "predictions_file": "homoge2pe-repro.preds.jsonl",
+                "predictions_sha256": data.get("predictions_sha256"),
+                "provenance_file": prov_path.name,
+                "adopted_from_existing_output": True,
+            }
 
     verdict["wall_s"] = round(time.time() - t0, 1)
     sums = []
