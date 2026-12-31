@@ -3220,3 +3220,77 @@ PER < 0.1929** (strictly better than the shipped v6a small-4ep
 - **Disposition.** Both gates FAIL: no release, no version numbers
   picked. `tha-phonemic-1.0` (v6a, 19.29%) remains the lexicon-lane
   reference recipe and shipped model.
+
+## WO82 Thai tone accuracy — tha-phonemic-1.0 skeleton-aligned tone metric on the clean v1 split (2026-12-31)
+
+First tone-accuracy measurement for the Thai phonemic layer (issue
+#574, WO82). Model: shipped `tha-phonemic-1.0` = checkpoint
+`run-080-thai-lex-v6a/oepoch-3` (ByT5-small, v6a lexicon lane); clean
+v1 split `run-080-thai-evalclean/tha-phonemic-test.jsonl` (3,210 rows,
+sha256 `dfd748b7ee8940b73368999b7eaedc9b80859fea4ce8444c4952788927cd4f98`);
+single-row greedy decode (num_beams=1, max_input_length=256,
+max_new_tokens=256); torch 2.5.1 / transformers 4.46.3. PER and string
+CER reproduce the WO67/WO20u eval of record exactly: **PER 0.1929**
+(6,350 / 32,923 token errors), **string CER 0.1679**.
+
+Metric (`scripts/eval_thai_tone.py`, `skeleton_aligned_tone_accuracy_v1`):
+tokens are whitespace-split phonemic tokens; a PURE TONE token is one
+whose codepoints are all in U+02E5–U+02E9 (Chao tone letters; 14
+distinct tokens in gold); every other token is a skeleton token (base
+phoneme, "." syllable separator, or mixed). Each maximal run of
+pure-tone tokens attaches to the immediately preceding skeleton token
+(syllable-final rule; gold structure verified by aggregate counts only:
+every tone token immediately follows a skeleton token, all runs have
+length 1, none opens a row). Prediction and gold skeletons are aligned
+by Levenshtein edit distance; exact base-token matches are the aligned
+base-token pairs and substituted/inserted/deleted skeleton tokens are
+excluded from tone scoring. `tone_accuracy` = aligned base-token pairs
+whose tone groups are identical / all aligned base-token pairs (empty ==
+empty counts as correct); `tone_accuracy_gold_toned` = identical tone
+groups / aligned pairs whose gold tone group is non-empty
+(syllable-final tone reproduction).
+
+| metric | value |
+|---|---|
+| PER (WO67/WO20u convention) | **0.1929** (6,350 / 32,923 token errors) |
+| string CER | 0.1679 |
+| gold tokens | 32,923 = 21,166 base + 4,411 "." + 2 mixed + 7,344 pure tone |
+| gold skeleton tokens | 25,579 (7,344 toned = 28.71%; 18,235 untoned) |
+| aligned base-token pairs | 21,429 |
+| base substitutions / insertions / deletions | 1,258 / 866 / 2,892 |
+| **tone accuracy (all aligned pairs)** | **0.9769** (20,933 / 21,429; 496 tone errors) |
+| **tone accuracy (gold-toned pairs)** | **0.9379** (5,674 / 6,050; 376 tone errors) |
+| error breakdown | 151 missing, 225 wrong, 120 spurious on gold-untoned pairs |
+| predicted tokens | 30,439 = 19,850 base + 3,703 "." + 0 mixed + 6,886 pure tone |
+
+- **What the tone-accuracy claim covers.** Exact Chao tone-group match
+  (identity of the tone token, single- and multi-codepoint) on base
+  tokens that align identically under the skeleton Levenshtein
+  alignment: 20,933 / 21,429 aligned pairs preserve the tone group.
+  Restricted to the 6,050 aligned pairs whose gold base carries a tone
+  (syllable-final positions), 5,674 are exact (0.9379), with 151
+  missing and 225 wrong tones; 120 predicted tones appear on
+  gold-untoned bases. By Thai tone (aligned gold-toned pairs): mid
+  U+02E7 1,851/1,990 (0.9302); low U+02E8 U+02E9 2,294/2,375 (0.9659);
+  rising U+02E9 U+02E9 U+02E6 576/607 (0.9489); falling U+02E5 U+02E9
+  576/630 (0.9143); high U+02E6 U+02E5 374/427 (0.8759); the remaining
+  8 rare tone tokens 3/21.
+- **What it excludes.** Tones attached to substituted (1,258), inserted
+  (866) or deleted (2,892) skeleton tokens — 1,294 of the 7,344 gold
+  toned tokens sit on non-aligned bases and are not scored for tone —
+  orphan predicted tone tokens (0 in this run), and the tone codepoint
+  embedded in the 2 mixed gold tokens (compared as part of base-token
+  identity). `tone_accuracy` includes non-tone-bearing skeleton tokens
+  (18,235 gold skeleton tokens carry no tone), so it jointly scores
+  tone presence and tone absence; it is not syllable-level tone
+  classification and is not the WO82 consonant-class × syllable-type
+  computed-tone check, which remains the TTS rule-layer follow-up.
+- **Provenance.** HF job `6b36110196fdc27e8a630adc` (a100-large,
+  completed, same protocol as `run-080-thai-lex-v6a/oepoch-3`); script
+  `scripts/eval_thai_tone.py` (sha256
+  `8ccfa38aae37e0c9091712c6aa56125ff5b30763c9989fdbd9ae40718f64a62e`)
+  at `isx-training:/run-080-thai-tone-eval/eval_thai_tone.py`; verdict
+  `isx-training:/run-080-thai-tone-eval/verdict-tha-phonemic-1.0.json`;
+  structure probe `isx-training:/run-080-thai-tone-eval/probe-structure.json`
+  (job `6b3610498ed4b5948f9ff8e8`, counts only).
+
