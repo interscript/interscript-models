@@ -4280,3 +4280,126 @@ declared in `src/harness/thai_g2p_v4.py`.
 - Code: `src/harness/thai_g2p_v4.py`, `benchmarks/tha_g2p_v4_eval.py`,
   `tools/tha_b9_eval_job.py`, `tools/tha_b9_overlap_audit.py`; tests
   `tests/test_harness_thai_g2p_v4.py`.
+
+## WO82 Thai disjoint-split re-evaluation — baseline and syllable-boundary arms on novel words (2027-01-01)
+
+Evaluation-integrity follow-up to the WO82 lexicon-first audit (issue
+#610; PR #606): the clean v1 Thai eval split (3,210 rows, sha256
+`dfd748b7…`) is not disjoint from the v5 training lexicon
+(`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl`, 92,669 entries,
+sha256 `0083788a…`): 783/3,210 rows (24.39%) are exact lexicon hits, so
+the shipped `tha-phonemic-1.0` 0.1929 clean-split PER and the
+syllable-boundary probe's 0.1903 include seen words. This section
+re-evaluates both checkpoints on a disjoint split: the 2,427 clean-v1
+rows whose stripped word is absent from the v5 training lexicon.
+
+**Split** (`scripts/build_thai_disjoint_split.py`; data-prep job
+`6b36ee6f96fdc27e8a6539c4`; manifest
+`isx-training:/run-080-thai-evaldisjoint/manifest.json`): clean v1 split
+minus the 783 lexicon-hit rows → **2,427 rows** (26,227 gold phoneme
+tokens: 16,786 base + 3,643 `.` + 2 mixed + 5,796 pure tone; 25 rows
+carry internal whitespace). Lexicon filter semantics match
+`eval_thai_lexicon_first.py` (loadable lexicon rows with non-empty
+stripped word and phonemic; unique stripped words; 92,669 rows/entries,
+0 unloadable rows). Two protocol-aligned inputs: raw words
+(`tha-phonemic-test.jsonl`, source line bytes preserved, sha256
+`dbc44f3d…`) for the baseline; and the pre-registered WO20u
+syllable-marked input (`test-syllable/tha-phonemic-test.jsonl`, sha256
+`6fa90cbb…`: `pythainlp 5.3.5` `syllable_tokenize(word, engine="dict")`,
+`"|".join(syllables)`, marker U+007C, input `word` only, targets
+byte-identical; 2,172/2,427 rows carry ≥1 boundary, 3,346 boundaries,
+5,773 syllables, max marked input 125 bytes, 0 rows over the 256-byte
+cap; round-trip exact on every row) for the syllable-boundary arm. Every
+retained marked row was verified byte-identical to the corresponding
+row of the pre-registered marked clean split (`fd08ada8…`; 2,427/2,427,
+0 mismatches).
+
+**Result** (`scripts/eval_thai_disjoint.py`, `score_pairs` imported
+UNCHANGED from `scripts/eval_thai_tone.py` sha `8ccfa38a…`; single-row
+greedy, num_beams=1, max_input_length=256, max_new_tokens=256; HF job
+`6b36eea28ed4b5948fa253a3`, a100-large, torch 2.5.1 / transformers
+4.46.3):
+
+| model | input | disjoint PER | string CER | token errors | tone acc all | tone acc gold-toned |
+|---|---|---|---|---|---|---|
+| `tha-phonemic-1.0` (`run-080-thai-lex-v6a/oepoch-3`) | raw | **0.2222** | 0.1985 | 5,827 / 26,227 | 0.9747 (16,105 / 16,523) | 0.9306 (4,290 / 4,610) |
+| syllable-boundary arm (`run-wo20u-thai-syllable-4ep/oepoch-3`) | syllable-marked | **0.2186** | 0.1951 | 5,732 / 26,227 | 0.9736 (16,109 / 16,545) | 0.9304 (4,315 / 4,638) |
+
+- **Cross-check.** The baseline raw-disjoint score reproduces the
+  independent WO82 lexicon-first audit fallback numbers exactly (2,427
+  novel rows: PER 0.2222, string CER 0.1985, 5,827 / 26,227 token
+  errors), confirming split identity and decode protocol.
+- **Syllable-boundary arm improves novel-word PER.** On the 2,427
+  unseen words the marked-input arm scores 0.2186 vs 0.2222 (−0.0036
+  absolute, −0.36pp, −1.63% relative; 95 fewer token errors) and string
+  CER 0.1951 vs 0.1985 (−0.34pp). The novel-word gain is at least as
+  large as the full-split gain (0.1903 vs 0.1929, −0.26pp, 84 fewer
+  errors); subtracting the disjoint counts from the full-split counts
+  gives 523 token errors (7.81% PER) for the baseline vs 534 (7.97%)
+  for the marked arm on the 6,696 gold tokens of the 783 seen-word rows,
+  so the full-split improvement comes entirely from novel words. The
+  full-split ranking (syllable PASS) therefore stands on novel words,
+  not on seen-word massaging.
+- **Tone accuracy (non-gating, same decode).** On the disjoint split
+  the marked arm scores 0.9736 all aligned pairs (16,109 / 16,545; 436
+  tone errors) vs 0.9747 (16,105 / 16,523; 418) for the baseline
+  (−0.11pp), and 0.9304 gold-toned (4,315 / 4,638; 323 errors; 137
+  missing, 186 wrong, 113 spurious on untoned) vs 0.9306 (4,290 / 4,610;
+  320 errors; 133 missing, 187 wrong, 98 spurious) (−0.02pp). Same
+  direction as the full-split tone check (0.9757 / 0.9365 vs 0.9769 /
+  0.9379): the small tone-reproduction cost persists on novel words.
+  Alignment: baseline 1,079 substitutions / 699 insertions / 2,829
+  deletions; marked arm 1,065 / 640 / 2,821. Predicted tokens: baseline
+  23,613 = 15,393 base + 2,908 `.` + 0 mixed + 5,312 pure tone; marked
+  arm 23,554 = 15,348 base + 2,901 `.` + 1 mixed + 5,304 pure tone.
+- **Lexicon-first composite with the syllable fallback (derived).**
+  Applying the WO82 lexicon-first doctrine to the full 3,210-row clean
+  split — exact lexicon lookup on the 783 hit rows (783/783 exact) +
+  the marked arm on the 2,427 novel rows (5,732 token errors) — gives
+  **PER 5,732 / 32,923 = 0.1741** (string CER not re-derived; the
+  measured baseline-fallback composite was 0.1770 / 0.1545). Labeled
+  derived: the hit-row contribution is zero errors by lookup, so the
+  composite error count equals the measured disjoint error count.
+- **Deduplicated-corpus retrain — not warranted as an improvement
+  lever.** The disjoint split is out-of-training for both arms by
+  construction (every word is absent from the v5 training lexicon), so
+  the 0.2186-vs-0.2222 comparison is already uncontaminated. Removing
+  the 783 clean-v1-overlap words from v5 train (783 rows, one per word,
+  0.85% of 92,669; 387 dev rows) cannot change any disjoint-split
+  prediction by construction; its only effect would be to make the
+  full clean-v1 split unseen and produce an honest — but not lower —
+  full-split PER for a new model (the 783 rows currently score 7.81% /
+  7.97% PER vs 22.22% / 21.86% novel, so a deduplicated model's full
+  split would land near the novel-word level, ~0.218, not below the
+  current 0.1903). Roughly 2.3h a100-large for a measurement change,
+  not a further improvement; not launched. If the owner wants a release
+  candidate with an uncontaminated full-split metric, the recipe to
+  pre-register is: byt5-small, v6a protocol (4 epochs, BS4, lr 3e-4
+  AdamW cosine, MAXLEN 256), syllable-marked input, corpus = v5 train
+  minus the 783 clean-v1-overlap rows (91,886 rows) and v5 dev minus
+  its 387 overlap rows (836 rows), evaluated on the marked full clean
+  split and this disjoint subset.
+- **Disposition.** The syllable-boundary arm's PASS is confirmed on
+  novel words (disjoint PER 0.2186 < baseline 0.2222); it remains a
+  lexicon-lane candidate for owner inspection, no release or version
+  picked; `tha-phonemic-1.0` remains the shipped reference. WO82
+  lexicon-first: the honest novel-word fallback figure is 0.2222 for the
+  shipped model and 0.2186 for the marked candidate.
+- **Provenance.** Artifacts `isx-training:/run-080-thai-evaldisjoint/`:
+  `manifest.json` sha256 `8729e74c…`, `provenance.json` sha256
+  `cd335126…`, `tha-phonemic-test.jsonl` sha256 `dbc44f3d…`,
+  `test-syllable/tha-phonemic-test.jsonl` sha256 `6fa90cbb…`,
+  `verdict-tha-phonemic-1.0-disjoint.json` sha256 `2d76a3de…`,
+  `verdict-wo20u-thai-syllable-4ep-disjoint.json` sha256 `35f96516…`,
+  plus the run scripts (`build_thai_disjoint_split.py` sha256
+  `30b4c4fd…`, `eval_thai_disjoint.py` sha256 `53c732bf…`,
+  `eval_thai_tone.py` sha256 `8ccfa38a…`). Jobs: data prep
+  `6b36ee6f96fdc27e8a6539c4` (cpu-basic; the first attempt
+  `6b36ee448ed4b5948fa2534a` errored 9s in on a missing
+  `huggingface_hub` import in the pythainlp-only image before any output
+  flushed; the flush nudge was guarded and the job rerun); eval
+  `6b36eea28ed4b5948fa253a3` (a100-large, 1,151s running). Code:
+  `scripts/build_thai_disjoint_split.py`, `scripts/eval_thai_disjoint.py`;
+  tests `tests/test_build_thai_disjoint_split.py`,
+  `tests/test_eval_thai_disjoint.py`. No corpus text in logs, PRs,
+  issues, or docs; no LLM teachers; no RL.

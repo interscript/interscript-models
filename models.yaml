@@ -81,6 +81,16 @@ models:
       value: 19.29
       protocol: phoneme-token PER, clean v1 test split (3,210 rows), single-row greedy
       source: interscript/interscript-train run-080-thai-lex-v6a eval (run-080-thai-lex-v6a/eval-verdict.json lineage; WO67)
+    - name: per_disjoint
+      value: 22.22
+      protocol: >-
+        phoneme-token PER (22.22% = 0.2222) on the disjoint clean-v1 subset:
+        2,427 rows whose word is absent from the v5 training lexicon (783
+        lexicon-hit rows excluded; 26,227 gold tokens), raw word input,
+        single-row greedy, num_beams=1, max_input_length=256,
+        max_new_tokens=256; string CER 0.1985; tone accuracy 0.9747 all
+        aligned / 0.9306 gold-toned; WO82/#610
+      source: interscript/interscript-models docs/RESULTS.md#wo82-thai-disjoint-split-re-evaluation--baseline-and-syllable-boundary-arms-on-novel-words-2027-01-01
     - name: tone_accuracy
       value: 0.9769
       protocol: >-

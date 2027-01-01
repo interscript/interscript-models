@@ -114,3 +114,27 @@ candidate for owner inspection; release/version owner decision;
 commit `c886c94`); run dir
 `isx-training:/run-wo20u-thai-syllable-4ep/`; jobs
 `6b36685c96fdc27e8a63e50d` (train), `6b3688df8ed4b5948fa11645` (eval).
+
+**WO82/#610 disjoint-split re-evaluation update (2027-01-01):** clean
+v1 split with the v5-lexicon overlap removed (783/3,210 lexicon-hit rows
+excluded → 2,427 novel rows; raw sha `dbc44f3d…`, syllable-marked sha
+`6fa90cbb…`; retained marked rows byte-identical to the pre-registered
+marked split `fd08ada8…`). Single-row greedy re-score
+(`eval_thai_disjoint.py`, `score_pairs` unchanged from
+`eval_thai_tone.py`; job `6b36eea28ed4b5948fa253a3`): shipped
+`tha-phonemic-1.0` novel-word PER **22.22%** (5,827 / 26,227; string CER
+0.1985; tone 0.9747 all / 0.9306 gold-toned); syllable-boundary arm
+**21.86%** (5,732; CER 0.1951; tone 0.9736 / 0.9304). The WO20u
+syllable PASS holds on novel words (−0.36pp vs baseline, 95 fewer
+token errors) and the full-split improvement is entirely novel-word (on
+the 783 seen-word rows: 523 vs 534 token errors). Lexicon-first
+composite with the marked fallback (derived): **0.1741** PER (5,732 /
+32,923) vs 0.1770 with the baseline fallback. Deduplicated-corpus
+retrain recorded NOT warranted as an improvement lever: the disjoint
+split is already out-of-training for both arms and removing the 783
+overlap rows cannot change disjoint predictions (recipe noted in
+`docs/RESULTS.md` if an uncontaminated full-split release candidate is
+wanted). Ledger: `docs/RESULTS.md` WO82 disjoint-split section; issue
+#610; run dir `isx-training:/run-080-thai-evaldisjoint/`; jobs
+`6b36ee6f96fdc27e8a6539c4` (data prep), `6b36eea28ed4b5948fa253a3`
+(eval).
