@@ -54,7 +54,7 @@ MODELS = {
         "slice_rows": 600,
         "vectors": 12,
         "anchor": (
-            "wo69-b8a-vietnamese-diacritization-vie-diac-20270101-issue-636"),
+            "wo69-b8a-vietnamese-diacritization-vie-diac-issue-636-2027-01-01"),
         "metric_protocol": (
             "row-mean raw-char CER, greedy num_beams=1 bs 16; "
             "1,427-row test split"),
@@ -72,7 +72,7 @@ MODELS = {
         "slice_rows": 642,
         "vectors": 12,
         "anchor": (
-            "wo69-b8b-burmese-romanization-mya-latn-20270101-issue-636"),
+            "wo69-b8b-burmese-romanization-mya-latn-issue-636-2027-01-01"),
         "metric_protocol": (
             "row-mean raw-char CER and token PER (whitespace BGN/PCGN "
             "tokens), greedy num_beams=1 bs 16; pre-registered 642-row "
@@ -91,7 +91,7 @@ MODELS = {
         "slice_rows": 600,
         "vectors": 12,
         "anchor": (
-            "wo69-b8c-maltese-g2p-mlt-g2p-20270101-issue-636"),
+            "wo69-b8c-maltese-g2p-mlt-g2p-issue-636-2027-01-01"),
         "metric_protocol": (
             "row-mean raw-char CER and IPA phoneme-token PER, greedy "
             "num_beams=1 bs 16; 1,308-word test split (sha256(word) mod "
