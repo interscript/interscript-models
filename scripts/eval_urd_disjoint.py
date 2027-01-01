@@ -41,6 +41,7 @@ rababa-urdu-cc174b96 mounted at /data-rababa):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import multiprocessing
@@ -548,7 +549,8 @@ def main() -> None:
             write_json(split_dir / f"verdict-{model}-artifact.json", verdict)
 
     if HfApi is not None:
-        HfApi(token=True)  # mounted-bucket writeback flushes on shutdown
+        with contextlib.suppress(Exception):
+            HfApi(token=True)  # mounted-bucket writeback flushes on shutdown
 
 
 if __name__ == "__main__":

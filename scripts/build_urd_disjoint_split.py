@@ -399,7 +399,7 @@ def main() -> None:
         from huggingface_hub import HfApi
 
         HfApi(token=True)  # mounted-bucket writeback flushes on shutdown
-    except ImportError:
+    except Exception:
         pass
 
 
