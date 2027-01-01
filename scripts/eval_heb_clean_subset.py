@@ -461,7 +461,9 @@ def run_plane(args: argparse.Namespace) -> int:
     zip_sha = sha256_file(zip_path)
     data = zip_path.read_bytes()
 
-    plans = [plane_skeleton_window_plan(t) for t in targets]
+    plan_name = args.plan
+    plan_fn = PLANS[plan_name]
+    plans = [plan_fn(t) for t in targets]
     all_windows = [w for ws in plans for w in ws]
     log(f"model={args.model_id} zip_sha={zip_sha[:12]} windows={len(all_windows)}")
 
@@ -503,7 +505,10 @@ def run_plane(args: argparse.Namespace) -> int:
             "greedy via interscript.ml.plane.PlaneModel, original-separator "
             "stitching, seq2seq_der"
         ),
-        "window_rule": "skeleton split at <=1400 UTF-8 bytes, word boundaries",
+        "window_rule": "skeleton split at <=1400 UTF-8 bytes, word boundaries"
+        if plan_name == "plane-skeleton-window-1400"
+        else "gold text split at <=1400 UTF-8 bytes, word boundaries, then skeletonized",
+        "plan": plan_name,
         "windows": len(preds),
         "manifest_sha256": sha256_file(manifest_path),
         "test_sha256": TEST_SHA256,
@@ -554,6 +559,13 @@ def main(argv: list[str] | None = None) -> int:
     p_plane.add_argument("--manifest", type=Path, default=None)
     p_plane.add_argument("--out", type=Path, default=None)
     p_plane.add_argument("--preds-out", type=Path, default=None)
+    p_plane.add_argument(
+        "--plan",
+        choices=("plane-skeleton-window-1400", "plane-gold-window-1400"),
+        default="plane-skeleton-window-1400",
+        help="window plan: skeleton windows (run-021 artifact protocol, "
+        "default) or gold windows (trainer protocol, 1,975 windows)",
+    )
     p_plane.set_defaults(func=run_plane)
 
     args = parser.parse_args(argv)
