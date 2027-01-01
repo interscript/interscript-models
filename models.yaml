@@ -65,6 +65,16 @@ models:
       ByT5-small multi-task <latn>+<ipa> prefixes; corpora/khm-latn.yaml
       (17,015 secryst-lineage pairs) + khm-lexicon-train (2,935 Chuon Nath
       IPA); 4 epochs BS4; WO88
+    notes: >-
+      WO68 B7 MekongPhon round (2027-01-01, #579): pre-registered retrain
+      run-091-khm-mekong (run-090 multi-train 18,953 + decontaminated
+      MekongPhon <ipa> 7,141 = 26,094; corpora/khm-multi.yaml,
+      recipes/khm-phonemic.yaml) reached dev CER 0.2425 on the unchanged
+      997-row split (best oepoch-5; this entry 24.50 / re-measured 0.2454)
+      -- gate cer_max 0.15 FAILED. Arms: <ipa> 0.1079 -> 0.0843; <latn>
+      0.2633 -> 0.2632. Diagnostic: the <latn> arm's targets are
+      upstream-corrupted (tools/audit_khm_latn_corruption.py; implied floor
+      0.18-0.21 CER on the unchanged split). No new version published.
   tha-phonemic-1.0:
     task: g2p
     precision: fp32
@@ -175,6 +185,13 @@ models:
       samples: 895
       cer_delta: 0.0
     license: BSD-3-Clause
+    notes: >-
+      WO68 B7 (2027-01-01, #579): MekongPhon ships IPA targets only (no
+      Latin/romanization pairs) -- no direct khm-latn retrain from this
+      data. The 895-row latn test carries the same upstream target
+      corruption as the multi dev arm (27.0% of rows share a romanization
+      corpus-wide; 22.3% of ref chars contradicted by the word's
+      MekongPhon pronunciation) -- a cleaned latn corpus is the next lever.
   urd-ipa-1.0:
     task: g2p
     scripts:

@@ -1,0 +1,54 @@
+id: khm-mekongphon
+task: g2p
+sources:
+  # MekongPhon Khmer seed lexicon (LREC 2026, Shurtz, Richardson &
+  # Richardson, ACL Anthology 2026.lrec-1.129): 8,040 Khmer word->IPA
+  # (tone-free) pairs — the 1977 Cambodian-English dictionary (Headley)
+  # readings scraped from SEALang (paper: 8,026 word pairs from a
+  # 17,920-word frequency list; the repo lexicon adds 0-9 numerals and
+  # punctuation).
+  #
+  # Upstream: https://github.com/byu-matrix-lab/MekongPhon @
+  # f80f6c1840c4818b51e05f2e00cded4701a5b662 (snapshot 2027-01-01).
+  # Licence audit (2026-12-31, #579): the upstream repo carries NO
+  # LICENSE file (GitHub API license null; README has no licence
+  # section); the LREC 2026 paper is CC BY 4.0 for the paper only; the
+  # HF model card (byumatrixlab/khmer-ipa) declares apache-2.0 for the
+  # weights only. Owner approval 2027-01-01 on #579: proceed with the
+  # MekongPhon ingest + B7 retrain, accepting the licence/terms risk
+  # (license_review below).
+  #
+  # What the repo ships: the seed lexicon, a 7,940/100 word-level
+  # lexicon split, a 500-entry qualitative sample, OPUS mono download
+  # scripts and the pipeline scripts. The 1,314,779 Khmer sentence
+  # corpus (paper split 1,194,923/60,460/60,461) is NOT committed
+  # upstream; its pipeline imports an unpublished `clean.KhmerCleaner`,
+  # so only the seed lexicon is ingested here.
+  - kind: bucket
+    id: Interscript/isx-training/khmer-mekongphon
+    revision: khmer-mekongphon-2027-01-01
+    license: UNVERIFIED
+    provenance: >-
+      byu-matrix-lab/MekongPhon@f80f6c1840c4818b51e05f2e00cded4701a5b662
+      (snapshot 2027-01-01); upstream khmer_lexicon.csv sha256
+      10b7b2fde9bcedbc300461aa7a4e788581c411de2fbefabeeae30489ac0d4911
+      (8,040 rows), khmer_eval.csv sha256
+      3d93a49c0162b5de4374c51d742fab0d2f5f975251c09664faefc9870535df49
+      (100 rows); staged copies under upstream/, manifest MANIFEST.json
+    license_review:
+      status: owner-approved
+      date: "2027-01-01"
+      note: >-
+        owner approval on #579: proceed with the MekongPhon ingest + B7
+        retrain, recording acceptance of the licence/terms risk (repo has
+        no LICENSE file; LREC 2026 paper 2026.lrec-1.129)
+    mount: /data-khm-mekongphon
+splits:
+  # {"src": "<ipa> {orth}", "tgt": "{pron_no_tones}"} JSONL. train is
+  # decontaminated by exact word match against the pinned eval sources
+  # (run-090 multi-test 997 + run-081 latn test 895) and the upstream
+  # eval split (100): 7,141 of 8,040 rows. Build:
+  # scripts/build_khm_mekongphon.py; manifest on the bucket at
+  # khmer-mekongphon/MANIFEST.json.
+  train: {path: mekongphon-ipa-train.jsonl, rows: 7141, sha256: 6faeb95e07759456362fed2d0fd791594fe941d4ceff46112c2cb4768910637c}
+  test: {path: mekongphon-ipa-test.jsonl, rows: 100, sha256: a3e74d41036d5b31917d5e307ab2e8c8956456dc15b8500abead2b6b33253252}
