@@ -215,5 +215,32 @@ ledger `docs/RESULTS.md` (WO82 computed-tone section).
    (string CER 0.1985); composite PER **0.1770** / CER 0.1545 (job
    `6b369dea96fdc27e8a644b8b`). Finding: the clean v1 split is not
    disjoint from the v5 training lexicon — shipped 0.1929 includes 24.39%
-   seen words; WO20u/syllable comparisons stay like-for-like. Ledger:
-   `docs/RESULTS.md` WO82 lexicon-first section.
+   seen words; WO20u/syllable comparisons stay like-for-like. Re-scored
+   on the disjoint split (783 hit rows excluded → 2,427 rows): baseline
+   novel-word PER 0.2222 (reproduced exactly), syllable-boundary arm
+   **0.2186** (#610; see below). Ledger: `docs/RESULTS.md` WO82
+   lexicon-first and disjoint-split sections.
+
+**WO82 disjoint-split re-evaluation (#610, 2027-01-01):** clean v1 split
+minus the 783 v5-lexicon hit rows → **2,427 rows** (26,227 gold tokens;
+raw sha `dbc44f3d…`; syllable-marked sha `6fa90cbb…`; 2,172 rows with
+boundary, 3,346 boundaries; retained marked rows byte-identical to the
+pre-registered marked split `fd08ada8…`, 0 mismatches). Single-row greedy
+re-score (`eval_thai_disjoint.py`, `score_pairs` unchanged from
+`eval_thai_tone.py` `8ccfa38a…`; job `6b36eea28ed4b5948fa253a3`):
+shipped `tha-phonemic-1.0` novel-word PER **0.2222** (5,827 / 26,227;
+string CER 0.1985; tone 0.9747 all / 0.9306 gold-toned);
+syllable-boundary arm **0.2186** (5,732; CER 0.1951; tone 0.9736 /
+0.9304) — the WO20u syllable PASS holds on novel words (−0.36pp, 95
+fewer errors; full-split −0.26pp / 84 errors; on the 783 seen rows the
+arm is 523 vs 534 errors, so the full-split gain is entirely novel-word).
+Lexicon-first composite with the marked fallback (derived): **0.1741**
+PER (5,732 / 32,923) vs 0.1770 baseline fallback. Deduplicated-corpus
+retrain recorded NOT warranted for improvement: the disjoint split is
+already out-of-training for both arms and removing the 783 overlap rows
+cannot change disjoint predictions (recipe noted in `docs/RESULTS.md` if
+an uncontaminated full-split release candidate is wanted). Ledger:
+`docs/RESULTS.md` WO82 disjoint-split section; run dir
+`isx-training:/run-080-thai-evaldisjoint/`; jobs
+`6b36ee6f96fdc27e8a6539c4` (data prep), `6b36eea28ed4b5948fa253a3`
+(eval).
