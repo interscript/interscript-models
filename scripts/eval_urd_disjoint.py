@@ -498,6 +498,9 @@ def main() -> None:
                     help="artifact decode scope: full split (derives disjoint) "
                          "or disjoint subset only")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--bench", type=int, default=0,
+                    help="smoke timing only: decode the first N test rows per "
+                         "artifact, print rows/s, write nothing to the split dir")
     args = ap.parse_args()
 
     root = Path(args.root)
@@ -509,6 +512,24 @@ def main() -> None:
 
     manifest, indices, split_meta = load_split(split_dir)
     full_test_path = data_root / FULL_TEST_REL
+
+    if args.bench:
+        bench_rows = test_rows(full_test_path)[: args.bench]
+        rows = [(i, src, gold) for i, (src, gold) in enumerate(bench_rows)]
+        specs = load_artifact_specs()
+        for model, spec in specs.items():
+            if wanted and model not in wanted:
+                continue
+            zip_path = download_artifact(model, spec, work_dir)
+            t0 = time.time()
+            cers = decode_rows(zip_path, rows, work_dir / f"bench-{model}.jsonl",
+                               workers=args.workers, force=True)
+            elapsed = time.time() - t0
+            print(f"[eval-urd] BENCH {model}: {len(cers)} rows in {elapsed:.1f}s "
+                  f"({len(cers) / max(elapsed, 1e-9):.2f} rows/s, "
+                  f"workers={args.workers})", flush=True)
+        return
+
     if args.mode in ("artifact", "all"):
         verify_disjoint_subset(split_dir, manifest, full_test_path, indices)
 
