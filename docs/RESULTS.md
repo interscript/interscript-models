@@ -5832,3 +5832,183 @@ quantizations not measured).
   DictaBERT primary row exactly (97.3127 / 95.1543 / 87.0529 / 88.9434)
   and the as-emitted row exactly (57.1857 / 43.3494 / 86.2472 /
   88.1378).
+
+## WO585 Persian two-model per-input router prototype (2027-01-01, issue #585)
+
+**PROTOTYPE — per-input routing between the two Persian vocalization
+models is owner-held; no release, no version.** This record decodes both
+shipped model lineages on the same pinned splits, derives the per-row
+oracle upper bound, and measures a deterministic input-only router
+trained on the two training corpora's register labels only (no gold, no
+model outputs, no LLM teacher). The colloquial-register eval slice
+remains owner-gated (see "Remaining owner gates" below); issue #585
+stays open.
+
+The Persian line is two models: the crown `fas-vocalized-base-1.0`
+(run-078-fas-diac-base/best, byt5-base; docs-register generalist) and the
+poetry specialist `fas-vocalized-poetry-1.0`
+(run-101-fas-poetry-specialist/best, byt5-base, crown init; Ganjoor
+poetry only). Both checkpoints were decoded under the lineage protocol
+of record (greedy num_beams=1 MAXLEN 256 bs 16 bf16; per-row raw char CER
+= `lev(pred, gold) / max(1, len(gold))`, row-mean; word_acc =
+`pred.strip() == gold.strip()`, the WO94/WO99 evaluator), model.safetensors
+sha256 verified in-job (crown `9c4f8ac7…`, specialist `4472bbf3…`).
+
+Splits (pins verified in-job): **poetry gate**
+`run-089-fas-poetry-eval/fas-poetry-eval.jsonl` — 3,497 Ganjoor verses,
+sha256 `94f318f6…`; **docs full** `run-076-fas-diac-retrain/test.jsonl` —
+9,288 rows, sha256 `67513aa1…`; **docs clean**
+`wo94-docs-instrument/docs-test-clean/docs-test-clean.jsonl` — 7,621 rows,
+sha256 `61f2b760…`, verified to be an exact in-order subsequence of
+docs full (so both docs rows come from one decode per model).
+
+| split | rows | crown-only | poetry-only | oracle row-best | router (nb_full, t=0.5) |
+|---|---|---|---|---|---|
+| poetry gate | 3,497 | 0.297277 | 0.148401 | 0.145803 | **0.156969** |
+| docs clean | 7,621 | **0.006528** | 0.199303 | 0.006475 | 0.011038 |
+| docs full (historical instrument) | 9,288 | 0.006274 | 0.200358 | 0.006203 | 0.012475 |
+| pooled poetry + docs clean (row-weighted) | 11,118 | 0.097979 | 0.183293 | 0.050299 | **0.056938** |
+
+- **Oracle / router gain.** On the poetry gate the per-row oracle is
+  0.145803 (3,161 rows specialist-better, 182 crown-better, 154 ties;
+  gain 15.1474 pp over crown-only). The router selects 0.156969: gain
+  **14.0308 pp, 92.6% of the oracle gain**; 3,309 / 3,497 rows (94.62%)
+  route to the specialist. On clean docs the oracle gain is negligible
+  (0.006528 → 0.006475; specialist-better on 15 rows only) while the
+  router sends 177 / 7,621 rows (2.32%) to the specialist, regressing
+  docs clean to 0.011038 (+0.45 pp vs crown). Pooled over poetry + clean
+  docs, the router 0.056938 recovers **86.1% of the oracle gain
+  (0.041041 of 0.047680 CER = 4.10 of 4.77 pp)**; a perfect split switch
+  (specialist on poetry, crown on docs) would be 0.051152.
+- **Router selection confusion (vs per-row oracle, strict-better rows
+  only; ties excluded).** Poetry: chosen-poetry & poetry-better 2,996;
+  chosen-poetry & crown-better 165; chosen-crown & crown-better 17;
+  chosen-crown & poetry-better 165; best-model match rate 0.9056. Docs
+  clean: chosen-poetry & poetry-better 1; chosen-poetry & crown-better
+  175; chosen-crown & crown-better 7,421; chosen-crown & poetry-better
+  14; best-model match rate 0.9752. Word accuracy: poetry 0.044896
+  (crown 0 / specialist 0.048041); docs clean 0.787561 (crown 0.805275 /
+  specialist 0.000262); pooled 0.553967 vs crown 0.551988.
+- **Router definition (frozen, `scripts/fas_router.py`).** Primary variant
+  `nb_full` (34 features): 17 surface structural features (terminal dot
+  /punctuation, comma, question, exclamation, quote, newline, length
+  ≤25/35/45/60/90, words ≤5/8/12), 7 orthography indicators (ZWNJ, ة,
+  أإآ, ي, ك, ه, ھ), 3 compact cue fractions (top-64 poetry / docs
+  tokens), and 7 token-log-odds score features (sum/√n, mean, >0.5 and
+  <-0.5 fractions, min, max, >2 minus <-2 fraction) over a 14,045-token
+  lexicon (smoothed train log-odds clipped ±4.0, total count ≥30; cue
+  lists top-64 each side at count ≥200). Standardized L2 logistic
+  regression (400 GD iters, lr 0.5, l2 1e-4) trained on a deterministic
+  stride sample of the two training corpora (60,000 rows each: crown
+  docs train 445,869 rows vs Ganjoor poetry train 215,067 rows; 108,000
+  train / 12,000 heldout = every 10th sampled row); register label only
+  (1=poetry corpus, 0=docs corpus). Primary chosen by highest
+  train-heldout register accuracy — eval rows never used to pick the
+  variant or the threshold. Frozen weights and lexicon:
+  `scripts/fas_router.py` + `scripts/fas_router_lexicon.json`
+  (weights sha256 `37b3f176…`).
+- **Router variants (same train protocol; primary is highest heldout
+  register accuracy).**
+
+| variant | features | heldout reg. acc | poetry router CER | docs clean router CER | pooled CER | pooled oracle capture |
+|---|---|---|---|---|---|---|
+| struct | 17 | 0.8520 | 0.153325 | 0.042100 | 0.077084 | 43.8% |
+| struct_ortho | 24 | 0.8542 | 0.155558 | 0.041735 | 0.077536 | 42.9% |
+| struct_lexicon | 20 | 0.8578 | 0.153400 | 0.039203 | 0.075122 | 47.9% |
+| full | 27 | 0.8630 | 0.155225 | 0.039046 | 0.075589 | 47.0% |
+| nb | 24 | 0.9732 | 0.156277 | 0.011301 | 0.056901 | 86.2% |
+| **nb_full (primary)** | **34** | **0.9779** | **0.156969** | **0.011038** | **0.056938** | **86.1%** |
+
+- **Threshold operating points (primary `nb_full`; frozen threshold is
+  0.5).** The asymmetric cost (specialist is 30.5× worse on docs clean,
+  2.0× better on poetry) makes the threshold a policy choice; the sweep
+  shows the trade-off without tuning the frozen router.
+
+| threshold | poetry CER (routed poetry) | docs clean CER (routed poetry) | pooled CER | oracle capture |
+|---|---|---|---|---|
+| 0.50 | 0.156969 (3,309) | 0.011038 (177) | 0.056938 | 86.1% |
+| 0.70 | 0.163817 (3,152) | 0.009099 (100) | 0.057763 | 84.3% |
+| 0.80 | 0.168011 (3,060) | 0.008290 (70) | 0.058528 | 82.7% |
+| 0.90 | 0.175032 (2,905) | 0.007620 (42) | 0.060277 | 79.1% |
+| 0.95 | 0.183005 (2,716) | 0.007192 (24) | 0.062492 | 74.4% |
+| 0.98 | 0.195010 (2,447) | 0.006841 (11) | 0.066027 | 67.0% |
+| 0.99 | 0.206301 (2,184) | 0.006748 (7) | 0.069515 | 59.7% |
+
+  At t=0.98 docs clean is held at 0.006841 (0.684% vs crown 0.653%)
+  while poetry is 0.195010; at t=0.99 docs clean is 0.006748 with poetry
+  0.206301. No threshold both holds docs at crown level and keeps most
+  of the poetry gain — an owner decision (default-crown asymmetric
+  policy vs pooled-optimal 0.5).
+- **Overlap-free clean subsets (audit #612 normalization reproduced
+  exactly).** Poetry 3,497 vs crown train (445,869): 5 exact hits
+  (3,492 free), 0 window hits. Poetry vs poetry train (215,067): 1 exact
+  hit (3,496 free), 0 window hits. Clean docs 7,621 vs crown train: 1
+  exact hit, 48 window hits (7,572 free). Clean docs vs poetry train:
+  0 hits (7,621 free). On the clean subsets the primary router:
+  poetry-clean-vs-crown 0.297323 / 0.148468 / 0.145866 (oracle) /
+  0.157048 (router; 92.6% capture, n=3,492); poetry-clean-vs-poetry
+  0.297267 / 0.148403 / 0.145805 / 0.156974 (92.6%, n=3,496); docs
+  clean overlap-free 0.006509 / 0.199261 / 0.006455 / 0.011013
+  (n=7,572).
+- **Provenance checks and the 0.3367 poetry-baseline discrepancy.**
+  Specialist rows reproduce exactly: poetry 0.148401 (Δ 4.1e-7) and
+  docs clean 0.199303 (Δ 4.1e-7). Crown docs clean measures 0.006528 vs
+  the recorded 0.6527% (0.006527; +0.0001 pp — l4x1 record vs a100-large
+  rerun, bf16 tie-band); crown docs full 0.006274 rounds to the run-078
+  verdict `cer` 0.0063 (0.63%). **But the shipped crown's poetry-gate
+  row is 0.297277, not the WO66/WO99 baseline 0.3367.** The WO66-era
+  `fas-diac-base-1.0` was run-077/best (byt5-small; WO47 release commit
+  86c1a7a); re-decoding run-077/best on the same pinned poetry gate
+  gives **0.297544** (and docs full 0.006011 — reproducing the
+  historical 0.603% docs row), so 0.3367 is not reproduced by either
+  released lineage checkpoint under the protocol that reproduces the
+  specialist rows exactly. The WO66 eval script is absent from the
+  bucket (the `run-089-fas-poetry-eval` script slot carries a Thai
+  script), so the 0.3367 protocol detail is not recoverable from
+  artifacts; the shipped crown's measured poetry row is 0.297277 and
+  the specialist-vs-crown gap on the pinned gate is 29.73% → 14.84%
+  (~2.0×), not 33.67% → 14.84%.
+- **Router limitations and remaining owner gates.** The router is
+  input-only deterministic: it cannot see gold or model confidence, and
+  ~2.3% of clean-docs rows look like poetry (short fragments, classical
+  vocabulary) and are sent to the specialist; those 175 crown-better
+  rows cost +0.45 pp docs CER. Per-input routing policy (and whether
+  the docs trade-off is acceptable, or a higher threshold / default-crown
+  policy is preferred) is **owner-held**. The colloquial-register eval
+  slice and its licence-clean source remain **owner-gated**: OSCAR-fa is
+  suspended upstream (WO94 record); the WO94 Common-Crawl substitute
+  (`cc-fa-web`) carries LicenseRef-CommonCrawl-Terms and is
+  publish-blocked pending explicit owner review. No routing policy,
+  release, or runtime change ships from this prototype.
+
+**Provenance.**
+
+- **Jobs:** per-row inference `rhtse/6b37261c8ed4b5948fa2a4a4`
+  (a100-large, 3,431.4 s, `scripts/wo585_fas_router_infer_hf.py`);
+  fit + evaluation `rhtse/6b373a8a8ed4b5948fa2ba76` (cpu-xl, 39 s,
+  `scripts/wo585_fas_router_analyze_hf.py`); run-077 historical-baseline
+  check `rhtse/6b3734538ed4b5948fa2b446` (l4x1, 1,193.5 s,
+  `scripts/wo585_run077_poetry_check_hf.py`).
+- **Outputs:** `hf://buckets/Interscript/isx-training/wo-585-fas-router/`
+  (counts and hashes; per-row predictions/text stay on the private
+  bucket, never in git): `infer-verdict.json` sha256 `0eb920ee…`;
+  `rows-metrics.jsonl` sha256 `95fb6a0e…`; `router-verdict.json` sha256
+  `a29f98ee…`; `router-model.json` sha256 `c79b6db4…`;
+  `eval-overlap-indices.json` sha256 `c7be83e3…`; `run077-check.json`
+  sha256 `b2741299…`; `preds/crown-poetry.jsonl` `dbf3ba48…`,
+  `preds/crown-docs_full.jsonl` `334da24d…`,
+  `preds/poetry-poetry.jsonl` `0f4c436a…`,
+  `preds/poetry-docs_full.jsonl` `1f4522c2…`; `SHA256SUMS.txt` sha256
+  `43ece446…`.
+- **Code:** `scripts/fas_router.py` (frozen prototype router),
+  `scripts/fas_router_lexicon.json` (frozen train-corpus log-odds
+  lexicon; Ganjoor poetry train CC BY-SA 3.0, crown docs train CC0),
+  `scripts/wo585_fas_router_infer_hf.py`,
+  `scripts/wo585_fas_router_analyze_hf.py`,
+  `scripts/wo585_run077_poetry_check_hf.py`,
+  `tests/test_fas_router.py` (18 synthetic tests; no corpus text).
+- **Cross-checks:** committed `scripts/fas_router.py` reproduces the
+  recorded router rows exactly (poetry 0.156969 with 3,309 routed to
+  poetry; docs clean 0.011038 with 177); overlap counts reproduce
+  `portfolio-overlap/audit.json` exactly for all four pairs; the
+  specialist rows and crown docs-clean row reproduce within +0.0001 pp.
