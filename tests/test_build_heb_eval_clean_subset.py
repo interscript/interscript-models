@@ -71,7 +71,9 @@ def test_scan_overlap_counts_exact_window_and_free() -> None:
     assert scan["exact"]["unique_keys_hit"] == 1
     assert scan["exact"]["rows_free"] == 2
     assert scan["exact"]["row_indices"] == [0, 3]
+    assert scan["exact"]["row_letter_lens"] == [25, 25]
     assert scan["window"]["hit_windows"] == 1
+    assert scan["window"]["row_hit_window_counts"] == [1]
     assert scan["window"]["rows_hit"] == 1
     assert scan["window"]["row_indices"] == [1]
     assert scan["both_exact_and_window"]["count"] == 0

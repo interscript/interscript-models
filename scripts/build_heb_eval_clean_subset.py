@@ -279,6 +279,7 @@ def scan_overlap(eval_texts: list[str], train_texts: list[str]) -> dict:
             "hit_row_letter_len": len_hist([letter_lens[i] for i in exact_rows]),
             "hit_row_letter_len_max": max((letter_lens[i] for i in exact_rows), default=0),
             "row_indices": exact_rows,
+            "row_letter_lens": [letter_lens[i] for i in exact_rows],
         },
         "window": {
             "window_chars": WINDOW,
@@ -289,6 +290,7 @@ def scan_overlap(eval_texts: list[str], train_texts: list[str]) -> dict:
             "rows_by_hit_windows": hit_windows_hist(row_hit_windows),
             "max_hit_windows_per_row": max(row_hit_windows, default=0),
             "row_indices": window_rows_hit,
+            "row_hit_window_counts": [row_hit_windows[i] for i in window_rows_hit],
         },
         "both_exact_and_window": {"count": len(both), "row_indices": both},
         "overlap_free_rows": len(free),
@@ -544,7 +546,9 @@ def main(argv: list[str] | None = None) -> int:
         },
         "hit_rows": {
             "exact_row_indices": scan["exact"]["row_indices"],
+            "exact_row_letter_lens": scan["exact"]["row_letter_lens"],
             "window_row_indices": scan["window"]["row_indices"],
+            "window_row_hit_window_counts": scan["window"]["row_hit_window_counts"],
             "both_row_indices": scan["both_exact_and_window"]["row_indices"],
             "excluded_union_row_indices": scan["excluded_union_row_indices"],
         },
