@@ -7,6 +7,20 @@ feature layer (r30/31 lines); knesset v6 weak-pretrain (Dicta
 machine-label provenance per memory); VRR alongside DER.
 Acceptance: external protocol numbers, protocol package published (B9).
 
+## Gold-supply update (WO48b, 2027-01-01): he-wikisource dump candidate staged
+
+The he-wikisource database dump route is PROVEN (WO48 API routes were
+exhausted): a 469,816-row / 30.05M-letter gold-niqqud candidate corpus
+is staged on `isx-training:/heb-wikisource-mined/` (manifest sha256
+`6d8f3c46…`, 8 shards, per-row title+pageid+revid; contamination vs
+hebrew-v4 test + Nakdimon gold: 1,498 drops of 580,008 candidates,
+0.26%; details in `TODO.sota/48-heb-wikisource-mining.md` and
+`docs/RESULTS.md` "WO48b — he-wikisource dump mining probe"). Supply is
+no longer the blocker; the remaining gate is OWNER-LEVEL: (a) CC BY-SA
+4.0 licence/share-alike decision for training the gold signal (plus the
+crown-lineage question), (b) GPU for the WO48 fine-tune and its quality
+gate (crown DER <= 8.18 AND g2p-chain nCER < 0.2393). No training run.
+
 ## Evaluation-integrity note (issue #623, 2027-01-01)
 
 The crown eval split `hebrew-v4/test.jsonl` (1,864 rows) overlaps
