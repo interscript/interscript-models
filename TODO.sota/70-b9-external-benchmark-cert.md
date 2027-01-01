@@ -159,13 +159,13 @@ RESULTS anchor:
 Protocol package (pinned, tested, in this repo):
 - **PyThaiNLP thai-g2p-v4** — `src/harness/thai_g2p_v4.py`,
   `benchmarks/tha_g2p_v4_eval.py`, `tools/tha_b9_eval_job.py`,
-  `tools/tha_b9_overlap_audit.py`. Dataset
-  huggingface.co/datasets/pythainlp/thai-g2p-v4-dataset (CC0-1.0),
-  revision `a85c204f8893ee58d1d33b2ca708fd3be6476a74`: test 8,076
-  (sha256 `9b61ee35…`), validation 10,055 (`c66f5208…`), train 126,718
-  (`880618f6…`); word → `/.../` IPA. Published anchor: dataset authors'
-  model `pythainlp/thaig2p-v4` (Apache-2.0, rev `3e16d5f7…`) validation
-  exact-match 88.29% (model card, self-reported).
+  `tools/tha_b9_overlap_audit.py`, `tools/tha_b9_disjoint_subset.py`.
+  Dataset huggingface.co/datasets/pythainlp/thai-g2p-v4-dataset
+  (CC0-1.0), revision `a85c204f8893ee58d1d33b2ca708fd3be6476a74`: test
+  8,076 (sha256 `9b61ee35…`), validation 10,055 (`c66f5208…`), train
+  126,718 (`880618f6…`); word → `/.../` IPA. Published anchor: dataset
+  authors' model `pythainlp/thaig2p-v4` (Apache-2.0, rev `3e16d5f7…`)
+  validation exact-match 88.29% (model card, self-reported).
 - **IEEE Access 2026 Thai/Isarn split — NOT public.** Janyoi, Thangthai
   & Seresangtakul, IEEE Access 14:45053–45070 (23 Mar 2026), DOI
   10.1109/ACCESS.2026.3676694: Thai data is Rugchatjaroen et al. 2019
@@ -182,27 +182,45 @@ Measured (shipped artifact, inference only, own decode protocol; no GPU):
 - Error composition (test): 184 non-exact rows become exact dropping
   `ː` only, 200 dropping tone letters only, 422 dropping both; 2,639
   rows have <0.8× gold token count (early EOS on unseen compounds).
-- Contamination/convention audit: v1 train (28,644; sha `68a79971…`)
-  covers 1,286/8,076 test words (15.92%) and 1,549/10,055 validation
-  words (15.41%); targets identical on 62.1% / 59.2% of the overlaps
-  (mean CER 0.1173 / 0.1380 on the rest). Test exact match is 70.53% on
-  train-overlap words vs 37.58% on the 6,790 unseen words.
+- **Training-disjoint subset row (issue #624, rescore of the pinned
+  predictions; no inference):** **test 5,557 rows: exact match 33.7952%
+  (1,878) / char CER 28.8503% / token PER 29.9358%**; **validation
+  6,940 rows: exact match 31.4121% (2,180) / char CER 28.2634% / token
+  PER 29.0445%**. Overlap strata: test 2,519 v5-overlap words 62.7630%
+  exact vs 5,557 unseen 33.7952%; validation 3,115 overlap 57.7528% vs
+  6,940 unseen 31.4121%.
+- Contamination/convention audit — corrected to the shipped corpus. The
+  original audit measured the **v1** train split (28,644; sha
+  `68a79971…`) and is not the shipped model's corpus: `tha-phonemic-1.0`
+  (`run-080-thai-lex-v6a`) trained on the **v5** lexicon
+  (`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl`, 92,669; sha
+  `0083788a…`; 27,621/28,644 v1 words included). v5 overlap is
+  **2,519/8,076 test (31.19%)** and **3,115/10,055 validation
+  (30.98%)**; identical targets on 51.8% / 48.9% of overlaps (mean CER
+  0.1315 / 0.1524 on the rest). The earlier v1-train figures (1,286 /
+  15.92% test, 1,549 / 15.41% validation; 70.53% vs 37.58% stratified)
+  are retained only as the superseded v1 measurement.
+- Deduplicated-corpus arm not warranted as an improvement lever (same
+  reasoning as WO82): the disjoint-subset rescore is already
+  out-of-training; removing the 2,519 v4 test-overlap words from v5
+  train (90,150 rows; all 5,634 v4 test+validation overlap words →
+  87,035 rows) only makes the full v4 split unseen for a future model,
+  producing an honest standalone row near the disjoint level (~33.8%
+  exact), not below it. No training launched.
 
-**Overlap correction (2027-01-01, issue #624 / portfolio audit #612):**
-the shipped `tha-phonemic-1.0` (run-080-thai-lex-v6a) trained on the v5
-corpus (92,669 rows; 27,621 of the 28,644 v1 words included), not on
-the v1 lexicon split (28,644 rows). Against the actual training corpus
-the thai-g2p-v4 overlap is 2,519 / 8,076 test words (31.19%; overlap-free
-5,557) and 3,115 / 10,055 validation words (30.98%; overlap-free 6,940);
-the 15.92% / 15.41% figures above are a v1-train lower bound. Follow-up:
-issue #624.
+**Resolution (2027-01-01, issue #624 / portfolio audit #612; PR #626):**
+the overlap correction and the training-disjoint subset row are recorded
+above; the v1-train figures are retained only as the superseded lower
+bound.
 
 Provenance: shard jobs `rhtse/6b36a56a96fdc27e8a645929`,
 `rhtse/6b36a56e8ed4b5948fa165c6`, `rhtse/6b36a57296fdc27e8a645933`,
 `rhtse/6b36a5758ed4b5948fa165d3`; merge+overlap
-`rhtse/6b36b3ee8ed4b5948fa1a346`; outputs under
-`hf://buckets/Interscript/isx-training/wo70-b9-thai-g2p-v4/` (sha256 in
-RESULTS + `SHA256SUMS.txt`).
+`rhtse/6b36b3ee8ed4b5948fa1a346`; disjoint-subset rescore
+`rhtse/6b36fce88ed4b5948fa27436` (issue #624, cpu-xl, 19 s); outputs
+under `hf://buckets/Interscript/isx-training/wo70-b9-thai-g2p-v4/`
+(`disjoint-subset/` holds the #624 verdict/manifest/v5 overlap audit;
+sha256 in RESULTS + `SHA256SUMS.txt`).
 
 ## Urdu anchor + Khmer — public-availability gates (2027-01-01)
 
