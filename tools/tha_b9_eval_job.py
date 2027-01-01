@@ -26,9 +26,11 @@ mount. Env:
 Downloads the shipped `tha-phonemic-1.0` zip (sha256-verified against
 models.yaml), the pinned thai-g2p-v4 parquet splits (sha256-verified),
 runs benchmarks/tha_g2p_v4_eval.py per split/shard, merges shards, and
-runs the overlap audit against
-/ckpt/run-080-thai-lexicon/tha-phonemic-train.jsonl. Metrics, hashes and
-counts only in the printed verdict; predictions stay in /ckpt.
+runs the overlap audit against the shipped model's actual training
+corpus, /ckpt/run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl
+(92,669 rows, sha256 0083788a...; the earlier v1 split is a subset).
+Metrics, hashes and counts only in the printed verdict; predictions stay
+in /ckpt.
 """
 
 from __future__ import annotations
@@ -48,7 +50,7 @@ REPO = Path(os.environ.get("REPO_DIR", "/repo"))
 OUT = Path(os.environ.get("OUT_DIR", "/ckpt/wo70-b9-thai-g2p-v4"))
 WORK = Path(os.environ.get("WORK_DIR", "/tmp/tha-b9-work"))
 MODEL_ID = "tha-phonemic-1.0"
-V1_TRAIN = Path("/ckpt/run-080-thai-lexicon/tha-phonemic-train.jsonl")
+V5_TRAIN = Path("/ckpt/run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl")
 
 
 def log(*args) -> None:
@@ -165,11 +167,11 @@ def _merge_split(split: str) -> dict:
 
 
 def _run_overlap(splits: list[str], work: Path) -> dict:
-    overlap_out = OUT / "overlap-audit.json"
+    overlap_out = OUT / "overlap-audit-v5.json"
     overlap_cmd = [
         sys.executable,
         str(REPO / "tools" / "tha_b9_overlap_audit.py"),
-        "--train-jsonl", str(V1_TRAIN),
+        "--train-jsonl", str(V5_TRAIN),
         "--out", str(overlap_out),
         "--work-dir", str(work / "overlap"),
     ]

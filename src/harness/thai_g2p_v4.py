@@ -35,11 +35,24 @@ Dataset noise kept as-is (no rows dropped): 12 test rows carry Thai
 script residue inside `ipa` and 1 row carries comma-separated alternate
 pronunciations; `dataset_noise()` counts rows whose tokenization falls
 back to non-inventory characters.
+
+Training-corpus overlap (issue #624). The shipped `tha-phonemic-1.0`
+(`run-080-thai-lex-v6a`) trained on the v5 Thai lexicon split
+`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl` (92,669 rows,
+sha256 0083788a...), not the v1 split (28,644 rows, sha256 68a79971...,
+which is 27,621/28,644 contained in v5). Against the actual v5 corpus
+2,519/8,076 test rows (31.19%) and 3,115/10,055 validation rows
+(30.98%) are seen words. `normalize_word` + `lexicon_word_set` give the
+portfolio-audit row-key overlap semantics, and `restrict` /
+`score_subset` rescore the pinned full-set predictions on the
+training-disjoint subset without changing `score`.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
+import unicodedata
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -159,6 +172,18 @@ def strip_wrappers(ipa: str) -> str:
     return ipa
 
 
+def normalize_word(text: str | None) -> str:
+    """Overlap key for a Thai word: NFC, whitespace-collapsed, trimmed.
+
+    Mirrors the portfolio overlap audit's row-key normalization
+    (`normalize_row(..., "none")`, issue #612) used to measure the
+    thai-g2p-v4 vs v5 training-corpus overlap.
+    """
+    if text is None:
+        return ""
+    return " ".join(unicodedata.normalize("NFC", text).split())
+
+
 def split_sha256(split: str) -> str:
     return SPLITS[split][1]
 
@@ -202,6 +227,31 @@ def read_split(path: Path | str) -> list[ThaiG2PRow]:
         ThaiG2PRow(word=w or "", pronunciation=p or "", ipa=i or "")
         for w, p, i in zip(words, pro, ipa, strict=True)
     ]
+
+
+def lexicon_word_set(path: Path | str) -> tuple[set[str], int, int]:
+    """Return (word set, loadable rows, unloadable rows) of a Thai lexicon JSONL.
+
+    Loadable = non-empty stripped ``word`` and ``phonemic`` (the lexicon
+    filter semantics of ``scripts/build_thai_disjoint_split.py``); keys are
+    ``normalize_word`` values so eval words match the portfolio-audit
+    overlap key. Unique keys, first-target-kept membership only.
+    """
+    words: set[str] = set()
+    rows = unloadable = 0
+    with Path(path).open(encoding="utf-8") as fh:
+        for line in fh:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            word = (row.get("word") or "").strip()
+            phonemic = (row.get("phonemic") or "").strip()
+            if not (word and phonemic):
+                unloadable += 1
+                continue
+            rows += 1
+            words.add(normalize_word(word))
+    return words, rows, unloadable
 
 
 def tokenize_ipa(ipa: str) -> list[str]:
@@ -336,3 +386,26 @@ def score(predictions: list[str], rows: list[ThaiG2PRow]) -> dict:
         "token_per_corpus_pct": round(token_edits / max(1, gold_tokens) * 100, 4),
         "token_per_row_mean_pct": round(sum(row_pers) / max(1, n) * 100, 4),
     }
+
+
+def restrict(
+    predictions: list[str], rows: list[ThaiG2PRow], indices: list[int]
+) -> tuple[list[str], list[ThaiG2PRow]]:
+    """Select the rows at `indices` (order preserved) as aligned (predictions, rows)."""
+    if len(predictions) != len(rows):
+        raise ValueError(f"predictions {len(predictions)} != rows {len(rows)}")
+    if any(not 0 <= i < len(rows) for i in indices):
+        raise ValueError(f"subset indices out of range for {len(rows)} rows")
+    return [predictions[i] for i in indices], [rows[i] for i in indices]
+
+
+def score_subset(
+    predictions: list[str], rows: list[ThaiG2PRow], indices: list[int]
+) -> dict:
+    """Protocol verdict over the row subset at `indices`.
+
+    Row selection only: `score` (exact match, char CER, token PER) is
+    unchanged and applied to the selected rows.
+    """
+    sub_predictions, sub_rows = restrict(predictions, rows, indices)
+    return score(sub_predictions, sub_rows)

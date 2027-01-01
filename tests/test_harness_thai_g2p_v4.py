@@ -80,6 +80,56 @@ def test_score_rejects_length_mismatch() -> None:
         thai.score(["a"], [])
 
 
+def test_normalize_word_nfc_collapse_trim() -> None:
+    assert thai.normalize_word("  e\u0301  x  ") == "\u00e9 x"
+    assert thai.normalize_word("  word\tword ") == "word word"
+    assert thai.normalize_word(None) == ""
+
+
+def test_lexicon_word_set_filters_unloadable_and_normalizes(tmp_path: Path) -> None:
+    lex = tmp_path / "lex.jsonl"
+    lex.write_text(
+        "\n".join(
+            [
+                json.dumps({"word": "  e\u0301a ", "phonemic": "e a"}),
+                json.dumps({"word": "e\u0301a", "phonemic": "e a"}),  # same NFC key
+                json.dumps({"word": "b", "phonemic": "b"}),
+                json.dumps({"word": "", "phonemic": "x"}),  # unloadable
+                json.dumps({"word": "c", "phonemic": " "}),  # unloadable
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    words, rows, unloadable = thai.lexicon_word_set(lex)
+    assert words == {"\u00e9a", "b"}
+    assert rows == 3
+    assert unloadable == 2
+
+
+def test_score_subset_selects_rows_and_reuses_protocol() -> None:
+    rows = [_row("กบ", "/kop̚˨˩/"), _row("ก่อ", "/kɔː˨˩/"), _row("ข", "/kʰɔː˩˩˦/")]
+    preds = ["k o p̚ ˨˩", "k ɔː ˧", "kʰ ɔː ˩˩˦"]
+    out = thai.score_subset(preds, rows, [0, 2])
+    assert out["n_rows"] == 2
+    assert out["exact_match"] == 2
+    assert out["exact_match_pct"] == 100.0
+    assert out == thai.score([preds[0], preds[2]], [rows[0], rows[2]])
+
+
+def test_restrict_preserves_order_and_rejects_bad_indices() -> None:
+    rows = [_row("a", "/ka˧/"), _row("b", "/kʰa˧/"), _row("c", "/kaː˧/")]
+    sub_preds, sub_rows = thai.restrict(["a", "b", "c"], rows, [2, 0])
+    assert sub_preds == ["c", "a"]
+    assert [r.word for r in sub_rows] == ["c", "a"]
+    with pytest.raises(ValueError):
+        thai.restrict(["a", "b", "c"], rows, [3])
+    with pytest.raises(ValueError):
+        thai.restrict(["a", "b", "c"], rows, [-1])
+    with pytest.raises(ValueError):
+        thai.restrict(["a"], rows, [0])
+
+
 def test_dataset_noise_counts() -> None:
     rows = [_row("a", "/kop̚˨˩/"), _row("b", "/ka˨˩.ใหม่/"), _row("c", "/kʰuː˧.son˩˩˦,pʰuː˧/")]
     noise = thai.dataset_noise(rows)
