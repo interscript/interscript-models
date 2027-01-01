@@ -1,0 +1,28 @@
+id: mya-latn
+task: transliteration
+corpora:
+  train: mya-roman@2027-01-01
+  test: mya-roman@2027-01-01#test
+model: byt5-small
+stages:
+  - stage: sft
+    route: legacy:interscript-train/train_byt5_seq2seq_hf.py
+    params:
+      epochs: 12
+      bs: 8
+      accum: 1
+      lr: 3.0e-4
+      maxlen: 1024
+      seed: 42
+      ckpt_every: 500
+      gate: 0.40
+      gate_metric: cer
+      per_convention: whitespace
+gates:
+  anchor: "TODO.sota/69-b8-community-intake.md — B8 execution pre-registration (2027-01-01): cer < 0.40 and token-per < 0.90 row-mean on the pre-registered 642-row test split (sha256(line_id) mod 4 == 0), target BGN/PCGN; baselines identity 1.05/1.00, word-dictionary 0.78/0.68"
+  convention: row-mean
+  quality: {cer_max: 0.40, per_max: 0.90}  # per = row-mean token error over whitespace-delimited BGN/PCGN words (~4 tokens/sentence)
+  parity: {mode: single-row, agree_min: 0.98, three_way: true}
+negative_results:
+  - the shipped alalc-mya-Mymr-Latn-2011 map leaves 2,344/2,500 (93.8%) sentences with unconverted Myanmar codepoints and matches 5.0% of the ala_lc column — map baseline only; no BGN/PCGN map exists
+  - word-dictionary baseline (train token map, 33.4% test-token coverage) scores cer 0.78 / per 0.68 by copying the rest unconverted — not a viable model

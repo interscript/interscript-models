@@ -1,6 +1,6 @@
 # WO69 — B8: prove the contribution story (3 community languages)
 
-Status: PLANNED — candidate shortlist ready (2027-01-01); owner gate (source pick + GPU)
+Status: IN_PROGRESS — owner approved 2027-01-01 (issue #636 "approve all"); three picks staged + pre-registered (corpora/recipes + run-102/103/104)
 Intake doc: WO86 — landed (`docs/contributing-language.md`; #593, #597)
 
 Goal: three external-contributor languages go end-to-end through the
@@ -401,3 +401,61 @@ WO108 — B8a: Vietnamese `vie-diac` end-to-end (the first of the three):
    audit's 8 finding groups); if the Burmese pick proceeds, decide
    whether the missing rules are a maps-side PR (authority table) in
    addition to the learned model.
+
+
+## B8 execution — owner approval and pre-registration (2027-01-01)
+
+Owner decision (2027-01-01, issue #636 "approve all"): the three recommended
+picks confirmed — Vietnamese (`vie-diac`), Burmese (`mya-latn`, BGN/PCGN),
+Maltese (`mlt-g2p`); the attribution strings accepted (Vietnamese — Phan
+Tiến Đạt / Owennn298; Burmese — DatarrX Foundation, Khant Sint Heinn,
+acknowledge ThihaAK/Transcribe); the CC-BY-SA-4.0 ShareAlike
+weights-dependency note owner-approved (Maltese; the `fas-ganjoor` lane);
+Burmese provenance question **accepted with note** (dataset-level
+CC-BY-4.0 with the card-gap note recorded in `corpora/mya-roman.yaml`; the
+intake question to the contributor stays open); GPU launch approved.
+Versions/model ids remain owner-stated at release — nothing here picks a
+version.
+
+Staging (2027-01-01): `scripts/stage_b8_wo69.py` rebuilt the pinned
+`{src,tgt}` splits from the upstream files after re-verifying every
+upstream sha256 against the probe record (`vie` parquet `5f02a1a5…` /
+`10c37de2…` / `a353b6c3…`, `mya` data.jsonl `26714c6a…`, `mlt`
+data_0.parquet `e6a6c669…`); the splits were uploaded to the training
+bucket beside a copy of the trainer (`train_byt5_seq2seq_hf.py`):
+
+| corpus | run dir | splits (rows / sha256) |
+|---|---|---|
+| `vie-dia` | `isx-training:/run-102-vie-diac` | train 10,403 `d3bece110cfe385b4da929caed5d8a9a9850902dcfa5f90bb83331ed0f251daf`; val 1,263 `785490665fa81aa08f5e83684a2eb8ff2e913ab31935a95d31d7c7e79b042681`; test 1,427 `be78a04d8f720b55d6a1a04520b56a6bed4565af326ce8e9716aaa282dbd7844` |
+| `mya-roman` | `isx-training:/run-103-mya-latn` | train 1,858 `ff7d73b3905b468c5e2a26f2f0edd0129c0c51b8ea2fd5d12a3f760e0adae0ea`; test 642 `cb0faa0694d56894157d444e96c1d3e61bcce65509b24984571fb4cfd471b45d` |
+| `mlt-g2p-dict` | `isx-training:/run-104-mlt-g2p` | train 12,162 `0e1747fb4507f395e6174e8814ae6698943b1c1d97fb31b84702d7c5266b9243`; test 1,308 `e9b2be76c9018cf5465b2f3ec0a8158f6179e78c61148a1774381440a6d122c2` |
+
+### Pre-registered gates (fixed before any training run)
+
+The recipes `recipes/vie-diac.yaml`, `recipes/mya-latn.yaml`,
+`recipes/mlt-g2p.yaml` and their corpora were committed before the three
+training jobs were launched. A 32-row smoke fixture (1 epoch) verified the
+trainer mechanics before GPU; no gate number is derived from it.
+
+| recipe | metric convention | quality gate | training params |
+|---|---|---|---|
+| `vie-diac` | row-mean raw char CER on the 1,427-row test | `cer_max: 0.0536` — strictly below the measured dictionary baseline 0.0536 (identity 0.2278) | `google/byt5-small`, 6 epochs, bs 16, accum 1, lr 3e-4, maxlen 1024, seed 42, step ckpt every 1,000 updates |
+| `mya-latn` | row-mean CER + row-mean token PER on the pre-registered 642-row test (`sha256(line_id) mod 4 == 0`), target `bgn_pcgn` | `cer_max: 0.40`, `per_max: 0.90` (baselines: identity 1.05 / 1.00; word-dictionary 0.78 / 0.68) | `google/byt5-small`, 12 epochs, bs 8, accum 1, lr 3e-4, maxlen 1024, seed 42, step ckpt every 500 updates |
+| `mlt-g2p` | row-mean CER + row-mean IPA phoneme-token PER on the 1,308-word test (`sha256(word) mod 10 == 0`), target phonemic `/IPA/` | `cer_max: 0.30`, `per_max: 0.40` (baselines: identity 0.6021; gold-without-stress-dots 0.158; gold-no-slash 0.182) | `google/byt5-small`, 6 epochs, bs 16, accum 1, lr 3e-4, maxlen 256, seed 42, step ckpt every 1,000 updates |
+
+Metric definitions (`train_byt5_seq2seq_hf.py`, `U_PER_CONVENTION`):
+`cer` = mean over rows of `lev(pred, gold) / len(gold)` on stripped
+strings; `per` = mean over rows of `lev(tokens(pred), tokens(gold)) /
+len(tokens(gold))` — `whitespace` tokens for `mya-latn` (BGN/PCGN is
+word-spaced: ~4.0 tokens/sentence) and `ipa` phoneme tokens for `mlt-g2p`
+(stress marks are tokens, syllable dots are separators, tie-bar affricates
+and length marks attach to their base symbol). Both `cer_max` and
+`per_max` are recorded in each recipe's `gates.quality`; the trainer's
+`verdict.json` gate test is strict `<` on the pre-registered primary
+metric (`U_GATE_METRIC=cer` for all three).
+
+Friction fixed in the same commit: `isxml plan`'s `bash -c` dep bootstrap
+emitted `accelerate>=1.1.0` unquoted — inside `bash -c`, `>` is a
+redirection (`=1.1.0`), so the dep installed unpinned and a junk file
+appeared in the workdir. The planner now shell-quotes every dep specifier
+(`src/pipeline/planner.py`, test in `tests/test_pipeline_plan_gate.py`).

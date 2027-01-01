@@ -1,0 +1,36 @@
+id: mya-roman
+task: transliteration
+sources:
+  # WO69 B8b — Burmese four-way romanization; BGN/PCGN target (owner-
+  # approved 2027-01-01, issue #636 "approve all").
+  # Upstream: DatarrX/burmese-4way-romanization revision
+  # e474bb11d0c6b193cdb5801619ef344826222c74 (2026-12-17), licence CC-BY-4.0
+  # (cardData). Columns: line_id, burmese, ala_lc, bgn_pcgn, mlcts, okell.
+  # Provenance (card): romanizations generated with Transcribe (ThihaAK)
+  # and "manually reviewed and checked by the DatarrX team". Attribution:
+  # DatarrX Foundation (Khant Sint Heinn); acknowledge ThihaAK / Transcribe.
+  # Provenance note (owner-accepted 2027-01-01, issue #636): the card does
+  # not state where the 2,500 Burmese sentences came from (not
+  # DatarrX/my-sentences-3K — 0/2,500 overlap) and the manual-review claim
+  # is not independently evidenced; dataset-level CC-BY-4.0 accepted with
+  # this note. The intake question to the contributor stays open.
+  # No split in the card: pre-registered split sha256(line_id) mod 4 == 0
+  # -> test (642 test / 1,858 train). Staged target column: bgn_pcgn.
+  - kind: hf-dataset
+    id: DatarrX/burmese-4way-romanization
+    revision: e474bb11d0c6b193cdb5801619ef344826222c74
+    license: CC-BY-4.0
+    provenance: https://huggingface.co/datasets/DatarrX/burmese-4way-romanization (snapshot 2027-01-01)
+  # Staged splits: scripts/stage_b8_wo69.py mya --data <data.jsonl>
+  # (upstream data.jsonl sha256 26714c6af93627da5aa6442bae985e9ec596c74d3c6891ee38b49aa09361ba62).
+  # Map baseline (intake probe): the shipped alalc-mya-Mymr-Latn-2011 map
+  # leaves 2,344/2,500 (93.8%) sentences with unconverted Myanmar codepoints
+  # and matches 5.0% of the ala_lc column; no BGN/PCGN map exists.
+  - kind: bucket
+    id: Interscript/isx-training/run-103-mya-latn
+    revision: run-103-mya-latn
+    license: CC-BY-4.0
+    mount: /data-mya
+splits:
+  train: {path: train.jsonl, rows: 1858, sha256: ff7d73b3905b468c5e2a26f2f0edd0129c0c51b8ea2fd5d12a3f760e0adae0ea}
+  test: {path: test.jsonl, rows: 642, sha256: cb0faa0694d56894157d444e96c1d3e61bcce65509b24984571fb4cfd471b45d}

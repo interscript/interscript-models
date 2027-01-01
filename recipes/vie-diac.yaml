@@ -1,0 +1,28 @@
+id: vie-diac
+task: diacritization
+corpora:
+  train: vie-dia@2027-01-01
+  test: vie-dia@2027-01-01#test
+model: byt5-small
+stages:
+  - stage: sft
+    route: legacy:interscript-train/train_byt5_seq2seq_hf.py
+    params:
+      epochs: 6
+      bs: 16
+      accum: 1
+      lr: 3.0e-4
+      maxlen: 1024
+      seed: 42
+      ckpt_every: 1000
+      gate: 0.0536
+      gate_metric: cer
+      per_convention: whitespace
+gates:
+  anchor: "TODO.sota/69-b8-community-intake.md — B8 execution pre-registration (2027-01-01): cer < 0.0536 row-mean on the 1,427-row test split (measured dictionary baseline 0.0536; identity 0.2278)"
+  convention: row-mean
+  quality: {cer_max: 0.0536}  # strictly below the dictionary baseline 0.0536 (pre-registered; the trainer verdict uses strict <)
+  parity: {mode: single-row, agree_min: 0.98, three_way: true}
+negative_results:
+  - LLM teachers hallucinate diacritics — banned for diacritization labels (standing law)
+  - the dictionary baseline (train most-frequent token map) scores row-mean CER 0.0536 by the intake protocol (0.0389 case-sensitive; card reports 0.911 word acc) — any candidate must beat it

@@ -65,8 +65,15 @@ def plan_stage(
     env[f"{prefix}_RUN"] = run
     # legacy scripts need their wheels; the recipe declares them and the
     # planner installs before exec (the bare-python launch, 6ad494b9,
-    # died on `No module named torch` — this is that scar, encoded)
-    bootstrap = "pip install -q " + " ".join(recipe.deps)
+    # died on `No module named torch` — this is that scar, encoded).
+    # Deps are shell words: an unquoted version constraint like
+    # `accelerate>=1.1.0` sends `> =1.1.0` into a shell redirection
+    # inside `bash -c`, installing the unpinned dep and dropping a file
+    # named `=1.1.0` in the workdir — quote every specifier.
+    import shlex
+
+    bootstrap = "pip install -q " + " ".join(
+        shlex.quote(str(d)) for d in recipe.deps)
     command = ["bash", "-c", f"{bootstrap} && python {CKPT_MOUNT}/{run}/{script}"]
     volumes = [Volume(CKPT_BUCKET, CKPT_MOUNT, "rw")]
     seen: set[str] = set()
