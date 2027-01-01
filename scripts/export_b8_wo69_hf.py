@@ -485,6 +485,18 @@ def main() -> None:
                         encoding="utf-8")
     verdict["vectors_rows"] = len(vectors["vectors"])
 
+    # verify the frozen vectors against the reference runtime decoder
+    from pipeline.conformance import ort_single_row_decoder, run_conformance
+
+    conf = run_conformance(vectors, ort_single_row_decoder(zips["int8"]))
+    verdict["conformance_checked"] = conf.checked
+    verdict["conformance_mismatches"] = len(conf.mismatches)
+    verdict["conformance_passed"] = conf.passed
+    log(f"conformance {conf.checked - len(conf.mismatches)}/{conf.checked} "
+        f"byte-exact")
+    if not conf.passed:
+        gate_pass = False
+
     for precision, zp in zips.items():
         r = validate_zip(zp, strict=(precision == "int8"))
         verdict[f"strict_zip_validation_{precision}"] = bool(r.ok)
