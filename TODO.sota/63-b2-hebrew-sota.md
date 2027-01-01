@@ -39,3 +39,33 @@ subset. The legacy models named in #623 (`heb-vocalized-1.0`, `-1.1`,
 splits that overlap hebrew-v4 train much more heavily (5,095-example
 split: 1,502 exact = 29.48%; s46 greedy 16.44 → clean-exact 21.21 /
 overlap-free 21.45; `nakdimon/test-imf`: 46 exact, overlap-free 1,783).
+
+## External-anchor measurement (issue #634, 2027-01-01)
+
+Protocol-matched open external anchors on the pinned Nakdimon test set
+(110 docs / 11 sources; same DEC/CHA/WOR/VOC harness; `docs/RESULTS.md`
+"WO70 B9 — Hebrew open external anchors on the Nakdimon protocol:
+DictaBERT-large-char-menaked and Dicta-LM 3.0 (2027-01-01, issue #634)"):
+
+- `dicta-il/dictabert-large-char-menaked` (open-weight char BERT,
+  CC BY 4.0; keep-matres, qamats-qatan U+05C7 folded to U+05B8 per the
+  Nakdimon reference's DESIGN.md §4 / NIQQUD_FOLD): **97.31 / 95.15 /
+  87.05 / 88.94** — ahead of `heb-vocalized-plane-3.0` (95.33 / 92.72 /
+  86.31 / 88.27) by +1.98 DEC / +2.43 CHA / +0.74 WOR / +0.67 VOC;
+  behind MenakBERT (98.82/97.95/94.12/95.22) by 1.51/2.80/7.07/6.28,
+  the published Dicta Nakdan hybrid (98.94/98.23/95.83/95.93) by
+  1.63/3.08/8.78/6.99, and Nakdimon 2022 (97.91/96.37/89.75/91.64) by
+  0.60/1.22/2.70/2.70. Raw as-emitted (no fold) 57.19/43.35/86.25/88.14
+  (240 U+05C7 marks in 80/110 docs); card-default matres-deletion
+  variant 30.40/7.24/78.84/80.43 (2,981 letters deleted, 0 aligned docs).
+  The plane artifact's deficit is register-concentrated (president 89.21
+  vs 97.11, books 93.72 vs 97.67, tapuz 93.48 vs 97.61, saloona 95.13
+  vs 97.06 on DEC) while DictaBERT is flat (97.06–97.77 DEC).
+- Dicta-LM 3.0 (arXiv:2602.02104) is public and ungated on HF
+  (`dicta-il/dictalm-30-collection`: 1.7B 3.44 GB, Nemotron-12B 24.62 GB,
+  24B 47.14 GB bf16; Apache-2.0 / NVIDIA OML; FP8/W4A16/GGUF) but is
+  not a dedicated diacritizer: no published nikud prompt; 1.7B-Instruct
+  prompted baseline 47.79/22.93/8.13/8.38 (qq-folded; 68/110 docs zero
+  marks — input echoed; 56/110 docs altered skeleton; aligned subset is
+  the bare-skeleton baseline). 12B/24B compute-gated (larger than one
+  24 GB A10G in bf16).

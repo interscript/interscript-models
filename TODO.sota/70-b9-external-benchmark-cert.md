@@ -262,3 +262,47 @@ entry points `interscript-nakdimon-eval`, `interscript-milim-bench`,
 `sentencebench`, `thai-g2p-v4`, `sadeed`; commands and pinned dataset
 revisions are listed in `docs/protocols.md`. Repository `harness.*`
 imports and `benchmarks/*.py` eval paths remain as compatibility shims.
+
+## Hebrew open external anchors — LANDED 2027-01-01 (issue #634)
+
+RESULTS anchor: `docs/RESULTS.md#wo70-b9--hebrew-open-external-anchors-on-the-nakdimon-protocol-dictabert-large-char-menaked-and-dicta-lm-30-2027-01-01-issue-634`.
+
+Protocol-matched open external anchors on the pinned Nakdimon test set
+(110 docs / 11 sources; same DEC/CHA/WOR/VOC harness) — first
+protocol-matched open-weight external anchor rows for Hebrew
+diacritization (WO105 §2.4).
+
+- **DictaBERT-large-char-menaked** — `benchmarks/heb_nakdimon_anchor_eval.py`,
+  `tools/heb_b9_anchor_eval_job.py`. `dicta-il/dictabert-large-char-menaked`
+  (CC BY 4.0) pinned to HF rev `4dfc20b94565d7868e1c8c00bf039d38c071a062`
+  (model.safetensors sha256 `c2927643…`, 7 files verified); the model
+  repo's own `BertForDiacritization.predict` (`trust_remote_code`),
+  undotted skeleton in 2,040-char word-boundary windows (120 windows,
+  8/110 docs split), skeleton-preserving 110/110 docs. Primary row
+  (keep-matres `mark_matres_lectionis=''`, qamats-qatan U+05C7 folded to
+  U+05B8 per the Nakdimon reference's DESIGN.md §4 / NIQQUD_FOLD):
+  **97.31 / 95.15 / 87.05 / 88.94** — +1.98 DEC / +2.43 CHA / +0.74 WOR
+  / +0.67 VOC over `heb-vocalized-plane-3.0` (95.33/92.72/86.31/88.27);
+  behind MenakBERT (98.82/97.95/94.12/
+  95.22) by 1.51/2.80/7.07/6.28 and the published Dicta Nakdan hybrid
+  (98.94/98.23/95.83/95.93) by 1.63/3.08/8.78/6.99. As-emitted (no fold)
+  57.19/43.35/86.25/88.14 (240 U+05C7 marks, 80/110 docs); card-default
+  matres-deletion variant 30.40/7.24/78.84/80.43 (2,981 letters deleted,
+  0 aligned docs).
+- **Dicta-LM 3.0** — `benchmarks/heb_nakdimon_dictalm_eval.py`,
+  `tools/heb_b9_dictalm_eval_job.py`. Public and ungated family
+  (arXiv:2602.02104; `dicta-il/dictalm-30-collection`, 24 weights; 1.7B
+  3.44 GB, Nemotron-12B 24.62 GB, 24B 47.14 GB bf16; Apache-2.0 /
+  NVIDIA OML; FP8/W4A16/GGUF), not a dedicated diacritizer: no published
+  nikud prompt; 1.7B-Instruct (`5add44d…`, 10 files verified) prompted
+  baseline (greedy, ≤600-char sentence-boundary chunks, Hebrew
+  instruction, default chat template): **47.79 / 22.93 / 8.13 / 8.38**
+  (qq-folded; 68/110 docs zero marks — input echoed; 56/110 docs altered
+  skeleton; aligned subset is the bare-skeleton baseline). 12B/24B
+  recorded as compute gate (bf16 larger than one 24 GB A10G).
+
+Provenance: jobs `rhtse/6b372aa68ed4b5948fa2a9ba` (DictaBERT, cpu-xl) and
+`rhtse/6b3739e496fdc27e8a65914b` (Dicta-LM 3.0, a10g-small); predictions,
+provenance, SHA256SUMS and merged verdict under
+`hf://buckets/Interscript/isx-training/wo70-b9-heb-anchors/` (sha256 in
+RESULTS + `SHA256SUMS.txt`).
