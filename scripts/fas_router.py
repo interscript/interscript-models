@@ -5,11 +5,14 @@ Deterministic input-only router between the crown
 `fas-vocalized-base-1.0` and the poetry specialist
 `fas-vocalized-poetry-1.0`.
 
-STATUS: PROTOTYPE — per-input routing between the two models is
-owner-held; this module ships no release, no version, and no runtime or
-API integration. It freezes the primary router variant measured in
-docs/RESULTS.md (`#wo585-persian-two-model-per-input-router-prototype-20270101-issue-585`)
-and TODO.sota/66 so the prototype result is reproducible.
+STATUS: PROTOTYPE — the routing policy is owner-approved (2027-01-01:
+default-crown asymmetric threshold, t=0.98; alternative pooled-optimal
+t=0.5 recorded) but this module ships no release, no version, and no
+runtime or API integration. It freezes the primary router variant
+measured in docs/RESULTS.md
+(`#wo585-persian-two-model-per-input-router-prototype-20270101-issue-585`)
+and TODO.sota/66 so the prototype result and the owner-approved policy
+are reproducible.
 
 Variant: `nb_full` (34 features; train-heldout register
 accuracy 0.9779; fitted on the register labels of the
@@ -20,14 +23,25 @@ The router uses a frozen token log-odds lexicon derived from the two training
 corpora only (register label; Ganjoor poetry train is CC BY-SA 3.0, crown docs
 train CC0; weights + cue lists in `scripts/fas_router_lexicon.json`).
 
-`score(text)` is the poetry probability; `route(text)` returns
-"poetry" when score >= THRESHOLD else "crown".
+`score(text)` is the poetry probability. `route(text, policy=...)` returns
+"poetry" when score >= the policy threshold else "crown"; the default
+policy is the owner-approved `default-crown` (t=0.98); the recorded
+alternative is `pooled-optimal` (t=0.5). Named policy records (threshold,
+rationale, measured operating points) live in
+`scripts/fas_router_policy.json`.
+
+Command path (prototype; prints one JSON object per input text):
+
+    python scripts/fas_router.py --policy default-crown "دل من در هوای توست"
+    python scripts/fas_router.py --list-policies
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
+from dataclasses import dataclass
 from pathlib import Path
 
 VARIANT = 'nb_full'
@@ -75,7 +89,6 @@ WEIGHTS = [
     0.94797164, 0.32932541, -0.69443133, 1.02570511,
     1.30795131, 0.92303951,
 ]
-THRESHOLD = 0.5
 
 NB_FEATURE_NAMES = [
     'nb_sum_norm', 'nb_mean', 'nb_pos_frac', 'nb_neg_frac',
@@ -88,6 +101,40 @@ with _LEXICON_PATH.open(encoding="utf-8") as _fh:
 LEXICON_WEIGHTS: dict[str, float] = _LEXICON["weights"]
 POETRY_CUES = frozenset(_LEXICON["poetry_cues"])
 DOCS_CUES = frozenset(_LEXICON["docs_cues"])
+
+
+@dataclass(frozen=True)
+class RouterPolicy:
+    """One named per-input routing policy (route to poetry iff score >= threshold)."""
+
+    name: str
+    threshold: float
+    kind: str
+    summary: str
+    why: str
+    evidence: dict
+
+
+_POLICY_PATH = Path(__file__).with_name("fas_router_policy.json")
+with _POLICY_PATH.open(encoding="utf-8") as _fh:
+    POLICY_RECORD = json.load(_fh)
+
+POLICIES: dict[str, RouterPolicy] = {
+    name: RouterPolicy(
+        name=name,
+        threshold=float(spec["threshold"]),
+        kind=spec["kind"],
+        summary=spec["summary"],
+        why=spec["why"],
+        evidence=spec["evidence"],
+    )
+    for name, spec in POLICY_RECORD["policies"].items()
+}
+DEFAULT_POLICY: str = POLICY_RECORD["default_policy"]
+# Original frozen prototype threshold (the pooled-optimal operating point).
+# `route()` defaults to the owner-approved `default-crown` policy; this
+# constant stays as the t=0.5 pooled-optimal boundary of record.
+THRESHOLD = POLICIES["pooled-optimal"].threshold
 
 TERMINAL_CHARS = ".!؟?:؛"
 QUOTE_CHARS = "«»\""
@@ -179,6 +226,76 @@ def score(text: str) -> float:
     return _sigmoid(z)
 
 
-def route(text: str) -> str:
-    """Return "poetry" or "crown" for one input text."""
-    return "poetry" if score(text) >= THRESHOLD else "crown"
+def route(text: str, policy: str | RouterPolicy | None = None) -> str:
+    """Return "poetry" or "crown" for one input text.
+
+    `policy=None` applies the owner-approved `default-crown` policy
+    (`DEFAULT_POLICY`, t=0.98); `"pooled-optimal"` is the recorded
+    alternative (t=0.5); a `RouterPolicy` applies a custom threshold.
+    """
+    p = get_policy(policy)
+    return "poetry" if score(text) >= p.threshold else "crown"
+
+
+def get_policy(policy: str | RouterPolicy | None = None) -> RouterPolicy:
+    """Resolve a policy name (or pass a RouterPolicy through)."""
+    if policy is None:
+        policy = DEFAULT_POLICY
+    if isinstance(policy, RouterPolicy):
+        return policy
+    if isinstance(policy, str) and policy in POLICIES:
+        return POLICIES[policy]
+    raise KeyError(
+        f"unknown routing policy {policy!r}; known policies: {sorted(POLICIES)}"
+    )
+
+
+def route_batch(texts: list[str],
+                policy: str | RouterPolicy | None = None) -> list[str]:
+    """Route a batch of input texts under one named policy."""
+    p = get_policy(policy)
+    return ["poetry" if score(t) >= p.threshold else "crown" for t in texts]
+
+
+def evaluate_decision(text: str,
+                      policy: str | RouterPolicy | None = None) -> dict:
+    """Return the score, resolved policy, threshold, and routing decision."""
+    p = get_policy(policy)
+    s = score(text)
+    return {
+        "policy": p.name,
+        "threshold": p.threshold,
+        "score": round(s, 6),
+        "route": "poetry" if s >= p.threshold else "crown",
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Prototype command path: print one JSON decision per input text."""
+    parser = argparse.ArgumentParser(
+        description="Persian two-model register router (PROTOTYPE, issue #585)"
+    )
+    parser.add_argument("text", nargs="*", help="input text(s) to route")
+    parser.add_argument("--policy", default=DEFAULT_POLICY,
+                        help=f"routing policy name (default: {DEFAULT_POLICY})")
+    parser.add_argument("--list-policies", action="store_true",
+                        help="print the named policies and exit")
+    args = parser.parse_args(argv)
+    if args.list_policies:
+        print(json.dumps([
+            {"name": p.name, "threshold": p.threshold, "kind": p.kind,
+             "summary": p.summary, "evidence": p.evidence}
+            for p in POLICIES.values()
+        ], ensure_ascii=False, indent=1))
+        return 0
+    if not args.text:
+        parser.error("provide at least one input text (or --list-policies)")
+    for text in args.text:
+        print(json.dumps(evaluate_decision(text, args.policy),
+                         ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+

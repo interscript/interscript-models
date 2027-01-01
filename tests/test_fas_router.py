@@ -69,7 +69,13 @@ def test_router_score_matches_manual_formula() -> None:
         got = fr.score(text)
         assert abs(got - expected) < 1e-12
         assert 0.0 <= got <= 1.0
+        # default route = owner-approved default-crown policy (t=0.98)
         assert fr.route(text) == (
+            "poetry" if expected >= fr.POLICIES["default-crown"].threshold
+            else "crown"
+        )
+        # recorded alternative = original prototype threshold (t=0.5)
+        assert fr.route(text, policy="pooled-optimal") == (
             "poetry" if expected >= fr.THRESHOLD else "crown"
         )
 
@@ -79,18 +85,181 @@ def test_router_deterministic_and_repeatable() -> None:
     assert fr.route(text) == fr.route(text)
     assert fr.score(text) == fr.score(text)
     assert fr.route("  " + text + "  ") == fr.route(text)
+    assert fr.route(text) == fr.route(text, policy="default-crown")
+    assert fr.route(text) == fr.route(text, policy=fr.POLICIES["default-crown"])
 
 
 def test_router_handles_empty_and_whitespace() -> None:
     for text in ("", "   ", "\n", "\t  \n"):
         assert 0.0 <= fr.score(text) <= 1.0
         assert fr.route(text) in ("crown", "poetry")
+        assert fr.route(text, policy="pooled-optimal") in ("crown", "poetry")
 
 
 def test_router_validate_threshold_edge() -> None:
     assert fr.route("نمونه") == (
+        "poetry"
+        if fr.score("نمونه") >= fr.POLICIES["default-crown"].threshold
+        else "crown"
+    )
+    assert fr.route("نمونه", policy="pooled-optimal") == (
         "poetry" if fr.score("نمونه") >= fr.THRESHOLD else "crown"
     )
+
+
+# ---------------------------------------------------------------------------
+# Owner-approved routing policy (issue #585, 2027-01-01)
+# ---------------------------------------------------------------------------
+
+
+def test_policy_registry_and_owner_decision() -> None:
+    assert fr.DEFAULT_POLICY == "default-crown"
+    assert set(fr.POLICIES) == {"default-crown", "pooled-optimal"}
+    default = fr.get_policy()
+    assert default is fr.POLICIES["default-crown"]
+    assert default.name == "default-crown"
+    assert default.threshold == 0.98
+    pooled = fr.get_policy("pooled-optimal")
+    assert pooled.threshold == 0.5
+    # legacy THRESHOLD constant is the pooled-optimal operating point
+    assert fr.THRESHOLD == pooled.threshold == 0.5
+    assert default.threshold > pooled.threshold
+    # owner decision recorded, prototype status (no release/version)
+    assert fr.POLICY_RECORD["issue"] == "585"
+    assert fr.POLICY_RECORD["default_policy"] == "default-crown"
+    assert fr.POLICY_RECORD["owner_decision"]["date"] == "2027-01-01"
+    assert "PROTOTYPE" in fr.POLICY_RECORD["status"]
+    assert "no release" in fr.POLICY_RECORD["status"]
+    assert fr.POLICY_RECORD["owner_decision"]["alternative_recorded"] == (
+        "pooled-optimal"
+    )
+    with pytest.raises(KeyError):
+        fr.get_policy("nonexistent")
+    with pytest.raises(KeyError):
+        fr.route("نمونه", policy="nonexistent")
+
+
+def test_policy_operating_point_numbers() -> None:
+    """The recorded operating points are the WO585 sweep numbers of record."""
+    default = fr.POLICIES["default-crown"].evidence
+    assert default["poetry"]["rows"] == 3497
+    assert default["poetry"]["cer_row_mean"] == 0.19501
+    assert default["poetry"]["routed_to_poetry_rows"] == 2447
+    assert default["poetry"]["routed_to_poetry_rate"] == 0.699743
+    assert default["docs_clean"]["rows"] == 7621
+    assert default["docs_clean"]["cer_row_mean"] == 0.006841
+    assert default["docs_clean"]["routed_to_poetry_rows"] == 11
+    assert default["docs_clean"]["routed_to_poetry_rate"] == 0.001443
+    pooled_pt = default["pooled_poetry_plus_docs_clean"]
+    assert pooled_pt["rows"] == 11118
+    assert pooled_pt["cer_row_mean"] == 0.066027
+    assert pooled_pt["oracle_gain_captured"] == 0.670134
+    assert round(pooled_pt["oracle_gain_captured"] * 100, 1) == 67.0
+
+    pooled = fr.POLICIES["pooled-optimal"].evidence
+    assert pooled["poetry"]["rows"] == 3497
+    assert pooled["poetry"]["cer_row_mean"] == 0.156969
+    assert pooled["poetry"]["routed_to_poetry_rows"] == 3309
+    assert pooled["poetry"]["routed_to_poetry_rate"] == 0.94624
+    assert pooled["docs_clean"]["rows"] == 7621
+    assert pooled["docs_clean"]["cer_row_mean"] == 0.011038
+    assert pooled["docs_clean"]["routed_to_poetry_rows"] == 177
+    assert pooled["docs_clean"]["routed_to_poetry_rate"] == 0.023225
+    pooled_all = pooled["pooled_poetry_plus_docs_clean"]
+    assert pooled_all["rows"] == 11118
+    assert pooled_all["cer_row_mean"] == 0.056938
+    assert pooled_all["oracle_gain_captured"] == 0.860749
+    assert round(pooled_all["oracle_gain_captured"] * 100, 1) == 86.1
+
+    # the asymmetric policy's point: docs clean held near the crown floor
+    # (crown-only 0.6527%) while the pooled-optimal threshold doubles it
+    assert default["docs_clean"]["cer_row_mean"] < 0.007
+    assert pooled["docs_clean"]["cer_row_mean"] > (
+        default["docs_clean"]["cer_row_mean"] * 1.5
+    )
+    # and the cost: poetry/ pooled capture lower than pooled-optimal
+    assert default["poetry"]["cer_row_mean"] > pooled["poetry"]["cer_row_mean"]
+    assert pool_capture(default) < pool_capture(pooled)
+
+
+def pool_capture(evidence: dict) -> float:
+    return evidence["pooled_poetry_plus_docs_clean"]["oracle_gain_captured"]
+
+
+def test_policy_routing_synthetic_decisions() -> None:
+    # synthetic phrases only (no corpus text); scores are frozen by the
+    # committed router model + lexicon.
+    high = "دل من در هوای توست"        # score 0.991636 >= 0.98
+    mid = "دل من در هوای تو است"       # score 0.973620 in [0.5, 0.98)
+    low = "دلم در هوای خانه است"       # score 0.207605 < 0.5
+
+    s_high, s_mid, s_low = fr.score(high), fr.score(mid), fr.score(low)
+    assert s_high >= 0.98
+    assert 0.5 <= s_mid < 0.98
+    assert s_low < 0.5
+
+    # default policy (default-crown, t=0.98)
+    assert fr.route(high) == "poetry"
+    assert fr.route(mid) == "crown"
+    assert fr.route(low) == "crown"
+    # recorded alternative (pooled-optimal, t=0.5)
+    assert fr.route(high, policy="pooled-optimal") == "poetry"
+    assert fr.route(mid, policy="pooled-optimal") == "poetry"
+    assert fr.route(low, policy="pooled-optimal") == "crown"
+    # batch routing agrees with single-text routing
+    texts = [high, mid, low]
+    assert fr.route_batch(texts) == [fr.route(t) for t in texts]
+    assert fr.route_batch(texts, "pooled-optimal") == [
+        fr.route(t, "pooled-optimal") for t in texts
+    ]
+
+
+def test_policy_custom_threshold_boundary() -> None:
+    text = "دل من در هوای تو است"
+    s = fr.score(text)
+    # route() requires a named policy or RouterPolicy, not a bare float
+    with pytest.raises(KeyError):
+        fr.route(text, policy=s)
+    just_below = fr.RouterPolicy(
+        name="custom", threshold=s + 1e-9, kind="test", summary="", why="",
+        evidence={},
+    )
+    just_above_eq = fr.RouterPolicy(
+        name="custom", threshold=s, kind="test", summary="", why="",
+        evidence={},
+    )
+    assert fr.route(text, policy=just_below) == "crown"
+    assert fr.route(text, policy=just_above_eq) == "poetry"  # score >= threshold
+    decision = fr.evaluate_decision(text, "default-crown")
+    assert decision == {
+        "policy": "default-crown", "threshold": 0.98,
+        "score": round(s, 6), "route": "crown",
+    }
+    decision_alt = fr.evaluate_decision(text, "pooled-optimal")
+    assert decision_alt["policy"] == "pooled-optimal"
+    assert decision_alt["threshold"] == 0.5
+    assert decision_alt["route"] == "poetry"
+
+
+def test_policy_cli_decisions_and_list(capsys) -> None:
+    rc = fr.main(["دل من در هوای توست", "دل من در هوای تو است"])
+    assert rc == 0
+    lines = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    assert [ln["route"] for ln in lines] == ["poetry", "crown"]
+    assert all(ln["policy"] == "default-crown" for ln in lines)
+    assert all(ln["threshold"] == 0.98 for ln in lines)
+
+    rc = fr.main(["--policy", "pooled-optimal", "دل من در هوای تو است"])
+    assert rc == 0
+    lines = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    assert lines[0]["route"] == "poetry"
+    assert lines[0]["policy"] == "pooled-optimal"
+
+    rc = fr.main(["--list-policies"])
+    assert rc == 0
+    listed = json.loads(capsys.readouterr().out)
+    assert {p["name"] for p in listed} == {"default-crown", "pooled-optimal"}
+    assert [p["threshold"] for p in listed if p["name"] == "default-crown"] == [0.98]
 
 
 # ---------------------------------------------------------------------------

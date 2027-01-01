@@ -1,7 +1,9 @@
 # WO66 — B5: Persian — hold < 0.7 across registers
 
 Status: IN PROGRESS — poetry register arm + two-model line shipped (WO99);
-router prototype measured (WO585, 2027-01-01); colloquial source owner-gated
+router prototype measured (WO585, 2027-01-01); owner approved the
+default-crown routing policy + cc-fa-web colloquial slice (2027-01-01);
+colloquial gold-CER acceptance still gated on a human-vocalized gold slice
 Goal: fas-diac 0.603 row-mean holds < 0.7 on poetry and colloquial
 registers; Arabic-loan vocalization probe (the known residual).
 Method: register-stratified eval sets (build from poetry corpora,
@@ -82,8 +84,31 @@ Both checkpoints decoded under the lineage protocol (specialist poetry
   WO66 eval script is absent from the bucket; treat 0.297277 as the
   shipped crown's pinned-gate row. The register gap is 29.73% → 14.84%
   (~2.0×), not 33.67% → 14.84%.
-- **Still owner-gated (issue #585 remains open):** (1) per-input routing
-  policy / release decision; (2) colloquial-register eval slice and a
-  licence-clean source pick — OSCAR-fa is suspended upstream; the WO94
-  substitute `cc-fa-web` carries LicenseRef-CommonCrawl-Terms
-  (publish-blocked pending owner review).
+- **Owner decision (2027-01-01, issue #585):** (1) routing policy —
+  **adopted `default-crown`** (t=0.98; alternative `pooled-optimal` t=0.5
+  recorded), implemented as a prototype-status API
+  (`scripts/fas_router.py` + `scripts/fas_router_policy.json`;
+  `route(text, policy=None)` defaults to `default-crown`, CLI command
+  path; 23 synthetic tests; no release/version/runtime wiring);
+  (2) colloquial-register slice — **source `cc-fa-web`** approved
+  (LicenseRef-CommonCrawl-Terms owner-reviewed/accepted; OSCAR-fa
+  suspended); 2,000-row pinned slice built (slice sha `95f78b50…`,
+  manifest `efeabeec…`, counts in `conformance/wo585/manifest.json`;
+  corpus not republished), 0 overlap/decontam hits, decoded as a
+  gold-free register probe:
+  - router on colloquial/web scores docs-like (mean 0.029001; 32/2,000
+    ≥ 0.5, 2/2,000 ≥ 0.98); `default-crown` routes **0.10%** (2 rows)
+    to the specialist — comparable to clean docs (0.14%), 16× below
+    `pooled-optimal` (1.60%);
+  - crown vs specialist outputs disagree everywhere on colloquial text
+    (0 exact match; mean char distance 0.2076; specialist mark density
+    0.0228 vs crown 0.3158 — docs-like specialist behavior);
+  - gold CER is **not computable** on cc-fa-web (unvocalized: harakat
+    density 0.000626, no reference). Exact remaining gate: a
+    **human-vocalized colloquial gold slice** for the B5 register-hold
+    CER acceptance (candidates: vocalize the pinned 2,000-row slice or
+    the CC-BY-4.0 `shenasa/persian-colloquial-read-speech` prompts; the
+    only HF colloquial+diacritized_text dataset found,
+    `Mousiol/fa_tts_dataset_studio`, has no licence metadata and
+    synthetic provenance — ineligible pending owner review).
+  Details: `docs/RESULTS.md#wo585-owner-decision-default-crown-routing-policy-adopted-20270101-issue-585`.
