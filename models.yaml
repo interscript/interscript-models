@@ -583,6 +583,20 @@ models:
     - name: der_morph_greedy
       value: 1.5317
       source: rababa/docs/RESULTS.md#r6-verdict-table-sadeeddiac-25-2026-08-21
+    - name: der_clean_subset
+      value: 2.6739
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact or
+        40-char window hit vs the r5-units train); teacher checkpoint rerun
+        (teachers-arabic-v1 run-006-morph) under the published windowed
+        zero-skip greedy protocol; full-set rerun 2.5979 vs published
+        2.5793
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
+    - name: der_morph_clean_subset
+      value: 1.6014
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows vs the r5-units train)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 500
       cer_delta: 0.0
@@ -709,6 +723,20 @@ models:
     - name: der_wikinews_multiref
       value: 11.8273
       source: rababa/docs/RESULTS.md#r7-ood-verdict-table-wikinews-2024-multiref-2026-08-28
+    - name: der_clean_subset
+      value: 2.3925
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,053 / 1,200 rows; no exact or
+        40-char window hit vs the r7 train mix); teacher checkpoint rerun
+        (teachers-arabic-v1 run-007-news) under the published windowed
+        zero-skip greedy protocol; full-set rerun 2.2881 vs published
+        2.2864
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
+    - name: der_morph_clean_subset
+      value: 1.4091
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,053 / 1,200 rows vs the r7 train mix)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 600
       cer_delta: 0.0903
@@ -736,6 +764,20 @@ models:
     - name: der_wikinews_multiref
       value: 11.8273
       source: rababa/docs/RESULTS.md#r7-ood-verdict-table-wikinews-2024-multiref-2026-08-28
+    - name: der_clean_subset
+      value: 2.3925
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,053 / 1,200 rows; no exact or
+        40-char window hit vs the r7 train mix); teacher checkpoint rerun
+        (teachers-arabic-v1 run-007-news) under the published windowed
+        zero-skip greedy protocol; full-set rerun 2.2881 vs published
+        2.2864
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
+    - name: der_morph_clean_subset
+      value: 1.4091
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,053 / 1,200 rows vs the r7 train mix)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 600
       cer_delta: 0.0947
