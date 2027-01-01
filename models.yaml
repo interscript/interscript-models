@@ -505,6 +505,14 @@ models:
     - name: der_student_fullset
       value: 8.259
       source: interscript/interscript-models docs/RESULTS.md#ara-diac-small-1.0
+    - name: der_clean_subset
+      value: 8.5155
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-002)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 800
       cer_delta: 0.0
@@ -602,6 +610,14 @@ models:
     - name: der_student_fullset
       value: 8.259
       source: interscript/interscript-models docs/RESULTS.md#ara-diac-small-1.0
+    - name: der_clean_subset
+      value: 8.5155
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-002)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 800
       cer_delta: 0.0
@@ -623,6 +639,14 @@ models:
     - name: der_student_fullset
       value: 5.0821
       source: interscript/interscript-models docs/RESULTS.md#run-006-r7-muon
+    - name: der_clean_subset
+      value: 5.2336
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-006)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 600
       cer_delta: 0.1187
@@ -642,8 +666,16 @@ models:
       value: 2.289
       source: interscript/interscript-models docs/RESULTS.md#run-006-r7-muon
     - name: der_student_fullset
-      value: 4.8218
+      value: 5.0821
       source: interscript/interscript-models docs/RESULTS.md#run-006-r7-muon
+    - name: der_clean_subset
+      value: 5.2336
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-006)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 600
       cer_delta: 0.1393
@@ -725,6 +757,14 @@ models:
     - name: der_student_fullset
       value: 4.5701
       source: interscript/interscript-models docs/RESULTS.md#run-006-r7-muon
+    - name: der_clean_subset
+      value: 4.7094
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-007)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 2480
       cer_delta: 0.0714
@@ -745,6 +785,14 @@ models:
     - name: der_student_fullset
       value: 4.5701
       source: interscript/interscript-models docs/RESULTS.md#run-006-r7-muon
+    - name: der_clean_subset
+      value: 4.7094
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-007)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 2480
       cer_delta: 0.0857
@@ -766,6 +814,14 @@ models:
     - name: der_student_fullset
       value: 5.784
       source: interscript/interscript-models docs/RESULTS.md#layerdrop-6ep
+    - name: der_clean_subset
+      value: 5.9313
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-009)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 2480
       cer_delta: 0.0632
@@ -787,6 +843,14 @@ models:
     - name: der_student_fullset
       value: 5.784
       source: interscript/interscript-models docs/RESULTS.md#layerdrop-6ep
+    - name: der_clean_subset
+      value: 5.9313
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-009)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 2480
       cer_delta: 0.0538
@@ -808,6 +872,14 @@ models:
     - name: der_student_fullset
       value: 5.784
       source: interscript/interscript-models docs/RESULTS.md#layerdrop-6ep
+    - name: der_clean_subset
+      value: 5.9313
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-009)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 2480
       cer_delta: 0.0589
@@ -829,6 +901,14 @@ models:
     - name: der_student_fullset
       value: 4.5701
       source: interscript/interscript-models docs/RESULTS.md#run-006-r7-muon
+    - name: der_clean_subset
+      value: 4.7094
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-007)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 2480
       cer_delta: 0.0714
@@ -850,6 +930,14 @@ models:
     - name: der_student_fullset
       value: 4.5701
       source: interscript/interscript-models docs/RESULTS.md#run-006-r7-muon
+    - name: der_clean_subset
+      value: 4.7094
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,137 / 1,200 rows; no exact
+        or 40-char window hit vs the r5-units train domain.txt +
+        replay.txt), same windowed zero-skip greedy protocol and
+        predictions as der_student_fullset (run-007)
+      source: interscript/interscript-models docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     parity:
       samples: 2480
       cer_delta: 0.1038
@@ -872,6 +960,20 @@ models:
     - name: der_morph_greedy
       value: 2.2149
       source: interscript/interscript-models docs/RESULTS.md#run-018-plane-v2
+    - name: der_clean_subset
+      value: 3.7032
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,053 / 1,200 rows; no exact or
+        40-char window hit vs the r7 train mix); shipped int8 artifact
+        decoded through the plane runtime, windowed zero-skip greedy;
+        artifact-level full-set rescore 3.6087 vs published 3.5905
+      source: interscript/docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
+    - name: der_morph_clean_subset
+      value: 2.2935
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,053 / 1,200 rows vs the r7 train
+        mix); artifact-level full-set rescore 2.2251 vs published 2.2149
+      source: interscript/docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     license: BSD-3-Clause
   ara-vocalized-plane-large-1.0:
     task: diacritization
@@ -894,6 +996,26 @@ models:
     - name: wer_total_greedy
       value: 8.6083
       source: interscript/interscript-models docs/RESULTS.md#run-019-epoch-2--27397-second-epoch-closes-a-third-of-the-gap-sota-gate-still-open-2026-10-05
+    - name: der_clean_subset
+      value: 2.8666
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,053 / 1,200 rows; no exact or
+        40-char window hit vs the r7 train mix); shipped int8 artifact
+        decoded through the plane runtime, windowed zero-skip greedy;
+        artifact-level full-set rescore 2.7473 vs published 2.7397
+      source: interscript/docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
+    - name: der_morph_clean_subset
+      value: 1.7575
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,053 / 1,200 rows vs the r7 train
+        mix); artifact-level full-set rescore 1.6743 vs published 1.6717
+      source: interscript/docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
+    - name: wer_total_clean_subset
+      value: 8.9291
+      protocol: >-
+        SadeedDiac-25 overlap-free subset (1,053 / 1,200 rows vs the r7 train
+        mix); artifact-level full-set rescore 8.6586 vs published 8.6083
+      source: interscript/docs/RESULTS.md#sadeeddiac-25-overlap-free-clean-subset-re-evaluation-2027-01-01-issue-622
     license: BSD-3-Clause
   ara-vocalized-news-1.0:
     task: diacritization
