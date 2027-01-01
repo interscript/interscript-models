@@ -436,8 +436,7 @@ def decode_rows(zip_path: Path, rows: list[tuple[int, str, str]],
                         saved[i] = cer
                         out.write(json.dumps({"i": i, "cer": round(cer, 6)}) + "\n")
                     if n % 10 == 0 or n == len(futures):
-                        out.flush()
-                        os.fsync(out.fileno())
+                        out.flush()  # no fsync: the bucket mount flushes on exit
                         elapsed = time.time() - t0
                         done = len(saved)
                         rate = (done - (len(rows) - len(pending))) / max(elapsed, 1e-9)
