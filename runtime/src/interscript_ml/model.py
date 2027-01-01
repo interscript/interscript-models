@@ -17,13 +17,19 @@ class Model:
     >>> model.translate("ភាសា")
     """
 
-    def __init__(self, zip_path: Path | str):
+    def __init__(self, zip_path: Path | str, *, intra_op_num_threads: int | None = None):
         self.zip_path = Path(zip_path)
         self.manifest = load_manifest(self.zip_path)
         import onnxruntime as ort
 
         options = ort.SessionOptions()
         options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        if intra_op_num_threads is not None:
+            # Bound the ORT CPU thread pool (e.g. one thread per worker when
+            # many decoded rows run in parallel processes); 0/None keeps the
+            # ORT default.
+            options.intra_op_num_threads = intra_op_num_threads
+            options.inter_op_num_threads = 1
         graphs = verify_and_read(self.zip_path)
         self._encoder = ort.InferenceSession(
             graphs["encoder.onnx"], options, providers=_providers()
@@ -45,15 +51,24 @@ class Model:
         self._output_names = [o.name for o in self._decoder.get_outputs()]
 
     @classmethod
-    def load(cls, path_or_id: Path | str, index_url: str | None = None) -> Model:
+    def load(
+        cls,
+        path_or_id: Path | str,
+        index_url: str | None = None,
+        *,
+        intra_op_num_threads: int | None = None,
+    ) -> Model:
         """Accepts a zip path OR a model id from models.yaml (dynamic
         fetch: download -> verify -> cache)."""
         candidate = str(path_or_id)
         if candidate.endswith(".zip") or Path(candidate).exists():
-            return cls(candidate)
+            return cls(candidate, intra_op_num_threads=intra_op_num_threads)
         from interscript_ml.registry import resolve
 
-        return cls(resolve(candidate, index_url))
+        return cls(
+            resolve(candidate, index_url),
+            intra_op_num_threads=intra_op_num_threads,
+        )
 
     @property
     def id(self) -> str:

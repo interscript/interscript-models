@@ -120,6 +120,13 @@ def test_load_and_decode_tiny(tmp_path: Path) -> None:
     assert isinstance(text, str)
 
 
+def test_load_with_thread_bounded_sessions(tmp_path: Path) -> None:
+    z = _tiny_zip(tmp_path / "tiny.zip")
+    model = Model.load(z, intra_op_num_threads=1)
+    assert model.id == "tiny-1.0"
+    assert isinstance(model.translate("he", max_len=4), str)
+
+
 def test_sha256_mismatch_rejected(tmp_path: Path) -> None:
     z = _tiny_zip(tmp_path / "bad.zip", tamper=True)
     with pytest.raises(ModelFormatError, match="sha256 mismatch"):

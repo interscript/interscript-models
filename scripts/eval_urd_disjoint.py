@@ -354,13 +354,14 @@ def use_existing_progress(model: str, spec: dict, root: Path, indices: list[int]
     }
 
 
-def _artifact_worker_init(zip_path: str) -> None:
+def _artifact_worker_init(zip_path: str, threads_per_worker: int) -> None:
     if str(RUNTIME_SRC) not in sys.path:
         sys.path.insert(0, str(RUNTIME_SRC))
     from interscript_ml.model import Model
 
     global _ARTIFACT_MODEL
-    _ARTIFACT_MODEL = Model.load(zip_path)
+    threads = threads_per_worker if threads_per_worker > 0 else None
+    _ARTIFACT_MODEL = Model.load(zip_path, intra_op_num_threads=threads)
 
 
 def _artifact_worker_decode(chunk: list[tuple[int, str, str]]) -> list[tuple[int, float]]:
@@ -408,7 +409,8 @@ def _load_rows_jsonl(path: Path) -> dict[int, float]:
 
 
 def decode_rows(zip_path: Path, rows: list[tuple[int, str, str]],
-                rows_path: Path, *, workers: int, force: bool = False) -> dict[int, float]:
+                rows_path: Path, *, workers: int, force: bool = False,
+                threads_per_worker: int = 1) -> dict[int, float]:
     """Decode (i, src, gold) rows greedily with resumable per-row progress."""
     saved = {} if force else _load_rows_jsonl(rows_path)
     pending = [r for r in rows if r[0] not in saved]
@@ -425,7 +427,7 @@ def decode_rows(zip_path: Path, rows: list[tuple[int, str, str]],
             max_workers=max(1, min(workers, len(chunks))),
             mp_context=ctx,
             initializer=_artifact_worker_init,
-            initargs=(str(zip_path),),
+            initargs=(str(zip_path), threads_per_worker),
         ) as pool:
             futures = [pool.submit(_artifact_worker_decode, chunk) for chunk in chunks]
             with rows_path.open("a", encoding="utf-8") as out:
@@ -492,6 +494,9 @@ def main() -> None:
     ap.add_argument("--data-root", default=os.environ.get("E_DATA_ROOT", "/data-rababa"))
     ap.add_argument("--work-dir", default=os.environ.get("E_WORK", "/tmp/urd-eval"))
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--threads-per-worker", type=int, default=1,
+                    help="ORT intra-op threads per decode worker (0 = ORT default; "
+                         "1 avoids oversubscription when workers run in parallel)")
     ap.add_argument("--models", default=None,
                     help="comma-separated model ids (default: all)")
     ap.add_argument("--scope", choices=["full", "disjoint"], default="full",
@@ -523,7 +528,8 @@ def main() -> None:
             zip_path = download_artifact(model, spec, work_dir)
             t0 = time.time()
             cers = decode_rows(zip_path, rows, work_dir / f"bench-{model}.jsonl",
-                               workers=args.workers, force=True)
+                               workers=args.workers, force=True,
+                               threads_per_worker=args.threads_per_worker)
             elapsed = time.time() - t0
             print(f"[eval-urd] BENCH {model}: {len(cers)} rows in {elapsed:.1f}s "
                   f"({len(cers) / max(elapsed, 1e-9):.2f} rows/s, "
@@ -562,7 +568,8 @@ def main() -> None:
             zip_path = download_artifact(model, spec, work_dir)
             rows_path = split_dir / f"rows-{model}-artifact.jsonl"
             cers = decode_rows(zip_path, rows, rows_path, workers=args.workers,
-                               force=args.force)
+                               force=args.force,
+                               threads_per_worker=args.threads_per_worker)
             verdict = artifact_verdict(
                 model, spec, cers, len(rows), args.scope, indices, split_meta,
                 script_sha=script_sha,
