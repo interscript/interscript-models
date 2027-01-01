@@ -1,4 +1,4 @@
-# Release notes — SOTA round 2026-11 (interscript-models)
+# Release notes — 2026-11 round (interscript-models)
 
 > **DRAFT — PRE-STAGED. Do not publish until the urd-diac-2.0 gates
 > resolve.** The heb-vocalized-plane-3.0 section is factual and final
@@ -9,7 +9,7 @@
 > fails, urd-diac-2.0 does not ship and the section records the
 > negative instead.
 
-Round scope: the two model launches of the 2026-11 SOTA round —
+Round scope: the two model launches of the 2026-11 round —
 `heb-vocalized-plane-3.0` (shipped) and `urd-diac-2.0` (pending gates).
 Facts below come from the WO92 ledgers
 (`TODO.sota/92-heb-weak-pretrain.md`,
