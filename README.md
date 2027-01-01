@@ -201,7 +201,7 @@ fixtures (`conformance/CONFORMANCE.md`).
 
 ## Direction (audit 2026-10)
 
-1. **SOTA everywhere, per-language technique dispatch.** The isxml
+1. **Per-language technique dispatch, every language covered.** The isxml
    spine makes a language two YAML files and a technique a registered
    stage; per-language rows (Hebrew plane/IPA, Arabic noisy-student
    chains, Thai hybrid tiers, Urdu/Persian base models) land as config
