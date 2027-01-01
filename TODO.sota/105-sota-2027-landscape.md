@@ -142,7 +142,7 @@ r5; 1,053 vs r7) and the affected Arabic rows re-scored
 re-evaluation"); `wikinews2014_gold.txt` identified as the public
 QCRI WikiNews-2014 benchmark verbatim (shared-source overlap, not a
 Sadeed-derived leak); owner decision open on dropping it from the
-next mix. PR: interscript/interscript-models (issue #622).
+next mix. PR #632.
 
 Known / cited: Thai clean-v1 vs v5 783 / 3,210 (24.39%; #610 closed by
 PR #619 — disjoint 2,427-row re-evaluation, baseline novel-word PER
