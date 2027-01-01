@@ -7,6 +7,14 @@ sources:
   # with sha256; the legacy raw.githubusercontent fetch is retired.
   # Upstream repo carries no license file (predecessor project's own);
   # the ship gate stays owner-held until the license_review record lands.
+  #
+  # WO68 B7 clean rebuild (2027-01-01, issue #650): the romanization
+  # column is machine-generated Google Translate output (the secryst
+  # README cites the viblo.asia word-list + GT-romanization articles);
+  # the deterministic cleaned corpus derived from these pairs (8,873 of
+  # 17,911 rows) and the clean <latn> eval split live in
+  # corpora/khm-latn-clean.yaml. The splits below remain the original
+  # (unfiltered) lineage splits pinned by run-081-recovery.
   - kind: repo
     id: secryst/data-khmer-translit
     license: UNVERIFIED — predecessor repo, no license file; owner decision pending

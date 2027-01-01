@@ -75,6 +75,14 @@ models:
       0.2633 -> 0.2632. Diagnostic: the <latn> arm's targets are
       upstream-corrupted (tools/audit_khm_latn_corruption.py; implied floor
       0.18-0.21 CER on the unchanged split). No new version published.
+      WO68 B7 clean-corpus follow-up (2027-01-01, #650): on the clean
+      subset of the unchanged 997-row dev split's <latn> arm (421 rows;
+      corpora/khm-latn-clean.yaml, diagnostic only) this model's frozen
+      predictions score CER 0.0392 (EM 0.8979) vs 0.2633 on the unchanged
+      arm; on the re-registered clean <latn> eval split (440 rows) it
+      scores CER 0.0173 / EM 0.9295 (397/440 test words in its run-090
+      train pool -- memorised); the clean-trained khm-latn retrain scores
+      0.0167 held-out (docs/RESULTS.md WO68 B7 follow-up).
   tha-phonemic-1.0:
     task: g2p
     precision: fp32
@@ -192,6 +200,18 @@ models:
       corruption as the multi dev arm (27.0% of rows share a romanization
       corpus-wide; 22.3% of ref chars contradicted by the word's
       MekongPhon pronunciation) -- a cleaned latn corpus is the next lever.
+      WO68 B7 clean-corpus follow-up (2027-01-01, #650): the secryst
+      romanization column is machine-generated Google Translate output
+      (README origin); scripts/build_khm_latn_clean.py filters the 17,911
+      lineage pairs to 8,873 clean rows (corpora/khm-latn-clean.yaml) and
+      re-registers the clean <latn> eval split as the clean subset of the
+      895-row run-081 test (440 rows, 3,533 ref chars). Pre-registered
+      recipe recipes/khm-latn.yaml, retrain run-092-khm-latn-clean
+      (unchanged ByT5-small khm-latn trainer, 7,998 train / 435 val, 8
+      epochs, val-selected oepoch-6): CER 0.0167 / EM 0.9386 on the clean
+      test split, held out -- gate cer_max 0.15 PASSED. This shipped
+      artifact's 27.42/59.66 numbers are on the unchanged 895-row split and
+      are not comparable to the clean split; no new version published.
   urd-ipa-1.0:
     task: g2p
     scripts:

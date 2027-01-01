@@ -1,6 +1,15 @@
 # WO68 — B7: Khmer — Chuon Nath lexicon conditioning (CER < 15)
 
-Status: IN_PROGRESS — 2027-01-01 MekongPhon round (owner-approved,
+Status: B7 TARGET MET ON THE CLEAN SPLIT — 2027-01-01 clean-corpus
+round (#650): deterministic filter of the secryst `<latn>` pairs
+(8,873/17,911 clean rows), clean `<latn>` eval split re-registered
+(440 rows), pre-registered recipe/gate, retrain run-092-khm-latn-clean
+CER 0.0167 / EM 0.9386 on the clean test split (PASS cer_max 0.15).
+Residual broad-claim gate: a human-verified Khmer→Latin romanization
+source replacing the filtered Google Translate labels; licence
+UNVERIFIED (owner-gated; no release/version) — see "B7 clean-corpus
+round" and "Outcome (#650)" below.
+Prior status: IN_PROGRESS — 2027-01-01 MekongPhon round (owner-approved,
 #579): seed lexicon ingested, retrain run-091-khm-mekong done — gate
 FAILED (dev CER 24.25 vs <15; `<ipa>` arm 10.79 → 8.43); the
 unchanged 997 dev `<latn>` targets are upstream-corrupted (implied
@@ -306,3 +315,215 @@ Records: `docs/RESULTS.md` WO68 B7 section; bucket
 khm-b7-corruption-audit.json, train-log.txt}`; `khmer-mekongphon/`
 MANIFEST. Jobs: train `6b37450f96fdc27e8a659d65`, baseline eval
 `6b3743ac96fdc27e8a659bfb`, retrain eval `6b374d788ed4b5948fa2d3d5`.
+
+
+## B7 clean-corpus round (2027-01-01, #650) — pre-registration
+
+Follow-up to the #579 round: the `<latn>` dev targets are upstream
+corrupted (secryst `data_kh.csv`/`data_rom.csv`), so the lever is a
+cleaned/rebuilt latn corpus + re-registered clean `<latn>` eval split.
+Everything below was authored and run BEFORE training.
+
+### Data build (done; bucket job `6b375af48ed4b5948fa2e41e`)
+
+`scripts/build_khm_latn_clean.py` (sha256 `ca633dfb…`) reads the pinned
+lineage inputs (data_kh.csv `48f9924a…` / data_rom.csv `7dff342f…`,
+17,911 lines each; MekongPhon IPA reference
+`mekongphon-ipa-all.jsonl` `0ff22a73…`, 8,040 rows, cross-check only; the
+run-081-recovery split files `204004d6…` / `929f992a…` / `8173d8c6…`)
+and classifies every row with first-match deterministic rules (no target
+rewrites — deterministic repair is not defensible: the romanization
+column is machine-generated Google Translate output mixing phrase
+expansions, copied targets and convention variants; a dropped row's
+single-word target is not recoverable without inventing a label):
+
+| class | rows | definition |
+|---|---|---|
+| `empty_target` | 1 | target empty after normalisation |
+| `multi_token_target` | 4,090 | target contains internal whitespace (GT phrase expansions) |
+| `non_khmer_source` | 4 | source not wholly U+1780..U+17FF |
+| `non_latin_target` | 40 | target not `^[a-z]+$` (uppercase/punct/script leakage) |
+| `duplicate_target` | 4,590 | normalised target shared by >= 2 rows corpus-wide |
+| `ipa_contradicted` | 313 | MekongPhon IPA reference and difflib ratio < 0.45 (the #579 audit fold + threshold) |
+| `clean` | **8,873** | everything else |
+
+Normalisation: NFC + strip U+200B + outer strip on source; strip + internal
+whitespace collapse on target. Clean rows keep their run-081-recovery
+split membership (emitted in split row order):
+
+| split | raw rows | clean rows | ref chars | lex-covered | sha256 (prefix) |
+|---|---|---|---|---|---|
+| train | 16,120 | 7,998 | 63,444 | 3,543 | `a649e241…` |
+| val | 895 | 435 | 3,491 | 200 | `be729151…` |
+| test | 895 | **440** | 3,533 | 186 | `333a794381…` |
+
+Clean test (440 rows) is the **re-registered clean `<latn>` eval split**
+(`khm-latn-clean@v1#test`; 49.2% of the 895-row run-081 test: the 455
+dropped rows are 225 `duplicate_target`, 212 `multi_token_target`, 16
+`ipa_contradicted`, 2 `non_latin_target`). Diagnostic only: the clean
+subset of the unchanged 997-row run-090 dev split's `<latn>` arm is 421
+rows (`khm-latn-clean-multitest-latn.jsonl`, sha256 `815bcc50…`); the
+shipped `khm-phonemic-1.0` frozen predictions score CER **0.0392** on
+those rows (133 edits / 3,394 chars, EM 0.8979) vs 0.2633 on the
+unchanged arm — the same model's 0.0173 on the clean 440-row test is
+memorised (397/440 words are in run-090 multi-train). Full manifest:
+bucket `run-092-khm-latn-clean/MANIFEST.json`.
+
+### Recipe + gate (pre-registered)
+
+- `corpora/khm-latn-clean.yaml`: corpus `khm-latn-clean@v1`, train
+  7,998 / val 435 / test 440, sha256-pinned; licence `UNVERIFIED`
+  (upstream secryst repo has no licence file; publication owner-gated)
+  with the #579 owner-approval record on the B7 retrain line.
+- `recipes/khm-latn.yaml`: unchanged WO88 ByT5-small khm-latn trainer
+  (`interscript-train/train_khm_latn_hf.py`, sha256 `5dcbb8c0…`,
+  byte-identical to the run-088 copy), google/byt5-small, 8 epochs,
+  BS 32, accum 1, cosine lr 3e-4, MAXLEN 256; run
+  `run-092-khm-latn-clean`, a100-large, detached, 4 h, epoch
+  checkpoints `oepoch-N` on the bucket.
+- **Checkpoint selection**: best `oepoch-N` by the trainer's dev CER on
+  `khm-latn-clean-val.jsonl` (435 rows, corpus-level).
+- **Eval protocol** (run-090 convention, unchanged): corpus-level
+  raw-char CER = total Levenshtein edits / total reference chars;
+  single-row greedy (`num_beams=1`, `max_new_tokens=256`), decode
+  stripped of surrounding whitespace before scoring; EM alongside.
+  Scored on the 440-row clean test split by
+  `tools/khm_latn_clean_eval_job.py` alongside two baselines on the same
+  rows: the khm-latn lineage reproduction checkpoint
+  (`khmer-translit/run-081-recovery/best`, raw) and the shipped
+  multi-task `khm-phonemic-1.0` (`run-090-khm-multi/best`, `<latn> `
+  prefix).
+- **Gate**: `cer_max: 0.15` on the clean `<latn>` eval split — the WO68
+  B7 target (CER < 15), now on the cleaned split. Convention:
+  corpus-level.
+
+### Training result (val-based selection; before test evaluation)
+
+`run-092-khm-latn-clean` (HF job `6b375b5f8ed4b5948fa2e4a8`,
+a100-large, trainer unchanged, 7,998 train / 435 val rows, 8 epochs):
+val CER by epoch (oepoch-0..7): 0.1163, 0.0410, 0.0298, 0.0264, 0.0241,
+0.0232, **0.0223**, **0.0223**. Best-val tie at the trainer's 4-decimal
+precision (oepoch-6 = oepoch-7 = 0.0223); tie-break recorded before
+test evaluation: earliest epoch → **oepoch-6** selected. All oepochs
+are scored on the clean test split as a diagnostic epoch curve; the
+pre-registered primary metric is the selected oepoch-6.
+
+### Baseline substitution (stack finding, recorded before test eval)
+
+The pre-registered khm-latn lineage baseline checkpoint
+`khmer-translit/run-081-recovery/best` was saved under transformers
+`5.21.1`; under the pinned evaluation stack (`transformers==4.46.3`,
+the recipe deps) it does not decode: it emits repeated byte-token loops
+to `max_new_tokens` (sample ids `[0, 68, 68, …]`; diagnostic job
+`6b3765778ed4b5948fa2f105`). Its first clean-test decode was CER
+5.0156 / EM 0.0000 (440 rows; eval job
+`6b375f968ed4b5948fa2eaec`, cancelled once diagnosed — each row ran to
+the 256-token cap). That is an environment-compatibility finding, not a
+model-quality number, so the checkpoint is EXCLUDED from scoring. Its
+documented unchanged-split number stays 28.13 greedy / 27.49 beam4
+(`khmer-translit/run-081-recovery/eval.json`).
+
+Same-stack baselines used instead (all decoded with the pinned stack):
+- `khm-phonemic-1.0` (`run-090-khm-multi/best`, `<latn> ` prefix) —
+  the shipped multi-task baseline. Caveat: 397/440 clean-test words are
+  in its run-090 multi-train pool (memorised; frozen dev-preds CER
+  0.0173 on the clean 440).
+- WO88 `run-088-khm-latn` `oepoch-0..7` (raw) — framework khm-latn
+  retrain on the dirty run-088 train (17,015 rows); 420/440 clean-test
+  words are in that pool (memorised). Scored as an epoch curve.
+- **Dirty-train control** `run-092b-khm-latn-dirtyctl` (diagnostic):
+  the unchanged trainer on the DISJOINT dirty run-081 splits — train
+  16,120 / val 895 (zero clean-test overlap) — 8 epochs, BS 32, same
+  backbone; the like-for-like clean-vs-dirty training comparison on the
+  clean test split.
+
+### Outcome (2027-01-01, #650): gate PASS — CER 0.0167 / EM 0.9386 on the clean `<latn>` eval split
+
+**Verdict: PASS.** On the re-registered clean `<latn>` eval split
+(`khm-latn-clean@v1#test`, 440 rows / 3,533 ref chars; clean subset of
+the run-081 lineage test), the pre-registered retrain
+`run-092-khm-latn-clean` (selected oepoch-6 by val CER) scores
+**CER 0.016700, EM 0.9386** (59 edits) under the run-090 protocol
+(corpus-level raw-char CER, single-row greedy). `isxml gate khm-latn`:
+`PASS quality: cer=0.0167<=0.15`; `PASS license: corpora
+['khm-latn-clean'] licensed` (owner-approved review; license string
+stays UNVERIFIED). Parity/conformance FAIL only because no export is
+staged — **no candidate export, no conformance vectors, no version
+published** (versions are owner decisions; #650 scope is the clean
+rebuild + eval + verdict).
+
+**Source finding.** The secryst README cites the two viblo.asia
+articles: the Khmer word list from the word-segmentation article and the
+romanization column from the seq2seq article's Google Translate scrape
+— the `<latn>` targets are machine-generated GT romanization, not human
+gold, mixing phrase expansions, copied targets, format glitches and
+convention variants. Deterministic repair of a target is not
+defensible → the builder filters and never rewrites a target.
+
+**Clean rebuild** (`scripts/build_khm_latn_clean.py`, sha256
+`ca633dfb…`; job `6b375af48ed4b5948fa2e41e`): 17,911 raw pairs ->
+8,873 clean (49.5%). Classes: `duplicate_target` 4,590;
+`multi_token_target` 4,090; `ipa_contradicted` 313 (difflib < 0.45 vs
+MekongPhon IPA reference, the #579 audit fold; cross-check only);
+`non_latin_target` 40; `non_khmer_source` 4; `empty_target` 1. Clean
+splits keep the run-081 split membership: train 7,998 (`a649e241…`),
+val 435 (`be729151…`), test 440 (`333a794381…`); ref chars 63,444 /
+3,491 / 3,533. Diagnostic clean subset of the unchanged 997 dev
+`<latn>` arm: 421 rows (`815bcc50…`); frozen `khm-phonemic-1.0` preds
+CER 0.0392 (EM 0.8979) vs 0.2633 on the unchanged arm.
+
+**Training** (job `6b375b5f8ed4b5948fa2e4a8`, a100-large, unchanged
+trainer, 7,998/435, 8 epochs): val CER by epoch 0.1163, 0.0410,
+0.0298, 0.0264, 0.0241, 0.0232, 0.0223, 0.0223 — best-val tie
+(oepoch-6 = oepoch-7 at 4 dp), earliest epoch oepoch-6 selected by the
+pre-recorded tie-break. Clean test epoch curve: 0.1129, 0.0342,
+0.0238, 0.0195, 0.0190, 0.0170, 0.0167, 0.0167.
+
+**Evaluation on the clean test (440 rows, 3,533 ref chars)**:
+
+| model | train data / caveat | CER | EM | edits |
+|---|---|---|---|---|
+| run092-clean oepoch-6 (val-selected) | clean train 7,998, disjoint | **0.0167** | 0.9386 | 59 |
+| khm-phonemic-1.0 (shipped, `<latn>` prefix) | 397/440 test words in its train pool | 0.0173 | 0.9295 | 61 |
+| run-088-khm-latn oepoch-3 (best) | 420/440 test words in its train pool | 0.0175 | 0.9341 | 62 |
+| run-092b dirty-train control, val-selected oepoch-4 | dirty run-081 train 16,120, disjoint | 0.0232 | 0.9068 | 82 |
+| run-092b dirty-train control, best oepoch-5 | same | 0.0226 | 0.9114 | 80 |
+| run-081-recovery best | transformers 5.21.1 save, not decodable in pinned 4.46.3 stack | n/a | n/a | — |
+
+Clean dev997 diagnostic (421 rows; 375/421 in clean train):
+run092-clean 0.0283 (EM 0.9549, 96 edits) vs `khm-phonemic-1.0` 0.0392
+(EM 0.8979, 133 edits).
+
+**Reading.** Cleaning the training corpus improves the held-out clean
+split vs the disjoint dirty-train control (0.0226-0.0232 -> 0.0167); the
+clean-trained model matches/edges the memorised shipped baseline
+(0.0173) on rows it never saw. The old 27.4% lineage aggregate was
+target noise. Residual caveats: targets remain filtered GT-convention
+machine labels (not human gold) and 50.5% of the lineage pairs were
+dropped (never repaired) — **a human-verified Khmer→Latin romanization
+gold source remains the gate for a full-distribution / convention-
+canonical claim**, and the upstream licence stays UNVERIFIED
+(owner-gated; no release).
+
+**Stack finding.** `khmer-translit/run-081-recovery/best` was saved
+under transformers 5.21.1 and does not decode under the pinned
+4.46.3 stack (repeated byte-token loops to max_new_tokens; first
+clean-test decode CER 5.0156 / EM 0.0000; diagnostics
+`6b3764f68ed4b5948fa2f09b`, `6b3765778ed4b5948fa2f105`). Excluded from
+scoring as an environment-compatibility finding; its unchanged-split
+numbers stay 28.13 greedy / 27.49 beam4. Same-stack baselines + the new
+disjoint dirty-train control were scored instead (both memorised
+baselines overlap the clean-test words; the dirty-train control is the
+like-for-like cleaning comparison).
+
+Records: `docs/RESULTS.md` WO68 B7 follow-up section; bucket
+`isx-training/run-092-khm-latn-clean/{B7_CLEAN_VERDICT.json,
+MANIFEST.json, SHA256SUMS.txt, eval/verdict.json,
+eval-dirtyctl/verdict.json, train-log.txt, oepoch-*}` and
+`isx-training/run-092b-khm-latn-dirtyctl/{train-log.txt, oepoch-*}`.
+Jobs: build `6b375af48ed4b5948fa2e41e`, train
+`6b375b5f8ed4b5948fa2e4a8`, eval `6b3766608ed4b5948fa2f1a3`; dirty
+control train `6b3766898ed4b5948fa2f1db` / eval
+`6b376f0d8ed4b5948fa2faa5`; run-081 diag `6b3764f68ed4b5948fa2f09b`,
+`6b3765778ed4b5948fa2f105`; cancelled first eval attempt
+`6b375f968ed4b5948fa2eaec`.

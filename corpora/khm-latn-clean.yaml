@@ -1,0 +1,63 @@
+id: khm-latn-clean
+task: transliteration
+sources:
+  # Cleaned rebuild of the secryst/data-khmer-translit <latn> pairs
+  # (WO68 B7 follow-up, issue #650). Derived from the pinned lineage
+  # pair files (data_kh.csv / data_rom.csv — see khm-latn.yaml) by
+  # scripts/build_khm_latn_clean.py with deterministic filter rules and
+  # no target rewrites: empty / multi-token targets, non-Khmer sources,
+  # non-[a-z] targets, corpus-duplicate targets, and MekongPhon-IPA-
+  # contradicted rows (difflib ratio < 0.45, the #579 audit heuristic)
+  # are dropped. 8,873 of 17,911 rows are clean (train 7,998 / val 435
+  # / test 440 — the existing run-081 split membership, so the clean
+  # test split is the clean subset of the khm-latn lineage test split).
+  #
+  # Provenance / licence: the upstream secryst repo carries NO licence
+  # file (predecessor project's own repo; see khm-latn.yaml — the ship
+  # gate stays owner-held). Owner approval on #579 (2027-01-01) accepted
+  # the licence/terms risk for the B7 retrain round on the mixture
+  # containing the secryst <latn> pairs (khm-multi.yaml); this clean
+  # corpus is the same source line for the #650 follow-up retrain.
+  # Publication/distribution remains owner-gated.
+  - kind: bucket
+    id: Interscript/isx-training/run-092-khm-latn-clean
+    revision: run-092-khm-latn-clean
+    license: UNVERIFIED
+    provenance: >-
+      derived from secryst/data-khmer-translit data_kh.csv (sha256
+      48f9924ac50c941c1fd52a7e5a9152e4478ba6d9679e1732333ed9f76b598a81,
+      17,911 lines) and data_rom.csv (sha256
+      7dff342f4ed214c05d147e71baa10482d80f4ff6d182ee15a2abbdbafb6bc71b,
+      17,911 lines) with the MekongPhon seed lexicon
+      (khmer-mekongphon/mekongphon-ipa-all.jsonl, sha256
+      0ff22a7314d4a9e85704cbd0e67845fc7d04c661ce4e404304bb5dd9da46a446,
+      8,040 rows) as pronunciation cross-check only (no MekongPhon row
+      enters the corpus); lineage split membership from
+      khmer-translit/run-081-recovery/{train,val,test}.jsonl; builder
+      scripts/build_khm_latn_clean.py, HF job khm-latn-clean-build
+      (6b375af48ed4b5948fa2e41e); counts-only manifest
+      run-092-khm-latn-clean/MANIFEST.json on the bucket
+    license_review:
+      status: owner-approved
+      date: "2027-01-01"
+      note: >-
+        owner approval on #579 (2027-01-01) for the WO68 B7 retrain
+        round on the mixture containing the secryst <latn> pairs
+        (licence/terms risk accepted; see khm-multi.yaml); #650 is the
+        follow-up round on the same source line. Upstream
+        secryst/data-khmer-translit carries no licence file
+        (khm-latn.yaml) — the license string stays UNVERIFIED and
+        publication stays owner-gated until the owner lands a
+        license_review on the source itself
+    mount: /data-khm-latn-clean
+splits:
+  # Clean subsets of the run-081-recovery split files (sorted pairs,
+  # seed-42 shuffle, 5/5/90), emitted in split row order. Build +
+  # manifest: run-092-khm-latn-clean/MANIFEST.json on the training
+  # bucket (builder HF job 6b375af48ed4b5948fa2e41e).
+  train: {path: khm-latn-clean-train.jsonl, rows: 7998, sha256: a649e2416dfa258727c882bbf596f80434963b90a89af298bad7cc914444f986}
+  val: {path: khm-latn-clean-val.jsonl, rows: 435, sha256: be7291511af29f7433857ed46012d497dc6520e9de2c9aeed7dad52c124e248b}
+  test: {path: khm-latn-clean-test.jsonl, rows: 440, sha256: 333a794381aa3212f819be72b63db34b601ffaceba87a993c47dfe3a52f2a6d6}
+raw:
+  data_kh.csv: {sha256: 48f9924ac50c941c1fd52a7e5a9152e4478ba6d9679e1732333ed9f76b598a81, path: hf://buckets/Interscript/isx-training/khmer-translit/data_kh.csv, rows: 17911}
+  data_rom.csv: {sha256: 7dff342f4ed214c05d147e71baa10482d80f4ff6d182ee15a2abbdbafb6bc71b, path: hf://buckets/Interscript/isx-training/khmer-translit/data_rom.csv, rows: 17911}

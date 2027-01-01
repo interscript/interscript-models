@@ -1,0 +1,59 @@
+id: khm-latn
+task: transliteration
+corpora:
+  train: khm-latn-clean@v1
+  test: khm-latn-clean@v1#test
+model: byt5-small
+stages:
+  - stage: sft
+    env_prefix: T
+    # Existing WO88 ByT5-small khm-latn trainer (interscript-train
+    # train_khm_latn_hf.py, sha256
+    # 5dcbb8c034795f08fd04bb8c6f5b34a64f3a3d5747655cf581b56de6ec9c324f,
+    # byte-identical to the run-088 copy staged at
+    # run-088-khm-latn/train_khm_latn_hf.py); staged unchanged at
+    # /ckpt/run-092-khm-latn-clean/train_khm_latn_hf.py. 8 epochs,
+    # BS 32, accum 1, cosine lr 3e-4, MAXLEN 256 (trainer constants).
+    route: legacy:interscript-train/train_khm_latn_hf.py
+    params:
+      data: run-092-khm-latn-clean
+      train: khm-latn-clean-train.jsonl
+      dev: khm-latn-clean-val.jsonl
+      epochs: 8
+      bs: 32
+      accum: 1
+      backbone: google/byt5-small
+gates:
+  anchor: >-
+    TODO.sota/68-b7-khmer-lexicon.md (WO68 B7 clean-corpus round, #650)
+    — clean <latn> eval split khm-latn-clean@v1#test (440 rows, 3,533
+    ref chars; the clean subset of the run-081 khm-latn lineage test
+    split), corpus-level raw-char CER
+  convention: corpus-level
+  quality: {cer_max: 0.15}  # WO68 B7 target CER < 15
+  parity: {mode: single-row, agree_min: 0.98, three_way: true}
+negative_results:
+  - >-
+    no deterministic repair of the secryst romanization targets is
+    defensible: the column is machine-generated Google Translate output
+    (secryst README origin) mixing phrase expansions, copied targets
+    and romanization-convention variants; a dropped row's single-word
+    target cannot be recovered without inventing a label (#650)
+  - >-
+    the #579 audit's IPA-contradiction heuristic also flags legitimate
+    GT romanization-convention differences (e.g. ei/eu/au vowel
+    spellings); the 0.45 threshold is kept as a conservative filter
+    (drops rows, never rewrites targets) — noted for interpretation
+  - >-
+    MekongPhon ships IPA targets only (no Latin/romanization pairs) —
+    no direct khm-latn training data (khm-mekongphon.yaml)
+  - >-
+    run-081 lineage reproduction: 27.42 shipped / 28.13 greedy
+    reproduction on the unchanged 895-row test split (run-081-recovery);
+    the >50% dirty-target rows pin the old aggregate (B7 audit)
+  - >-
+    SBBIC self-training replicates the teacher, not beats it (run-082f
+    27.079 vs 27.417 CER, +0.34 = noise at n=895)
+  - >-
+    kaikki/Wiktionary Khmer extraction returned 0 IPA rows and 0
+    romanization rows (run-082 khm-wikt-*.jsonl empty)
