@@ -151,35 +151,30 @@ def onnx_decode_all(enc, kv, srcs: list[str], max_len: int, path: Path) -> list[
     return results
 
 
-def torch_greedy_bf16(model, sources: list[str], max_len: int) -> list[list[int]]:
-    """Greedy decode under bf16 autocast (CUDA when available) — the
-    training-protocol precision leg of the three-way parity probe."""
-    import torch
+def torch_batched_generate(model, tok, srcs: list[str], max_len: int,
+                           bf16: bool) -> list[str]:
+    """Torch greedy generate (the quality-protocol decode arm).
 
-    from imf.export import EOS_ID, PAD_ID, encode_bytes
+    Batched bs 16 with the tokenizer's attention mask; the encoder input is
+    never truncated (MAXLEN is the decode budget only). ``bf16`` selects the
+    training-protocol precision (CUDA autocast); otherwise fp32.
+    """
+    import torch
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     m = model.to(device).eval()
-    results: list[list[int]] = []
+    results: list[str] = []
     with torch.no_grad():
-        for src in sources:
-            ids = torch.tensor([encode_bytes(src)], dtype=torch.long, device=device)
-            enc = m.get_encoder()(input_ids=ids)[0]
-            dec_ids = torch.tensor([[PAD_ID]], dtype=torch.long, device=device)
-            outs: list[int] = []
-            for _ in range(max_len):
+        for i in range(0, len(srcs), 16):
+            enc = tok(srcs[i:i + 16], return_tensors="pt",
+                      padding=True).to(device)
+            if bf16:
                 with torch.autocast(device.type, torch.bfloat16):
-                    hidden = m.get_decoder()(
-                        input_ids=dec_ids, encoder_hidden_states=enc)[0]
-                    logits = m.lm_head(hidden * (m.config.d_model ** -0.5))
-                nxt = int(logits[0, -1].argmax())
-                if nxt == EOS_ID:
-                    break
-                outs.append(nxt)
-                dec_ids = torch.cat(
-                    [dec_ids,
-                     torch.tensor([[nxt]], dtype=torch.long, device=device)], 1)
-            results.append(outs)
+                    gen = m.generate(**enc, max_new_tokens=max_len,
+                                     num_beams=1)
+            else:
+                gen = m.generate(**enc, max_new_tokens=max_len, num_beams=1)
+            results.extend(tok.batch_decode(gen, skip_special_tokens=True))
     return results
 
 
@@ -226,12 +221,8 @@ def main() -> None:
         quantize_int8,
     )
     from imf.pack import pack_zip
-    from imf.parity import (
-        ParityReport,
-        _sessions_from_zip,
-        reference_decode,
-        write_parity,
-    )
+    from imf.parity import ParityReport, _sessions_from_zip, write_parity
+    from transformers import AutoTokenizer
     from imf.schema import Metric, ModelMetadata
     from imf.text_metrics import char_error_rate
     from imf.validator import validate_zip
@@ -337,10 +328,14 @@ def main() -> None:
         zips[precision] = z
         log(f"exported {precision}: {fname} {z.stat().st_size} B")
 
-    # ---------------- parity decode (torch reference + ONNX arms) ----------------
-    log(f"torch reference decode ({n} rows, maxlen {MAXLEN})")
-    refs = reference_decode(model, srcs, MAXLEN, resume_path=work / "ref.jsonl")
-    log("torch reference done")
+    # ---------------- parity decode (torch arms + ONNX arms) ----------------
+    tok = AutoTokenizer.from_pretrained(str(local_ckpt))
+    log(f"torch fp32 generate ({n} rows, maxlen {MAXLEN})")
+    ref_strs = torch_batched_generate(model, tok, srcs, MAXLEN, bf16=False)
+    log("torch fp32 generate done")
+    log(f"torch bf16 generate ({n} rows, maxlen {MAXLEN})")
+    bf_strs = torch_batched_generate(model, tok, srcs, MAXLEN, bf16=True)
+    log("torch bf16 generate done")
 
     t32 = onnx_decode_all(*_sessions_from_zip(zips["fp32"]), srcs, MAXLEN,
                           work / "fp32.jsonl")
@@ -348,30 +343,30 @@ def main() -> None:
     t8 = onnx_decode_all(*_sessions_from_zip(zips["int8"]), srcs, MAXLEN,
                          work / "int8.jsonl")
     log("int8 onnx decode done")
-    log("torch bf16 decode (three-way leg)")
-    bf = torch_greedy_bf16(model, srcs, MAXLEN)
-    log("torch bf16 decode done")
+
+    o32_strs = [decode_tokens(t) for t in t32]
+    o8_strs = [decode_tokens(t) for t in t8]
 
     cer_ref_sum = cer_f32_sum = cer_i8_sum = cer_bf_sum = 0.0
     flips = sanity_flips = token_mismatches = 0
     agree_ref_ort = 0
     agree_bf16_ort = 0
     for i in range(n):
-        ref, a32, a8 = refs[i], t32[i], t8[i]
-        if a8 != a32:
+        r32, rbf, a32, a8 = ref_strs[i], bf_strs[i], o32_strs[i], o8_strs[i]
+        if t8[i] != t32[i]:
             flips += 1
-        if a32 != ref:
+        if a32 != r32:
             sanity_flips += 1
-        if a8 != ref:
+        if a8 != r32:
             token_mismatches += 1
-        if a8 == ref:
+        if a8 == r32:
             agree_ref_ort += 1
-        if a8 == bf[i]:
+        if a8 == rbf:
             agree_bf16_ort += 1
-        cer_ref_sum += char_error_rate(decode_tokens(ref), golds[i])
-        cer_f32_sum += char_error_rate(decode_tokens(a32), golds[i])
-        cer_i8_sum += char_error_rate(decode_tokens(a8), golds[i])
-        cer_bf_sum += char_error_rate(decode_tokens(bf[i]), golds[i])
+        cer_ref_sum += char_error_rate(r32, golds[i])
+        cer_f32_sum += char_error_rate(a32, golds[i])
+        cer_i8_sum += char_error_rate(a8, golds[i])
+        cer_bf_sum += char_error_rate(rbf, golds[i])
 
     cer_ref_pp = round(100.0 * cer_ref_sum / n, 4)
     cer_f32_pp = round(100.0 * cer_f32_sum / n, 4)
@@ -397,11 +392,11 @@ def main() -> None:
         "cer_fp32_ort": round(cer_f32_sum / n, 5),
         "cer_int8_ort": round(cer_i8_sum / n, 5),
         "single_vs_batched_agree_note": (
-            "torch greedy reference (imf.parity.reference_decode) vs ORT "
-            "int8 single-row decode, row-exact agreement"),
+            "torch batched-mask greedy generate (fp32, bs 16) vs ORT int8 "
+            "single-row decode, row-exact agreement"),
         "agree_bf16_ort_note": (
-            "torch bf16 greedy decode vs ORT int8 single-row decode, "
-            "row-exact agreement"),
+            "torch batched-mask greedy generate (bf16 autocast, bs 16) vs "
+            "ORT int8 single-row decode, row-exact agreement"),
     }
     (out / "parity.json").write_text(json.dumps(parity_json, indent=1))
 
