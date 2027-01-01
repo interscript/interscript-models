@@ -4934,3 +4934,114 @@ Outputs `hf://buckets/Interscript/isx-training/heb-eval-623/`:
 text). Cited: #612 audit pair `heb-crown-test-vs-train` (`audit.json`
 sha256 `463c8f53…`); external Nakdimon audit `heb-b9-overlap` 0 window
 hits remains.
+
+## Evaluation-integrity — Persian HomoRich seed-42 disjoint re-evaluation of fas-phonemic-1.0 (2027-01-01)
+
+Evaluation-integrity follow-up to the portfolio overlap audit (issue #612,
+PR #625): `fas-phonemic-1.0`'s in-house `cer` 1.6% row (full-split
+own-split CER 0.0148 / word_acc 0.6332, run-057) is measured on the
+10,576-row test split of the seed-42 507,688 / 10,576 / 10,576 random
+split of MahtaFetrat/HomoRich-G2P-Persian. The audit found 2,252 / 10,576
+test rows (21.29%) share their NFC/whitespace-normalized grapheme with the
+reproduced train split (2,120 / 10,441 unique graphemes); 927 / 7,377
+40-char stride-20 windows (12.57%) hit, 699 rows (6.61%); 8,261 rows are
+overlap-free (78.11%). This section reproduces the split, pins the
+disjoint subsets, and re-scores the shipped artifact under the unchanged
+run-056 protocol.
+
+**Split** (`scripts/build_persian_disjoint_split.py` sha256 `5bb182e3…`;
+data-prep job `6b36fd208ed4b5948fa2748d`; manifest
+`isx-training:/fas-homorich-evaldisjoint/manifest.json` sha256
+`4861c1f5…`). The pinned parquet (sha256 `6003df3d…`, 65,974,041 B,
+528,875 rows) reproduces the seed-42 split exactly with the audit recipe:
+the serialized test file (`homorich-test.jsonl`, 10,576 rows, 1,618,424 B)
+has sha256 `baa21171…` and the train file (507,688 rows, 77,754,162 B)
+sha256 `6694b72e…` — both match the audit's recorded shas — and every
+overlap count matches the audit pair `fas-homorich-test-vs-train` (exact
+2,252; window-hit rows 699, unique hit windows 927; overlap-free 8,261;
+`audit.json` sha256 `463c8f53…`). Two subsets are pinned on the bucket
+(both `{"i","src","tgt"}` rows, `i` = original test index):
+- **grapheme-disjoint**: rows whose normalized grapheme is absent from the
+  reproduced train split — **8,324 rows** (10,576 − 2,252; 78.71%), sha256
+  `8fb13700…`; 63 of them retain a 40-char window hit.
+- **overlap-free**: grapheme-disjoint and no 40-char stride-20 window hit
+  (the audit's `overlap_free_rows`) — **8,261 rows** (78.11%), sha256
+  `da78a128…`.
+  Issue #621 expected 8,261 rows for the "grapheme-disjoint" subset; the
+  pure grapheme-absent definition gives 8,324 and 8,261 is the
+  overlap-free count. Both subsets are pinned and both are scored below.
+  Window rule: 40-char stride-20 windows over the NFC letter stream
+  (non-letter/non-digit runs → single space), identical to the audit.
+
+**Result** (`scripts/eval_persian_disjoint.py` sha256 `a00b18fe…`; decode
+jobs `6b3701488ed4b5948fa27813` / `6b37014a96fdc27e8a655b5c`
+(cpu-performance), finalize job `6b3712058ed4b5948fa28c21`). Decode
+protocol of record is the WO37 run-056 `portfolio_eval.py` protocol,
+unchanged: single-row greedy (`num_beams=1`), byte-level ByT5 input,
+`max_len=256`, via the frozen reference runtime's byte tokenizer + IMF
+loader (`runtime/src/interscript_ml`, ONNX `CPUExecutionProvider`,
+`ORT_ENABLE_ALL`, frozen-runtime `SessionOptions` — ORT default threads;
+verified byte-identical to the WO79 single-thread setting on a 200-row
+check, 0 mismatches), `first_alternates` output contract; per-row char
+CER = `editdistance(pred, gold) / max(1, len(gold))`, mean over rows;
+word accuracy = `pred == gold`. All 10,576 test rows were decoded; gold
+rows skipped empty: 0.
+
+| subset | rows | CER (%) ↓ | word acc. | exact rows | char edits / gold chars |
+|---|---|---|---|---|---|
+| full test split (run-057 alignment) | 10,576 | 1.48 | 0.6332 | 6,697 / 10,576 | 7,946 / 547,495 |
+| **grapheme-disjoint** (primary) | 8,324 | **1.50** | 0.6188 | 5,151 / 8,324 | 6,674 / 454,941 |
+| **overlap-free** | 8,261 | **1.50** | 0.6189 | 5,113 / 8,261 | 6,624 / 449,995 |
+| train-overlap rows (full − grapheme-disjoint) | 2,252 | 1.41 | 0.6865 | 1,546 / 2,252 | 1,272 / 92,554 |
+| window-hit-only rows (grapheme-disjoint − overlap-free) | 63 | 0.88 | 0.6032 | 38 / 63 | 50 / 4,946 |
+
+- **Alignment check.** Re-scoring the full 10,576-row test split reproduces
+  the WO37 run-057 row exactly: **CER 0.0148 (1.48%), word_acc 0.6332, n
+  10,576** — split identity and decode equivalence with the run-056
+  protocol confirmed.
+- **Disjoint result.** On the **8,324 grapheme-disjoint rows** the shipped
+  artifact scores **CER 1.50% / word_acc 0.6188** (5,151 / 8,324 exact
+  rows), +0.02pp CER vs the full split; on the **8,261 overlap-free rows**
+  **CER 1.50% / word_acc 0.6189** (5,113 / 8,261). The 2,252 train-overlap
+  rows score CER 1.41% / word_acc 0.6865 (1,546 / 2,252 = 68.65% exact vs
+  61.88% on grapheme-disjoint): they are easier by word accuracy
+  (+6.77pp) and exact rows, but the char-CER difference is only −0.09pp
+  (1.41% vs 1.50%), so the full-split 1.48% CER is robust to the overlap.
+  The 63 window-hit-only rows inside the grapheme-disjoint subset score
+  CER 0.88% / word_acc 0.6032 (n=63; −0.62pp CER vs overlap-free), so
+  residual 40-char window reuse does not raise the disjoint estimate.
+- **Reading.** The in-house `cer` 1.6% row (full split 1.48%) is measured
+  on a split with 2,252 / 10,576 exact train-overlap rows (21.29%), yet
+  the overlap's effect on the CER metric is marginal: on rows whose
+  visible grapheme never occurs in training `fas-phonemic-1.0` still
+  scores **CER 1.50%** (word accuracy 0.6188; overlap-free 1.50% / 0.6189;
+  full split 1.48% / 0.6332). The overlap is real (word accuracy 0.6865
+  vs 0.6188, +6.77pp; exact rows 68.65% vs 61.88%) but the byte-level
+  model's error rate changes little. Quote the disjoint figure as the
+  unseen-grapheme result alongside the full-split own-split reference;
+  the word-accuracy gap (0.6332 full vs 0.6188 disjoint, −1.44pp) is the
+  visible memorization signal.
+- **Disposition.** `cer` 1.6% stays the full-split own-split reference with
+  the overlap caveat; `cer_disjoint` (1.50, 8,324 rows) and
+  `cer_overlap_free` (1.50, 8,261 rows) are added to `models.yaml`. No
+  retrain is triggered: the shipped artifact's unseen-grapheme prediction
+  is fixed and this is a measurement. For future Persian G2P releases
+  evaluate on the pinned `homorich-test-disjoint.jsonl` (or rebuild
+  HomoRich split-by-grapheme so no grapheme appears in both train and
+  test — issue #621 Work item 3 records the option; no release/version
+  decision).
+- **Provenance.** Artifacts `isx-training:/fas-homorich-evaldisjoint/`:
+  `manifest.json` sha256 `4861c1f5…`, `homorich-test.jsonl` sha256
+  `baa21171…`, `homorich-test-disjoint.jsonl` sha256 `8fb13700…`,
+  `homorich-test-overlapfree.jsonl` sha256 `da78a128…`, `preds.jsonl`
+  sha256 `63f9fe03…`, `verdict.json` sha256 `bdff0f7e…`, `provenance.json`
+  sha256 `98805f8c…`. Jobs: data prep `6b36fd208ed4b5948fa2748d`
+  (cpu-basic); decode shards `6b3701488ed4b5948fa27813` /
+  `6b37014a96fdc27e8a655b5c` (cpu-performance); finalize
+  `6b3712058ed4b5948fa28c21`; thread probe `6b37006a96fdc27e8a655ada`.
+  Code: `scripts/build_persian_disjoint_split.py`,
+  `scripts/eval_persian_disjoint.py`; tests
+  `tests/test_build_persian_disjoint_split.py`,
+  `tests/test_eval_persian_disjoint.py`. Model artifact: `fas-phonemic-1.0`
+  fp32 zip sha256 `b53fd691…` (2,780,254,270 B, sha-verified on load).
+  No corpus text in logs, PRs, issues, or docs; no LLM teachers; no RL.
