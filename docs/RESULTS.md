@@ -4568,7 +4568,7 @@ Issue #612: counts-only train-vs-eval overlap audit across every `models.yaml` e
 | `fas-vocalized-base-1.0` (poetry baseline 0.3367) | Ganjoor poetry gate (3,497) vs crown train (445,869) | exact 5 / 3,497 (0.14%); windows 0 / 354 windows (0.00%), 0 rows (0.00%) | Clean | audit `fas-poetry-vs-crown-train` |
 | `fas-vocalized-poetry-1.0` (informational docs 0.199303) | clean docs (7,621) vs specialist train (215,067) | exact 0 / 7,621 (0.00%); windows 0 / 6,135 windows (0.00%), 0 rows (0.00%) | Clean | audit `fas-docs-clean-vs-poetry-train` |
 | `fas-vocalized-poetry-1.0` (ganjoor_val 0.037071) | Ganjoor held-out shard 7 (30,724) vs specialist train (215,067) | exact 32 / 30,724 (0.10%); windows 0 / 1,373 windows (0.00%), 0 rows (0.00%) | Clean; overlap-free 30,692 / 30,724 (99.90%) | audit `fas-ganjoor-val-vs-poetry-train`; WO99 |
-| `urd-vocalized-1.0`, `2.0`, `2.1`, `base-1.0`, `int8static-1.0`; `multi-vocalized-base-1.0` / `-ur` | urd-dia test (11,940) vs train (573,130) | exact 4,350 / 11,940 (36.43%) | **Material / resolved:** word-level exact overlap (4,346/4,350 hit rows <20 chars); skeleton-disjoint subset + re-score → #620 resolved (7,590-row re-evaluation: disjoint CER is lower than full for every model because hit rows are short word/subphrase rows — reuse 2.0 3.541 / 2.1 3.515 / multi-ur 3.449; shipped-artifact rows and full table in the WO70 B9 section below). Overlap-free 7,590 / 11,940 (63.57%) | audit `urd-diac-test-vs-train`; WO70 B9 section |
+| `urd-vocalized-1.0`, `2.0`, `2.1`, `base-1.0`, `int8static-1.0`; `multi-vocalized-base-1.0` / `-ur` | urd-dia test (11,940) vs train (573,130) | exact 4,350 / 11,940 (36.43%) | **Material / resolved:** word-level exact overlap (4,346/4,350 hit rows <20 chars); skeleton-disjoint subset + re-score → #620 resolved by PR #631 (7,590-row re-evaluation: disjoint CER is lower than full for every model because hit rows are short word/subphrase rows — reuse 2.0 3.541 / 2.1 3.515 / multi-ur 3.449; shipped-artifact rows and full table in the WO70 B9 section below). Overlap-free 7,590 / 11,940 (63.57%) | audit `urd-diac-test-vs-train`; WO70 B9 section |
 | `urd-ipa-1.0`; `urd-ipa-base-1.0` | urd-g2p-dict test (12,699) vs train (609,580) | exact 52 / 12,699 (0.41%) | Below 1% (52 short words, all <16 chars; 0 windows) | audit `urd-g2p-test-vs-train`; corpora/urd-g2p-dict.yaml |
 
 ### Detailed counts (machine audit)
@@ -4618,7 +4618,7 @@ not covered by an existing issue and are filed as follow-ups referencing
    overlap-free (63.57%). Word-level overlap (all hit rows <22 chars; no
    40-char windows exist at this row length). Affects
    `urd-vocalized-1.0`/`2.0`/`2.1`/`base-1.0`/`int8static-1.0` and the
-   ur fold of `multi-vocalized-base-1.0`. **Resolved:**
+   ur fold of `multi-vocalized-base-1.0`. **Resolved by PR #631:**
    7,590-row skeleton-disjoint re-evaluation — disjoint raw-char CER
    3.541 (`urd-vocalized-2.0`), 3.515 (`2.1`), 3.449
    (`multi-vocalized-base-1.0-ur`) vs full-split 3.641 / 3.632 / 3.604;
@@ -4751,7 +4751,7 @@ not covered by an existing issue and are filed as follow-ups referencing
   `39c11d6c156062a4029823666337636e6da292c6e405e2f76deb928a53d0e943`;
   `wo94-docs-instrument/docs-test-clean/manifest.json` sha256
   `3898b801088d87b3a556a2c80a96831862bdab7da2e787f3a6411f70d484dd2a`.
-- **Follow-ups:** #620 resolved (7,590-row Urdu skeleton-disjoint re-evaluation, PR #631; WO70 B9 section below); #621 resolved (Persian grapheme-disjoint/overlap-free re-evaluation, PR #630); #623 resolved (Hebrew crown clean-subset rows, PR #629); #624 resolved (training-disjoint Thai row, PR #626); #610 resolved by PR #619 (audit comment added); #611 resolved by PR #618; #622 (Arabic SadeedDiac-25 window overlap) in progress.
+- **Follow-ups:** #620 resolved by PR #631 (7,590-row Urdu skeleton-disjoint re-evaluation, PR #631; WO70 B9 section below); #621 resolved (Persian grapheme-disjoint/overlap-free re-evaluation, PR #630); #623 resolved (Hebrew crown clean-subset rows, PR #629); #624 resolved (training-disjoint Thai row, PR #626); #610 resolved by PR #619 (audit comment added); #611 resolved by PR #618; #622 (Arabic SadeedDiac-25 window overlap) in progress.
 
 ## WO70 B9 — Hebrew crown eval overlap: clean crown-test subsets and clean-subset DER rows (issue #623) (2027-01-01)
 

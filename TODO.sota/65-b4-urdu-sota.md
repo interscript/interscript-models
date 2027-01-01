@@ -82,7 +82,7 @@ artifacts disjoint base 3.4175 < multi 3.4700 < 2.1 3.5087 < 2.0 3.5425
 target (CER < 3) is unchanged — no model is near it on either split.
 Skeleton-deduplicated retrain: not launched (no improvement lever; the
 disjoint subset is already out-of-training; decision is the owner's).
-Ledger: `docs/RESULTS.md` WO70 B9 section; issue #620; run dir
+Ledger: `docs/RESULTS.md` WO70 B9 section; issue #620; PR #631; run dir
 `isx-training:/urd-dia-evaldisjoint/`; jobs
 `6b36fcc096fdc27e8a65580f` (split prep), `6b37011f8ed4b5948fa277f3`
 (artifact decode).

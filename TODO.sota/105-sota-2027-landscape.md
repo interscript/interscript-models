@@ -120,7 +120,7 @@ entries (`docs/RESULTS.md` "Evaluation-integrity portfolio audit
 `isx-training:/portfolio-overlap/audit.json` sha256 `463c8f53…`).
 
 New material overlaps (>1%): urd-dia held-out split 4,350 / 11,940
-exact rows (36.43%; #620; resolved — 7,590-row
+exact rows (36.43%; #620; resolved by PR #631 — 7,590-row
 skeleton-disjoint re-evaluation, disjoint raw-char CER 3.541 / 3.515 /
 3.449 for `urd-vocalized-2.0` / `2.1` / `multi-vocalized-base-1.0-ur` vs
 full-split 3.641 / 3.632 / 3.604; the overlap does not inflate the
