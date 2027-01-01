@@ -169,3 +169,17 @@ def test_reuse_systems_are_pinned_to_assets() -> None:
         assert spec["subset"] in ("r5", "r7")
         assert spec["key"] in ("student", "teacher")
         assert spec["expected_full"]
+
+
+def test_teacher_checkpoints_pinned() -> None:
+    import eval_ara_sadeed_teachers as teachers
+
+    assert set(teachers.TEACHERS) == {"ara-vocalized-1.0", "ara-vocalized-2.0"}
+    assert teachers.TEACHERS["ara-vocalized-1.0"]["subset"] == "r5"
+    assert teachers.TEACHERS["ara-vocalized-2.0"]["subset"] == "r7"
+    assert teachers.TEACHERS["ara-vocalized-1.0"]["checkpoint"] == "run-006-morph"
+    assert teachers.TEACHERS["ara-vocalized-2.0"]["checkpoint"] == "run-007-news"
+    for spec in teachers.TEACHERS.values():
+        assert len(spec["parts"]) == 2
+        assert sum(int(p["size"]) for p in spec["parts"]) > 2_000_000_000
+        assert all(len(p["sha256"]) == 64 for p in spec["parts"])
