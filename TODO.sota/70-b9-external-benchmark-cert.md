@@ -188,6 +188,15 @@ Measured (shipped artifact, inference only, own decode protocol; no GPU):
   (mean CER 0.1173 / 0.1380 on the rest). Test exact match is 70.53% on
   train-overlap words vs 37.58% on the 6,790 unseen words.
 
+**Overlap correction (2027-01-01, issue #624 / portfolio audit #612):**
+the shipped `tha-phonemic-1.0` (run-080-thai-lex-v6a) trained on the v5
+corpus (92,669 rows; 27,621 of the 28,644 v1 words included), not on
+the v1 lexicon split (28,644 rows). Against the actual training corpus
+the thai-g2p-v4 overlap is 2,519 / 8,076 test words (31.19%; overlap-free
+5,557) and 3,115 / 10,055 validation words (30.98%; overlap-free 6,940);
+the 15.92% / 15.41% figures above are a v1-train lower bound. Follow-up:
+issue #624.
+
 Provenance: shard jobs `rhtse/6b36a56a96fdc27e8a645929`,
 `rhtse/6b36a56e8ed4b5948fa165c6`, `rhtse/6b36a57296fdc27e8a645933`,
 `rhtse/6b36a5758ed4b5948fa165d3`; merge+overlap

@@ -138,3 +138,19 @@ wanted). Ledger: `docs/RESULTS.md` WO82 disjoint-split section; issue
 #610; run dir `isx-training:/run-080-thai-evaldisjoint/`; jobs
 `6b36ee6f96fdc27e8a6539c4` (data prep), `6b36eea28ed4b5948fa253a3`
 (eval).
+
+**Evaluation-integrity audit (2027-01-01, issue #612):** the portfolio
+train/eval overlap audit reproduces the WO82 lexicon-first finding on
+the clean v1 test split (3,210 rows, sha `dfd748b7…`): 783 / 3,210 exact
+hits (24.39%) against the v5 training lexicon
+`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl` (92,669 rows;
+overlap-free subset 2,427 rows = 75.61%); against the v1 lexicon train
+(28,644 rows) the clean split is 0 / 3,210 (the v1 split was clean).
+External thai-g2p-v4 against the shipped v5 corpus: 2,519 / 8,076 test
+(31.19%; overlap-free 5,557) and 3,115 / 10,055 validation (30.98%;
+overlap-free 6,940); the WO70 B9 15.92% / 15.41% figures were measured
+against the v1 lexicon train only — follow-up #624.
+`docs/RESULTS.md` "Evaluation-integrity portfolio audit (2027-01-01)";
+#610 closed by PR #619 (disjoint 2,427-row split re-evaluated: baseline
+novel-word PER 0.2222 reproduced vs syllable-boundary arm 0.2186,
+composite 0.1741; deduplicated-corpus retrain recorded NOT warranted).
