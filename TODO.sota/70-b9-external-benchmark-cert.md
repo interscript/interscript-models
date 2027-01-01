@@ -121,6 +121,18 @@ Measured (shipped artifact, inference only, own decode protocol; no GPU):
   dataset docs), so the published reference row shares the same corpus
   leak; the homograph subset leak is small (4 vs 5 of 212), PER is
   confounded.
+- **Training-disjoint subset row (issue #611; 226 rows outside the
+  model's train split — mana-tts 4, commonvoice 14, homograph 208;
+  excluded train-overlap 96/74/4, val/test overlap retained):**
+  `fas-phonemic-1.0` **PER 3.3744% / homograph accuracy 83.6538%
+  (174/208)** vs reproduced Homo-GE2PE **4.3976 / 76.4423 (159/208)** —
+  ahead on both (+1.02pp PER, +7.21pp homograph); the ordering holds
+  with the train overlap removed (full set +0.97pp / +7.08pp). Both
+  models are easier on the 174 overlap rows (PER 2.5370 / 3.4386, both
+  4/4 homographs). Disjoint from `fas-phonemic-1.0`'s train split only:
+  published Homo-GE2PE trains on full HomoRich (180/400), which still
+  covers 6/226 subset rows (4/1/1) — 220 outside both corpora. Full-set
+  row and its overlap caveat unchanged.
 - The earlier 77.34% ezafe-normalised SentenceBench row is superseded
   (local word-position-alignment protocol over 203 homograph rows).
 
@@ -129,10 +141,15 @@ GE2PE step failed on a Parsivar cwd path), `rhtse/6b36a75596fdc27e8a645bcf`
 (GE2PE 4.49.0 drift + overlap), `rhtse/6b36a86396fdc27e8a645d7d` (4.52.3
 reproduction experiment), `rhtse/6b36a93096fdc27e8a645f32` and
 `rhtse/6b36b44996fdc27e8a649520` (finalize: canonical 4.52.3 reproduction
-+ overlap + verdict, SHA256SUMS excluding verdict.json); predictions and
-provenance under
++ overlap + verdict, SHA256SUMS excluding verdict.json),
+`rhtse/6b36eda096fdc27e8a653912` (disjoint-subset rescore, issue #611);
+predictions and provenance under
 `hf://buckets/Interscript/isx-training/wo70-b9-persian-sentencebench/`
-(sha256 in RESULTS + `SHA256SUMS.txt`).
+(sha256 in RESULTS + `SHA256SUMS.txt`); disjoint-subset outputs
+(`fas-phonemic-1.0.disjoint.preds.jsonl` `a829e940…`,
+`homoge2pe-repro.disjoint.preds.jsonl` `7ea203a9…`, `verdict.json`
+`305a987a…`, `SHA256SUMS.txt` `cf88ddb5…`) under `.../disjoint-subset/`
+(top-level artifacts unchanged).
 
 ## Thai G2P rows — LANDED 2027-01-01 (issue #588)
 
