@@ -39,6 +39,13 @@ documented output variants:
                 which deletes matres lectionis letters (sensitivity row:
                 not skeleton-preserving; as-emitted + aligned-subset).
 
+The model can emit qamats qatan (U+05C7), which the pinned Nakdimon gold
+never contains and the reference positional parser does not consume as a
+niqqud mark. The benchmark records the literal as-emitted score and the
+Nakdimon reference's documented qq-folded comparison (U+05C7 -> U+05B8;
+DESIGN.md §4 / metrics.py NIQQUD_FOLD) as `qq_folded` (+ derived
+`<stem>.qqfold.preds.jsonl`); `qq_folded` is the fair anchor row.
+
 Predictions JSONL, provenance, SHA256SUMS and verdict land under
 `/ckpt/wo70-b9-heb-anchors`; the printed verdict carries metrics, counts
 and sha256s only — no Hebrew corpus text.
@@ -202,6 +209,10 @@ def main() -> int:
             }
             if "aligned_subset" in data:
                 entry["aligned_subset"] = data["aligned_subset"]
+            if "qamats_qatan" in data:
+                entry["qamats_qatan"] = data["qamats_qatan"]
+            if "qq_folded" in data:
+                entry["qq_folded"] = data["qq_folded"]
             anchor_entry["variants"][variant] = entry
         verdict["anchors"][anchor] = anchor_entry
 

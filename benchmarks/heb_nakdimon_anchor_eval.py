@@ -49,6 +49,20 @@ Pre/post-processing — the model's documented pipeline and its ambiguity
       output is not skeleton-preserving; the as-emitted positional
       score is reported with the count of altered documents and the
       metrics on the aligned (skeleton-preserving) subset.
+* **Output — qamats qatan (U+05C7).** The model's 29 ``nikud_classes``
+  include qamats qatan (``\\u05c7`` and dagesh+qamats-qatan), so it can
+  emit U+05C7. The pinned Nakdimon gold never contains U+05C7 (the v1
+  inventory types qamats qatan as plain qamats U+05B8), and the
+  Nakdimon reference parser consumes only U+05B0..U+05BB / U+05BC /
+  U+05C1 / U+05C2 as marks, so a predicted U+05C7 becomes a standalone
+  item and shifts the positional zip for the rest of the document.
+  The reference repository's documented treatment for comparing v2
+  output against v1-era gold is to fold qamats qatan onto qamats
+  (``DESIGN.md`` §4; ``metrics.py`` ``NIQQUD_FOLD``). Both numbers are
+  recorded: ``metrics`` is the literal as-emitted score; ``qq_folded``
+  is the score after rewriting the prediction's U+05C7 to U+05B8 (a
+  derived ``<stem>.qqfold.preds.jsonl`` is written when the model
+  emitted any U+05C7). ``qq_folded`` is the fair protocol-matched row.
 
 Usage:
   python benchmarks/heb_nakdimon_anchor_eval.py \\
@@ -103,6 +117,39 @@ VARIANT_MARKERS = {"keep-matres": "", "card-default": None}
 
 # The model repository's own remove_nikkud regex (BertForDiacritization.py).
 _MODEL_NIKKUD_RE = re.compile(r"[\u05B0-\u05BD\u05C1\u05C2\u05C7]")
+
+QAMATS = "\u05b8"
+QAMATS_QATAN = "\u05c7"
+
+
+def qq_fold(text: str) -> str:
+    """Fold qamats qatan (U+05C7) onto plain qamats (U+05B8).
+
+    This is the Nakdimon reference repository's documented comparison
+    transform for v2-inventory output against v1-era gold (DESIGN.md §4
+    "Inventories and qamats qatan"; metrics.py ``NIQQUD_FOLD`` /
+    ``Document(fold=True)``): the pinned gold types qamats qatan as plain
+    qamats and contains no U+05C7, and the reference positional parser
+    does not consume U+05C7 as a niqqud mark.
+    """
+    return text.replace(QAMATS_QATAN, QAMATS)
+
+
+def qq_report(pairs: list[tuple[nakdimon.GoldDoc, str]]) -> dict:
+    """Count predicted qamats qatan (U+05C7) marks across documents."""
+    per_doc = [pred.count(QAMATS_QATAN) for _doc, pred in pairs]
+    return {
+        "docs": len(per_doc),
+        "docs_with_qamats_qatan": sum(1 for c in per_doc if c),
+        "qamats_qatan_marks": sum(per_doc),
+    }
+
+
+def qqfold_path(out: Path) -> Path:
+    """Derived qq-folded predictions path: `<stem>.qqfold.preds.jsonl`."""
+    if out.name.endswith(".preds.jsonl"):
+        return out.with_name(out.name[: -len(".preds.jsonl")] + ".qqfold.preds.jsonl")
+    return out.with_name(out.stem + ".qqfold" + out.suffix)
 
 
 def sha256_file(path: Path) -> str:
@@ -398,6 +445,26 @@ def main(argv: list[str] | None = None) -> int:
     provenance["score_s"] = round(time.time() - t0, 1)
     provenance["metrics"] = {k: round(v * 100, 4) for k, v in metrics.items()}
     provenance["per_source_metrics"] = per_source_metrics(pairs)
+
+    qq = qq_report(pairs)
+    provenance["qamats_qatan"] = qq
+    if qq["qamats_qatan_marks"]:
+        folded = [(doc, qq_fold(pred)) for doc, pred in pairs]
+        folded_out = qqfold_path(args.out)
+        write_predictions(folded_out, folded)
+        folded_metrics = score_pairs(folded)
+        provenance["qq_folded"] = {
+            "note": (
+                "prediction U+05C7 (qamats qatan) folded to U+05B8 (qamats) before "
+                "scoring — the Nakdimon reference's documented v2-output vs v1-gold "
+                "comparison (DESIGN.md §4; metrics.py NIQQUD_FOLD)"
+            ),
+            "metrics": {k: round(v * 100, 4) for k, v in folded_metrics.items()},
+            "per_source_metrics": per_source_metrics(folded),
+            "predictions_file": folded_out.name,
+            "predictions_sha256": sha256_file(folded_out),
+        }
+
     if report["docs_altered"]:
         aligned = [
             (doc, pred)

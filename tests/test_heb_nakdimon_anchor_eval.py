@@ -176,6 +176,50 @@ def test_skeleton_report_counts_docs() -> None:
     }
 
 
+# --- qamats qatan fold -------------------------------------------------------
+
+
+def test_qq_fold_rewrites_only_qamats_qatan() -> None:
+    text = BET + QAMATS_QATAN + LAMED + QAMATS + DAGESH
+    assert A.qq_fold(text) == BET + QAMATS + LAMED + QAMATS + DAGESH
+    assert A.qq_fold(A.qq_fold(text)) == A.qq_fold(text)
+
+
+def test_qq_report_counts_marks_and_docs() -> None:
+    d0 = _doc("a", "0.txt", BET + LAMED)
+    d1 = _doc("a", "1.txt", BET + LAMED)
+    pairs = [
+        (d0, BET + QAMATS_QATAN + LAMED),
+        (d1, BET + QAMATS_QATAN + LAMED + QAMATS_QATAN),
+    ]
+    assert A.qq_report(pairs) == {
+        "docs": 2,
+        "docs_with_qamats_qatan": 2,
+        "qamats_qatan_marks": 3,
+    }
+    assert A.qq_report([(d0, BET + QAMATS + LAMED)])["qamats_qatan_marks"] == 0
+
+
+def test_qqfold_path_derives_from_preds_name() -> None:
+    assert A.qqfold_path(Path("model.keep-matres.preds.jsonl")) == Path(
+        "model.keep-matres.qqfold.preds.jsonl"
+    )
+    assert A.qqfold_path(Path("dir/model.preds.jsonl")) == Path("dir/model.qqfold.preds.jsonl")
+    assert A.qqfold_path(Path("dir/model.jsonl")) == Path("dir/model.qqfold.jsonl")
+
+
+def test_qamats_qatan_prediction_shifts_zip_until_folded() -> None:
+    # The reference parser does not consume U+05C7 as a niqqud mark: the bare
+    # prediction gets a standalone item and misaligns the rest of the doc;
+    # after qq_fold it compares item-for-item as a perfect prediction.
+    gold = BET + QAMATS + LAMED + QAMATS + FINAL_MEM + SHVA
+    pred = BET + QAMATS_QATAN + LAMED + QAMATS + FINAL_MEM + SHVA
+    raw = N.score_texts(pred, gold)
+    assert raw["dec"] < 1.0
+    folded = N.score_texts(A.qq_fold(pred), gold)
+    assert folded == {"dec": 1.0, "cha": 1.0, "wor": 1.0, "voc": 1.0}
+
+
 # --- scoring -----------------------------------------------------------------
 
 
