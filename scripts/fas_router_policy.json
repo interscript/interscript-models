@@ -1,0 +1,80 @@
+{
+ "issue": "585",
+ "status": "PROTOTYPE — owner-approved routing-policy candidate for the two-model fas-vocalized line; no release, no version, no shipped runtime integration",
+ "owner_decision": {
+  "date": "2027-01-01",
+  "decision": "adopt the default-crown asymmetric threshold policy (t=0.98) for per-input routing between fas-vocalized-base-1.0 and fas-vocalized-poetry-1.0",
+  "alternative_recorded": "pooled-optimal"
+ },
+ "default_policy": "default-crown",
+ "policies": {
+  "default-crown": {
+   "threshold": 0.98,
+   "kind": "default-crown asymmetric (safe default)",
+   "summary": "route to the poetry specialist only when the frozen input-only router score >= 0.98; otherwise route to the crown",
+   "why": "holds the clean docs register at 0.6841% row-mean CER (crown-only 0.6527%; pooled-optimal t=0.5 regresses clean docs to 1.1038%) while keeping 67.0% of the pooled per-row oracle gain on poetry + clean docs (poetry 0.195010 vs crown 0.297277; pooled 0.066027).",
+   "evidence": {
+    "poetry": {
+     "rows": 3497,
+     "cer_row_mean": 0.19501,
+     "routed_to_poetry_rows": 2447,
+     "routed_to_poetry_rate": 0.699743
+    },
+    "docs_clean": {
+     "rows": 7621,
+     "cer_row_mean": 0.006841,
+     "routed_to_poetry_rows": 11,
+     "routed_to_poetry_rate": 0.001443
+    },
+    "pooled_poetry_plus_docs_clean": {
+     "rows": 11118,
+     "cer_row_mean": 0.066027,
+     "oracle_gain_captured": 0.670134
+    }
+   }
+  },
+  "pooled-optimal": {
+   "threshold": 0.5,
+   "kind": "pooled-optimal (original prototype threshold)",
+   "summary": "route to the poetry specialist when the frozen input-only router score >= 0.5; maximizes pooled CER at the cost of the docs register",
+   "why": "lowest pooled CER (0.056938) and highest oracle capture (86.1%) but sends 177 / 7,621 clean docs rows (2.32%) to the specialist, regressing clean docs 0.6527% -> 1.1038% (+0.45 pp).",
+   "evidence": {
+    "poetry": {
+     "rows": 3497,
+     "cer_row_mean": 0.156969,
+     "routed_to_poetry_rows": 3309,
+     "routed_to_poetry_rate": 0.94624
+    },
+    "docs_clean": {
+     "rows": 7621,
+     "cer_row_mean": 0.011038,
+     "routed_to_poetry_rows": 177,
+     "routed_to_poetry_rate": 0.023225
+    },
+    "pooled_poetry_plus_docs_clean": {
+     "rows": 11118,
+     "cer_row_mean": 0.056938,
+     "oracle_gain_captured": 0.860749
+    }
+   }
+  }
+ },
+ "router": {
+  "variant": "nb_full",
+  "frozen_in": [
+   "scripts/fas_router.py",
+   "scripts/fas_router_lexicon.json"
+  ],
+  "threshold_sweep": {
+   "record": "docs/RESULTS.md WO585 threshold operating points",
+   "verdict": "hf://buckets/Interscript/isx-training/wo-585-fas-router/router-verdict.json threshold_sweep_primary",
+   "verdict_sha256": "a29f98eeba885ba8667b4bd4b9092d883ad0b2af02bd99ede19a22bb4fc232cc"
+  }
+ },
+ "source_anchors": [
+  "docs/RESULTS.md#wo585-persian-two-model-per-input-router-prototype-20270101-issue-585",
+  "TODO.sota/66-b5-persian-registers.md",
+  "interscript/interscript-models#585",
+  "interscript/interscript-models#641 (router prototype, merge 9862c78)"
+ ]
+}

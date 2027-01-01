@@ -6012,3 +6012,165 @@ docs full (so both docs rows come from one decode per model).
   poetry; docs clean 0.011038 with 177); overlap counts reproduce
   `portfolio-overlap/audit.json` exactly for all four pairs; the
   specialist rows and crown docs-clean row reproduce within +0.0001 pp.
+- **Owner decision follow-up (2027-01-01):** the two owner gates recorded
+  above were resolved by owner approval — see the next section
+  ("WO585 owner decision: default-crown routing policy adopted") for the
+  adopted policy, its API, and the colloquial-register slice.
+
+## WO585 owner decision: default-crown routing policy adopted (2027-01-01, issue #585)
+
+**Owner approval (2027-01-01, "approve all") resolved both owner gates of
+issue #585:** (a) adopt the per-input router prototype into the two-model
+`fas-vocalized` line under a **default-crown safe policy**, and (b) run a
+colloquial-register evaluation slice from the licence-clean/owner-approved
+source `cc-fa-web` (LicenseRef-CommonCrawl-Terms, owner-reviewed/accepted;
+OSCAR-fa suspended upstream). No release, tag, or version decision; the
+policy ships as a prototype-status API only (no runtime integration, no
+shipped-runtime change), and publication stays owner-gated.
+
+**Policy adopted — `default-crown` (t=0.98).** The frozen `nb_full`
+router (WO585 prototype above) is unchanged; the policy wraps it in an
+explicit named-policy API. `scripts/fas_router.py` now carries
+`RouterPolicy`/`POLICIES`/`DEFAULT_POLICY`, `route(text, policy=None)`
+defaulting to the owner-approved `default-crown` policy, `route_batch`,
+`evaluate_decision`, and a prototype command path
+(`python scripts/fas_router.py --policy default-crown "…"`,
+`--list-policies`). The named policy records (threshold, rationale,
+measured operating points, source anchors) live in
+`scripts/fas_router_policy.json`; the recorded alternative
+`pooled-optimal` (t=0.5) is available as `policy="pooled-optimal"` (the
+legacy `THRESHOLD` constant remains that t=0.5 boundary). PROTOTYPE
+status: no release/version, no runtime wiring.
+
+| policy | threshold | poetry CER (routed / 3,497) | docs clean CER (routed / 7,621) | pooled CER (11,118) | pooled oracle capture |
+|---|---|---|---|---|---|
+| **default-crown (adopted)** | **0.98** | **0.195010** (2,447) | **0.006841** (11) | **0.066027** | **67.0%** |
+| pooled-optimal (recorded) | 0.5 | 0.156969 (3,309) | 0.011038 (177) | 0.056938 | 86.1% |
+
+- **Why default-crown.** The specialist is 30.5× worse on clean docs and
+  2.0× better on poetry, so the threshold is an asymmetric-cost policy
+  choice. At t=0.98 the clean docs register is held at 0.6841% row-mean
+  CER (crown-only 0.6527%; +0.031 pp) while the poetry gate still gains
+  29.73% → 19.50% and the router keeps 67.0% of the pooled per-row oracle
+  gain (pooled 0.066027 vs crown-only 0.097979). The pooled-optimal t=0.5
+  point costs a 14× larger docs regression (+0.45 pp: 0.6527% → 1.1038%;
+  177 rows routed) for a 3.9 pp lower poetry CER (0.195010 → 0.156969);
+  recorded, not adopted. The
+  measurements are the WO585 prototype rows above (threshold sweep,
+  `router-verdict.json` sha256 `a29f98ee…`); no eval rows were used to
+  pick the threshold.
+- **Tests.** `tests/test_fas_router.py` (23 synthetic tests; no corpus
+  text) covers the policy registry/owner-decision record, the recorded
+  operating-point numbers for both policies, synthetic routing decisions
+  at both thresholds (`دل من در هوای توست` score 0.991636 → poetry under
+  both; `دل من در هوای تو است` score 0.973620 → crown under
+  default-crown, poetry under pooled-optimal; `دلم در هوای خانه است`
+  score 0.207605 → crown under both), custom-threshold boundaries, and
+  the CLI.
+
+### Colloquial-register slice (cc-fa-web): gold-free register probe
+
+**Source and licence.** Owner approval (2027-01-01) accepted `cc-fa-web`
+(LicenseRef-CommonCrawl-Terms, owner-reviewed/accepted for evaluation;
+OSCAR-fa remains upstream-suspended) for the colloquial-register
+evaluation slice. The corpus is NOT republished: per-row text stays on
+the private bucket
+(`hf://buckets/Interscript/isx-training/wo-585-fas-router/colloquial/`);
+counts and sha256 pins only in git (`conformance/wo585/manifest.json`).
+
+**Slice (pinned, deterministic).** 2,000 sentence-like rows (250 per
+shard × 8 pinned cc-fa-web shards; cc-fa-web manifest sha256
+`8b91273d…`, slice sha256 `95f78b50…`, slice manifest sha256
+`efeabeec…`): for each shard, documents at index % 16 == 0 in source
+order; per document its first line passing the pre-registered filter
+(terminal `.؟!`, 22–90 Arabic letters, ≤200 utf-8 bytes, ≥5 tokens,
+Arabic-letter fraction ≥ 0.6 of non-space, no URL); exact-text dedupe.
+Median 61 chars / 109 bytes / 12 tokens; terminal punctuation 1,336
+`.` / 452 `؟` / 212 `!`; 618 rows carry ZWNJ. **Decontam and overlap:**
+0 window hits / 0 exact-key hits vs both sides of the two pinned evals
+(14,471 acquisition-law windows); 0 exact hits / 0 window hits vs crown
+train (445,869) and Ganjoor poetry train (215,067) — all 2,000 rows
+overlap-free.
+
+**No vocalization gold → gold CER not computable.** cc-fa-web is raw web
+text: 61 harakat marks across 44 / 2,000 rows (density 0.000626) are
+sporadic orthographic marking, not a vocalization reference. The WO585
+per-row CER / oracle / selection-capture protocol therefore CANNOT be
+computed on this slice. Searches of the bucket and HF (fa-tagged dataset
+scan; full-text searches for Persian diacritized / harakat / vocalized
+corpora) found no licence-clean human-vocalized colloquial Persian gold;
+the only colloquial-register dataset carrying `diacritized_text` found
+(`Mousiol/fa_tts_dataset_studio`) has no licence metadata and synthetic,
+unverified diacritization provenance — not eligible without owner
+review (LLM-generated diacritics are excluded by the standing
+no-LLM-teacher law).
+
+**Gold-free probe (same decode protocol: greedy, MAXLEN 256, bs 16,
+bf16; crown `9c4f8ac7…`, specialist `4472bbf3…`; job
+`rhtse/6b37449696fdc27e8a659cf1`, a100-large, 789.9 s).** Router
+decisions use the frozen `nb_full` router at the owner-approved
+`default-crown` policy (t=0.98) and the recorded `pooled-optimal`
+alternative (t=0.5).
+
+| system | routed to poetry | skeleton-edit CER | exact skeleton | mark density | output len ratio | exact match vs crown | mean char dist vs crown |
+|---|---|---|---|---|---|---|---|
+| crown-only | 0 / 2,000 | 0.001666 | 0.9515 | 0.315809 | 1.242 | 1.000 | 0.000 |
+| poetry-only | 2,000 / 2,000 | 0.002859 | 0.9600 | 0.022788 | 1.020 | 0.000 | 0.207603 |
+| router default-crown (t=0.98) | **2 / 2,000 (0.10%)** | 0.001666 | 0.9515 | 0.315676 | 1.242 | 0.999 | 0.000197 |
+| router pooled-optimal (t=0.5) | 32 / 2,000 (1.60%) | 0.001698 | 0.9510 | 0.312568 | 1.239 | 0.984 | 0.002796 |
+
+- **Router scores on colloquial/web inputs:** mean 0.029001, median
+  0.001043, p90 0.042666, p95 0.124361, p99 0.723751, max 0.992732;
+  32 rows ≥ 0.5 and 2 rows ≥ 0.98. Colloquial/web scores docs-like
+  (docs clean: mean 0.032267, 2.32% ≥0.5, 0.14% ≥0.98; poetry gate: mean
+  0.920664, 94.62% ≥0.5, 69.97% ≥0.98). Default-crown routes 0.10%
+  (2 rows) — comparable to clean docs (0.14%) and 16× below the
+  pooled-optimal policy's 1.60% (clean docs 2.32% at t=0.5). The two
+  routed rows carry classical/religious phrasing (scores 0.9831 and
+  0.9927) — the register the specialist exists for. (Score distributions
+  for the pinned splits recomputed locally with the committed
+  `scripts/fas_router.py`: poetry 3,309 ≥0.5 / 2,447 ≥0.98; docs clean
+  177 / 11 — reproducing the WO585 operating points exactly.)
+- **Cross-model behavior:** crown and specialist outputs never match
+  exactly on colloquial rows (0.000 exact match; mean normalized char
+  distance 0.207603) and the specialist vocalizes sparsely (mark density
+  0.022788 vs crown 0.315809; output length ratio 1.020 vs 1.242). This
+  mirrors pinned docs-clean behavior (specialist mark density 0.03261,
+  mean distance 0.2014, 19.93% CER vs crown 0.65%): on modern web text
+  the specialist behaves docs-like, so misrouting colloquial rows to it
+  is the asymmetric risk the default-crown policy bounds. Skeleton
+  preservation is high for both (exact skeleton 95.15% crown / 96.00%
+  specialist; skeleton-edit CER 0.001666 / 0.002859 — an
+  input-preservation measure, NOT diacritic accuracy: stripping marks
+  hides a wrong vocalization; on clean docs poetry-only has 19.93% CER
+  at ~0.01% skeleton edits). Overlap-free subset = the full slice (all
+  2,000 rows free of both trains; identical numbers).
+- **Protocol cap:** 8 crown and 1 specialist outputs reached the
+  256-byte generation cap (`max_new_tokens=256`, the lineage protocol
+  limit) — recorded, not a slice-quality signal.
+- **Exact remaining gate:** a **human-vocalized colloquial gold slice**
+  for the WO66/B5 register-hold CER acceptance — e.g. human vocalization
+  of the pinned 2,000-row slice (private bucket) or of the CC-BY-4.0
+  `shenasa/persian-colloquial-read-speech` 30-prompt set — reviewed
+  against licence/reposting terms; then decode both checkpoints + router
+  on it under the WO585 lineage protocol and fill the crown-only /
+  poetry-only / oracle / router CER rows. No release, tag, or version
+  ships from this record; publication remains owner-gated.
+
+**Provenance (colloquial slice).**
+
+- **Jobs:** slice build `rhtse/6b37445b8ed4b5948fa2c6b6` (cpu-xl, 18.4 s,
+  `scripts/wo585_fas_colloquial_slice_hf.py`); inference
+  `rhtse/6b37449696fdc27e8a659cf1` (a100-large, 789.9 s,
+  `scripts/wo585_fas_colloquial_infer_hf.py`); analysis
+  `rhtse/6b3747e68ed4b5948fa2cbd7` (cpu-xl, 44.8 s,
+  `scripts/wo585_fas_colloquial_analyze_hf.py`).
+- **Outputs (private bucket `wo-585-fas-router/colloquial/`; per-row
+  text never in git):** `cc-fa-web-colloquial-eval.jsonl` sha256
+  `95f78b50…` (829,325 B); `manifest.json` `efeabeec…`; `overlap.json`
+  `de66f23e…`; `infer-verdict.json` `c0f8379a…`;
+  `colloquial-verdict.json` `b6674424…`; `preds/crown-colloquial.jsonl`
+  `67f6aac9…`, `preds/poetry-colloquial.jsonl` `ea840ed5…`; `frozen/`
+  router copy (`fas_router.py` `d58ad187…`, lexicon `dac241b9…`,
+  policy `4b8c8b44…`); `SHA256SUMS.txt`.
+- **Slice record in git (counts only):** `conformance/wo585/manifest.json`.

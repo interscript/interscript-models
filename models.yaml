@@ -1263,6 +1263,22 @@ models:
       - {name: docs_cer_row_mean_historical, value: 0.603, source: interscript-models models.yaml fas-vocalized-base-1.0 entry (instrument finding in WO94 ledger models#496)}
     parity: {samples: 600, cer_delta: 0.0769}
     license: BSD-3-Clause
+    note: >-
+      Two-model fas-vocalized line (crown = general/default model beside the
+      poetry specialist fas-vocalized-poetry-1.0). Owner-approved per-input
+      routing policy (2027-01-01, issue #585): default-crown asymmetric
+      threshold t=0.98 on the frozen input-only nb_full router
+      (scripts/fas_router.py + scripts/fas_router_policy.json; PROTOTYPE, no
+      runtime wiring, no release/version): poetry gate 0.195010 (2,447/3,497
+      routed), clean docs 0.006841 (11/7,621 routed), pooled 0.066027, 67.0%
+      pooled oracle-gain capture. Recorded alternative pooled-optimal t=0.5:
+      poetry 0.156969, clean docs 0.011038, pooled 0.056938 (86.1% capture).
+      Colloquial-register slice: pinned 2,000-row cc-fa-web slice
+      (LicenseRef-CommonCrawl-Terms owner-approved for evaluation; corpus
+      not republished) decoded as a gold-free probe — default-crown routes
+      0.10% to the specialist; gold-CER acceptance remains gated on a
+      human-vocalized colloquial gold slice. Source:
+      interscript/interscript-models docs/RESULTS.md#wo585-owner-decision-default-crown-routing-policy-adopted-20270101-issue-585
   urd-vocalized-int8static-1.0:
     task: diacritization
     scripts: [Arab, Arab]
@@ -1357,3 +1373,18 @@ models:
       - {name: ganjoor_val_cer_row_mean, value: 0.037071, source: isx-training:/run-101-fas-poetry-specialist/verdict.json (WO99) (interscript-models docs/RESULTS.md#wo99-fas-vocalized-poetry-10-ship-poetry-register-specialist-beside-the-crown-2026-12-22)}
     parity: {samples: 600, cer_delta: 0.0184}
     license: BSD-3-Clause
+    note: >-
+      Poetry-register specialist beside the crown fas-vocalized-base-1.0.
+      Owner-approved per-input routing policy (2027-01-01, issue #585):
+      default-crown t=0.98 (route to this specialist only when the frozen
+      input-only nb_full router score >= 0.98; alternative pooled-optimal
+      t=0.5 recorded); prototype API only (scripts/fas_router.py +
+      scripts/fas_router_policy.json), no release/version/runtime wiring.
+      Operating points: on the poetry gate the specialist routes 0.195010
+      row-mean CER under default-crown (2,447/3,497) and 0.156969 under
+      pooled-optimal; clean docs stay 0.006841 at t=0.98 (11/7,621 routed)
+      vs 0.011038 at t=0.5 (177/7,621). Colloquial cc-fa-web gold-free
+      probe: router routes 0.10% to the specialist; specialist behaves
+      docs-like on colloquial web text (0 exact match vs crown; mark
+      density 0.023 vs 0.316). Source:
+      interscript/interscript-models docs/RESULTS.md#wo585-owner-decision-default-crown-routing-policy-adopted-20270101-issue-585
