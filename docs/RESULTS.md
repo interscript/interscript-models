@@ -4291,6 +4291,17 @@ train-overlap words vs 37.58% on the 6,790 unseen words** — the 42.83%
 headline is inflated by word overlap, and the weakness on unseen
 compounds is larger than the headline suggests.
 
+**Overlap correction (2027-01-01, issue #624; portfolio audit #612).**
+The audit above measured overlap against the v1 lexicon train
+(`run-080-thai-lexicon/tha-phonemic-train.jsonl`, 28,644 rows); the
+shipped `tha-phonemic-1.0` (run-080-thai-lex-v6a) trained on the v5
+corpus (`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl`, 92,669
+rows; 27,621 of the 28,644 v1 words included). Against the actual
+training corpus the overlap is **2,519 / 8,076 test words (31.19%;
+overlap-free 5,557)** and **3,115 / 10,055 validation words (30.98%;
+overlap-free 6,940)**; the 15.92% / 15.41% figures are a v1-train lower
+bound. See "Evaluation-integrity portfolio audit (2027-01-01)".
+
 **Verdict.** On the public PyThaiNLP thai-g2p-v4 split the shipped
 `tha-phonemic-1.0` is **well behind** the dataset authors' model on the
 validation split (39.57% vs 88.29% exact match) and scores 42.83% exact
