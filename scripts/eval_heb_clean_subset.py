@@ -44,7 +44,14 @@ Usage (HF Job; hebrew-v4 dataset at /data-hebrew, bucket at /ckpt):
       --zip /tmp/heb-vocalized-plane-2.0.zip \\
       --data-dir /data-hebrew --out-dir /ckpt/heb-eval-623 \\
       --out /ckpt/heb-eval-623/rescore-plane-2.0.json \\
-      --workers 12
+      --preds-out /ckpt/heb-eval-623/preds/heb-vocalized-plane-2.0.jsonl
+
+The plane artifact eval is a single process with the runtime's default
+ORT thread pool (the run-021 protocol; ~0.5 s/window on the crown rows).
+Do not fork a worker pool around PlaneModel: onnxruntime was imported in
+the parent and the forked-pool variant thrashed/hung (job
+rhtse/6b36fe9296fdc27e8a655971, cancelled after 26 min with no output;
+a single-process probe measured 1.3 s for 3 windows on cpu-upgrade).
 """
 
 from __future__ import annotations
@@ -443,19 +450,6 @@ def run_saved(args: argparse.Namespace) -> int:
 # plane subcommand (artifact-level crown protocol)
 # ---------------------------------------------------------------------------
 
-_WORKER_MODEL = None
-
-
-def _worker_init(zip_path: str) -> None:
-    global _WORKER_MODEL
-    from interscript.ml.plane import PlaneModel
-
-    _WORKER_MODEL = PlaneModel.from_zip(Path(zip_path).read_bytes())
-
-
-def _worker_translate(text: str) -> str:
-    return _WORKER_MODEL.translate(text)
-
 
 def run_plane(args: argparse.Namespace) -> int:
     from interscript.ml.plane import PlaneModel
@@ -472,22 +466,12 @@ def run_plane(args: argparse.Namespace) -> int:
     log(f"model={args.model_id} zip_sha={zip_sha[:12]} windows={len(all_windows)}")
 
     t0 = time.time()
-    if args.workers > 1:
-        import multiprocessing as mp
-
-        ctx = mp.get_context("fork")
-        chunksize = max(1, len(all_windows) // (args.workers * 8))
-        with ctx.Pool(
-            args.workers, initializer=_worker_init, initargs=(str(zip_path),)
-        ) as pool:
-            preds = list(pool.imap(_worker_translate, all_windows, chunksize=chunksize))
-    else:
-        model = PlaneModel.from_zip(data)
-        preds = []
-        for i, w in enumerate(all_windows, 1):
-            preds.append(model.translate(w))
-            if i % 200 == 0:
-                log(f"[gen] {i}/{len(all_windows)}")
+    model = PlaneModel.from_zip(data)
+    preds = []
+    for i, w in enumerate(all_windows, 1):
+        preds.append(model.translate(w))
+        if i % 200 == 0:
+            log(f"[gen] {i}/{len(all_windows)} ({time.time() - t0:.1f}s)")
     generate_s = round(time.time() - t0, 1)
 
     rows = score_plan(targets, plans, preds)
@@ -523,7 +507,6 @@ def run_plane(args: argparse.Namespace) -> int:
         "windows": len(preds),
         "manifest_sha256": sha256_file(manifest_path),
         "test_sha256": TEST_SHA256,
-        "workers": args.workers,
         "generate_s": generate_s,
         "metrics": metrics,
     }
@@ -571,7 +554,6 @@ def main(argv: list[str] | None = None) -> int:
     p_plane.add_argument("--manifest", type=Path, default=None)
     p_plane.add_argument("--out", type=Path, default=None)
     p_plane.add_argument("--preds-out", type=Path, default=None)
-    p_plane.add_argument("--workers", type=int, default=1)
     p_plane.set_defaults(func=run_plane)
 
     args = parser.parse_args(argv)
