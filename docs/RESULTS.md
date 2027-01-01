@@ -4547,8 +4547,8 @@ Issue #612: counts-only train-vs-eval overlap audit across every `models.yaml` e
 
 | Model(s) | Eval split (rows) | Overlap count / rate | Subset effect or gate | Source |
 |---|---|---|---|---|
-| `ara-vocalized-1.0`; `ara-vocalized-small-1.0`/`-int8`; `small-2.0`/`-int8`; `small-2.1`/`-int8`/`-fp16`/`-int8static`; `layerdrop-1.0`/`-int8`/`-int4` | SadeedDiac-25 (1,200) vs r5-units train (600,000 units) | exact 0 / 1,200 (0.00%); windows 236 / 11,945 windows (1.98%), 63 rows (5.25%) | **Material (>1% rows):** window-decontaminated Sadeed subset + re-score → #622. Overlap-free 1,137 / 1,200 (94.75%) | audit `ara-sadeed-vs-r5`; WO101 lineage |
-| `ara-vocalized-2.0`/`-int8`; `ara-vocalized-plane-1.0`; `ara-vocalized-plane-large-1.0` | SadeedDiac-25 (1,200) vs r7 train (614,386 units) | exact 1 / 1,200 (0.08%); windows 937 / 11,945 windows (7.84%), 147 rows (12.25%) | **Material (>1% rows):** extra 84 rows / 701 windows first-hit `wikinews2014_gold.txt` (400 lines); `news.txt` 0 → #622. Overlap-free 1,053 / 1,200 (87.75%) | audit `ara-sadeed-vs-r7`; WO101 lineage |
+| `ara-vocalized-1.0`; `ara-vocalized-small-1.0`/`-int8`; `small-2.0`/`-int8`; `small-2.1`/`-int8`/`-fp16`/`-int8static`; `layerdrop-1.0`/`-int8`/`-int4` | SadeedDiac-25 (1,200) vs r5-units train (600,000 units) | exact 0 / 1,200 (0.00%); windows 236 / 11,945 windows (1.98%), 63 rows (5.25%) | **Material (>1% rows):** resolved in #622 — clean-subset rows in "SadeedDiac-25 overlap-free clean-subset re-evaluation" below; overlap-free 1,137 / 1,200 (94.75%) | audit `ara-sadeed-vs-r5`; WO101 lineage |
+| `ara-vocalized-2.0`/`-int8`; `ara-vocalized-plane-1.0`; `ara-vocalized-plane-large-1.0` | SadeedDiac-25 (1,200) vs r7 train (614,386 units) | exact 1 / 1,200 (0.08%); windows 937 / 11,945 windows (7.84%), 147 rows (12.25%) | **Material (>1% rows):** extra 84 rows / 701 windows first-hit `wikinews2014_gold.txt` (400 lines); `news.txt` 0 — resolved in #622 (clean-subset rows below; gold file = public QCRI WikiNews-2014 benchmark, shared-source not Sadeed-derived). Overlap-free 1,053 / 1,200 (87.75%) | audit `ara-sadeed-vs-r7`; WO101 lineage |
 | `ara-vocalized-news-1.0`; `ara-diac-news-1.1` (withdrawn) | SadeedDiac-25 (1,200) vs qcri-wiki.jsonl (181,404 paragraphs) | exact 0 / 1,200 (0.00%); windows 0 / 11,945 windows (0.00%), 0 rows (0.00%) | Clean | audit `ara-sadeed-vs-news-silver` |
 | `ara-vocalized-1.0`; `ara-vocalized-2.0`/`-int8`; `plane-1.0`; `plane-large-1.0` | WikiNews-2024 multiref (356) vs r5 / r7 trains | exact 0 / 356 (0.00%) and 0 / 2,183 windows (0.00%) vs both r5 and r7 trains | Clean (OOD split); news-silver train: 1/356 exact (0.28%, 7-char row), 0 windows | audit `ara-wikinews-vs-r5`, `ara-wikinews-vs-r7`, `ara-wikinews-vs-news-silver` |
 | Hebrew crown models: `heb-vocalized-1.0`, `1.1`, `small-1.0`, `plane-1.0`/`2.0`/`3.0`, `int8static-1.1`; `multi-vocalized-base-1.0` (he fold) | hebrew-v4 test (1,864) vs train (50,433) | exact 46 / 1,864 (2.47%); windows 55 / 8,246 windows (0.67%), 38 rows (2.04%) | **Material (>1% exact rows):** 42/46 exact-hit rows <40 chars, 2 rows ≥80 (max 111); clean crown subset + re-score → #623. Overlap-free 1,784 / 1,864 (95.71%); external Nakdimon audit 0 hits | audit `heb-crown-test-vs-train`; `heb-b9-overlap` |
@@ -4751,7 +4751,7 @@ not covered by an existing issue and are filed as follow-ups referencing
   `39c11d6c156062a4029823666337636e6da292c6e405e2f76deb928a53d0e943`;
   `wo94-docs-instrument/docs-test-clean/manifest.json` sha256
   `3898b801088d87b3a556a2c80a96831862bdab7da2e787f3a6411f70d484dd2a`.
-- **Follow-ups:** #620 resolved by PR #631 (7,590-row Urdu skeleton-disjoint re-evaluation; WO70 B9 section below); #621 resolved (Persian grapheme-disjoint/overlap-free re-evaluation, PR #630); #623 resolved (Hebrew crown clean-subset rows, PR #629); #624 resolved (training-disjoint Thai row, PR #626); #610 resolved by PR #619 (audit comment added); #611 resolved by PR #618; #622 (Arabic SadeedDiac-25 window overlap) in progress.
+- **Follow-ups:** #620 resolved by PR #631 (7,590-row Urdu skeleton-disjoint re-evaluation; WO70 B9 section below); #621 resolved (Persian grapheme-disjoint/overlap-free re-evaluation, PR #630); #623 resolved (Hebrew crown clean-subset rows, PR #629); #624 resolved (training-disjoint Thai row, PR #626); #610 resolved by PR #619 (audit comment added); #611 resolved by PR #618; #622 resolved by PR #632 (Arabic SadeedDiac-25 overlap-free clean-subset rows; section below).
 
 ## WO70 B9 — Hebrew crown eval overlap: clean crown-test subsets and clean-subset DER rows (issue #623) (2027-01-01)
 
@@ -5231,3 +5231,207 @@ full < overlap.
   `interscript_ml.Model` gained an optional `intra_op_num_threads`
   keyword (default unchanged). No corpus text in logs, PRs, issues, or
   docs; no LLM teachers; no RL.
+
+## SadeedDiac-25 overlap-free clean-subset re-evaluation (2027-01-01, issue #622)
+
+Follow-up to the evaluation-integrity portfolio audit (issue #612): the
+in-domain SadeedDiac-25 benchmark (1,200 paragraphs) shares 40-character
+normalized letter windows (stride 20, the WO92 decontamination rule)
+with the shipped Arabic diacritization training corpora — 63 / 1,200
+rows vs the r5-units train (5.25%) and 147 / 1,200 rows vs the r7 mix
+(12.25%; the extra 84 rows / 701 windows all from the 400-line
+`wikinews2014_gold.txt`). This section pins the overlap-free subsets
+and re-scores the affected models on them under the unchanged protocol.
+Counts and hashes only; no corpus text.
+
+**Clean subsets.** `scripts/build_ara_sadeed_clean_subset.py` (HF job
+`rhtse/6b3702d28ed4b5948fa27952`, cpu-performance, wall 72.5 s; output
+`hf://buckets/Interscript/isx-training/wo101-ara-sadeed-622/`).
+Normalization and window rule are the audit's pinned method, imported
+verbatim from `scripts/portfolio_overlap_audit.py`: NFC + Arabic mark
+strip + whitespace collapse over the visible input side; 40-char
+windows at stride 20 over the letter stream; strings under 40 chars
+have no windows. Clean = no exact normalized-row hit and no window hit
+against the named train files.
+
+| subset | train files (rows) | clean rows | excluded | exact rows | windows hit | max hit/row |
+|---|---|---|---|---|---|---|
+| `ara-sadeed-vs-r5` | domain.txt 500,000 + replay.txt 100,000 | **1,137 / 1,200 (94.75%)** | 63 (5.25%) | 0 | 236 / 11,945 (1.98%) | 13 |
+| `ara-sadeed-vs-r7` | r5-units + news.txt 13,986 + wikinews2014_gold.txt 400 | **1,053 / 1,200 (87.75%)** | 147 (12.25%) | 1 | 937 / 11,945 (7.84%) | 20 |
+
+First-hit attribution reproduces the audit exactly: r5 `domain.txt` 32
+rows / 37 windows and `replay.txt` 31 / 199; r7 adds
+`wikinews2014_gold.txt` 84 rows / 701 windows / 1 exact, `news.txt` 0.
+The r7 clean subset is the r5 clean subset minus the 84 gold-hit rows.
+By Sadeed source split (`filename` column: Fadel_test.txt 600,
+Our-Benchmark.csv 454, WikiNewsTruth.txt 146): the 63 r5-units-overlap
+rows are 61 Fadel_test.txt + 2 Our-Benchmark.csv (0 WikiNewsTruth.txt);
+the 84 gold-overlap rows are all from the 146-row WikiNewsTruth.txt
+split.
+
+Artifacts: `manifest.json` sha256
+`0365fa8f364d9e0356d0ebe62f6273773f13af5ee6c89be6e3534c09ea230724`,
+`clean-indices-r5.json` sha256
+`5a68ba1ad13455f494e744037cf0fa04df259f765b9d77916e88c6f35014bb3a`
+(1,137 row indices), `clean-indices-r7.json` sha256
+`2243526570fb59f21b5b91d60c522831d303a186c0a947b6d60efc8bd04770d5`
+(1,053 row indices), `wikinews2014-gold-overlap.json` sha256
+`e7f4cdfa14aa016314297ab3e2109f50326439dfed418f6e501bacf5b7ad991c`,
+`SHA256SUMS.txt` sha256
+`58d9592fe3646ce287f5787a997ec04f73a415bdb377acd57bafa7e6ac885b3b`.
+The scan cross-checks the pinned `portfolio-overlap/audit.json` (sha256
+`463c8f53148f8f94a692265f8ae0de2548b8612603dbb649643561bda4dfeb89`)
+counts exactly for both pairs.
+
+**wikinews2014_gold.txt duplication finding.** The 400-line
+`wikinews2014_gold.txt` (r7 mix) is the public QCRI WikiNews-2014
+benchmark `WikiNews_Benchmarks/WikiNews_2014.txt.diac`
+(Abubakr17/advancing-arabic-diacritization) verbatim after whitespace
+normalization: bucket sha256
+`0022a7b5eb3d188017e087cb8413bad14ee8ea065359d67d49192010e516455f`
+(400 lines, 308,329 B) equals the sha256 of the stripped-LF form of the
+upstream file (raw sha256
+`aa6ac8a6efc2aabef0e41c6616154b531103ad60f0e3d262b698ffb54b14edfa`,
+308,729 B, 400 CRLF terminators; 400/400 lines identical). Every one of
+the 84 overlapping Sadeed rows (701 gold windows, 1 exact row) is from
+Sadeed's 146-row WikiNewsTruth.txt source split; the gold file has 0
+exact and 0 window overlap with WikiNews-2024 multiref (356 rows, 2,183
+windows), and `news.txt` (13,986 lines) has 0 overlap with Sadeed.
+Reading: **shared-source overlap, not a Sadeed-derived leak** — the
+gold file is an independent public WikiNews-2014 benchmark that
+predates our r7 mix, and SadeedDiac-25's MSA WikiNews paragraphs draw
+from the same WikiNews source pool (the r5-units overlap of 63 rows is
+likewise shared-source: 61 Fadel_test.txt + 2 Our-Benchmark.csv). Owner
+decision open: whether to drop `wikinews2014_gold.txt` from the next
+Arabic training mix — dropping it removes the 84-row / 701-window r7
+increment (r7 clean would equal r5 clean, 1,137 rows) at the cost of
+400 human-gold news lines (0.065% of the 614,386-unit r7 mix; the
+r5-units overlap of 63 rows remains). The overlap-free rows below are
+the honest numbers in the meantime.
+
+**Re-scored rows — same predictions as the reported full set.**
+`scripts/eval_ara_sadeed_clean.py --mode reuse` (HF job
+`rhtse/6b3702d28ed4b5948fa27952`, cpu-performance, reuse wall 10.5 s):
+the published per-paragraph prediction files behind the reported
+numbers (GitHub release `frontier-predictions-v1`, sha256-verified) are
+re-scored full-set as an alignment check — every recorded full-set
+value is reproduced exactly — then restricted to the clean subset.
+Protocol unchanged: windowed zero-skip (1,400-byte word-boundary
+windows; all 1,200 Sadeed paragraphs are ≤1,310 bytes = one window),
+greedy, haraqat projection, Misraj evaluator (Total DER with case
+endings; Morphological DER). "overlap rows" = the excluded rows' own
+DER. The four student families cover the student entries (the quantized
+variants carry the same reported `der_student_fullset` source — the
+fp32-class prediction run); the r6 teacher row (`ara-vocalized-1.0`)
+is the checkpoint row in the next table.
+
+| model row(s) | full-set Total DER (published; rescore) | clean-subset Total DER | Δ | overlap rows DER | clean Morph DER |
+|---|---|---|---|---|---|
+| `ara-vocalized-small-1.0` / `-int8` | 8.259; 8.2576 | **8.5155** (n=1,137) | +0.2579 | 3.8683 | 6.2821 |
+| `ara-vocalized-small-2.0` / `-int8` | 5.0821 | **5.2336** (n=1,137) | +0.1515 | 2.5068 | 3.4226 |
+| `ara-vocalized-small-2.1` / `-int8` / `-fp16` / `-int8static-2.1` | 4.5701 | **4.7094** (n=1,137) | +0.1393 | 2.2105 | 2.9353 |
+| `ara-vocalized-layerdrop-1.0` / `-int8` / `-int4` | 5.784 | **5.9313** (n=1,137) | +0.1473 | 3.2837 | 3.6386 |
+| r6 teacher in-run reference (`run-002` teacher column) | 2.5997 (r6 verdict row 2.5793) | **2.6762** (n=1,137) | +0.0765 | 1.2975 | 1.6024 |
+| r7 teacher in-run reference (`run-006` teacher column) | 2.2890 (r7 verdict row 2.2864) | **2.3930** (n=1,053) | +0.1040 | 1.6376 | 1.4081 |
+
+The overlap rows are markedly easier than the clean rows for every
+family (1.30–3.87 Total DER on the 63 r5-overlap rows vs 2.68–8.52
+clean): the r5-text student rows are inflated by **+0.14 to +0.26 pp**
+on the full SadeedDiac-25 benchmark, the in-run teacher references by
++0.08 (r6) / +0.10 (r7) pp. Ordering is unchanged on the clean subset:
+small-2.1 4.71 < small-2.0 5.23 < layerdrop 5.93 < small-1.0 8.52.
+
+**Re-scored rows — teacher checkpoints.** The r6/r7 teacher rows (`ara-vocalized-1.0`,
+`ara-vocalized-2.0` / `-int8`) have no surviving per-paragraph
+prediction file. `scripts/eval_ara_sadeed_teachers.py` (HF job
+`rhtse/6b37032c8ed4b5948fa279ca`, a100-large) runs the exact published
+teacher eval loop (`train_arabic_r6.py` / `train_arabic_r7.py`: batch-8
+greedy bf16 decode, tokenizer max_length 1600, `max_new_tokens=3200`,
+haraqat projection, Misraj evaluator) on the pinned
+`teachers-arabic-v1` checkpoints (`run-006-morph` = r6 teacher;
+`run-007-news` = r7 teacher) over all 1,200 paragraphs.
+
+| model | full-set Total DER (published; rerun) | clean-subset Total DER | Δ | overlap rows DER | clean Morph DER |
+|---|---|---|---|---|---|
+| `ara-vocalized-1.0` (r6 teacher, checkpoint rerun) | 2.5793; 2.5979 | **2.6739** (n=1,137) | +0.0760 | 1.3055 | 1.6014 |
+| `ara-vocalized-2.0` / `-int8` (r7 teacher, checkpoint rerun) | 2.2864; 2.2881 | **2.3925** (n=1,053) | +0.1044 | 1.6344 | 1.4091 |
+
+**Plane artifacts.** Both plane models ship int8 ONNX artifacts with no
+surviving per-row prediction file; `scripts/eval_ara_sadeed_clean.py
+--mode artifact` decodes the shipped zips (sha256-verified from
+models.yaml) through `interscript.ml.plane.PlaneModel` on all 1,200
+rows under the same windowed protocol (8 workers, cpu-performance:
+plane-1.0 596.7 s, plane-large 2,524.6 s).
+
+| model | full-set Total DER (published; artifact) | clean-subset Total DER (n=1,053) | Δ | overlap rows DER | clean Morph DER |
+|---|---|---|---|---|---|
+| `ara-vocalized-plane-1.0` | 3.5905; 3.6087 | **3.7032** | +0.0945 | 3.0169 | 2.2935 |
+| `ara-vocalized-plane-large-1.0` | 2.7397; 2.7473 | **2.8666** | +0.1193 | 1.9995 | 1.7575 |
+
+Artifact-level full-set rescores sit within +0.008–0.018 pp of the
+published checkpoint rows (plane-large Total WER 8.6586 vs published
+8.6083), so the artifact-level clean-subset rows are directly
+comparable. The quantized seq2seq student artifacts are not separately
+decoded: their reported `der_student_fullset` rows are the fp32-class
+prediction values re-scored above (same source), and CPU ONNX decode of
+a 300M artifact measures ~10–25 s/row single-process — the same-source
+rows are both the correct comparison and far cheaper.
+
+**Provenance.**
+
+- **Jobs:** clean-subset manifest + reuse rescore + plane artifact
+  decode `rhtse/6b3702d28ed4b5948fa27952` (cpu-performance, wall
+  3,122.0 s: builder 72.5 s; reuse 10.5 s; plane-1.0 596.7 s;
+  plane-large 2,524.6 s); teacher checkpoint rerun
+  `rhtse/6b37032c8ed4b5948fa279ca` (a100-large, wall 7,433 s:
+  ara-vocalized-1.0 4,479.4 s; ara-vocalized-2.0 2,795.1 s).
+- **Outputs:** `hf://buckets/Interscript/isx-training/wo101-ara-sadeed-622/`
+  (counts and hashes only; no corpus text): `manifest.json` sha256
+  `0365fa8f364d9e0356d0ebe62f6273773f13af5ee6c89be6e3534c09ea230724`;
+  `clean-indices-r5.json` sha256
+  `5a68ba1ad13455f494e744037cf0fa04df259f765b9d77916e88c6f35014bb3a`;
+  `clean-indices-r7.json` sha256
+  `2243526570fb59f21b5b91d60c522831d303a186c0a947b6d60efc8bd04770d5`;
+  `wikinews2014-gold-overlap.json` sha256
+  `e7f4cdfa14aa016314297ab3e2109f50326439dfed418f6e501bacf5b7ad991c`;
+  `SHA256SUMS.txt` sha256
+  `58d9592fe3646ce287f5787a997ec04f73a415bdb377acd57bafa7e6ac885b3b`.
+  Reuse verdicts: `verdict-reuse-ara-vocalized-small-1.0.json` sha256
+  `f9de66d60be792f7c020b1edbc2158da562819d764a321750851b52aa698af23`,
+  `…small-2.0.json` `725df18498e340d82899c9bac37b1aa136de3cb3bd1a11b2ecb26e054e61d7ec`,
+  `…small-2.1.json` `b016bf67ea4ecc913a243a416f7e4d856d8f8f590a9aa31c8105b5aac628fcc7`,
+  `…layerdrop-1.0.json` `9a932eb20f1f8f0698680e4b4725999ed66df67dc66256e6e0d4ae6d570b8d34`,
+  `…1.0-inrun-teacher.json` `503cab90dad0540cb204e89665f973ea3219d3e46b9649af09a9f945ed62fcfc`,
+  `…2.0-inrun-teacher.json` `162068a225675b72ac281c3183298840d9be50dfed95f6214b1a2eb5c6924012`.
+  Teacher verdicts: `verdict-teacher-ara-vocalized-1.0.json` sha256
+  `03c7bc82ceb07eeb738f5739494e55cc1ee425bf4f1585c0a3796a4b2a682aec`,
+  `…2.0.json` `9705d0e8d5e15c180e209a419a67ec1f47f6394714aa77d495e4da204f938943`.
+  Plane verdicts: `verdict-artifact-ara-vocalized-plane-1.0.json` sha256
+  `eb2e0fcb33267460422099e62d59a46caf1d03cc802e592ba26ced4c65d90199`,
+  `…plane-large-1.0.json` `8c5beff9d40cbdc1885b7966ce23ef4104d7cddda30ac60bd4e2c703ce2eb0ca`.
+  Per-row evaluator counts (numbers only) alongside each verdict:
+  six `reuse-*.counts.jsonl` files and `counts/` (four model files).
+- **Code:** `scripts/build_ara_sadeed_clean_subset.py` sha256
+  `5584aaca9976327161e9a700d4c1d2b4bf38718e47ab31a357fecc9834e2d5dd`;
+  `scripts/eval_ara_sadeed_clean.py` sha256
+  `def22a41e7d9100469fbc888bb1f33bab678116dc349e8c48f619c062ddf465d`;
+  `scripts/eval_ara_sadeed_teachers.py` sha256
+  `03c6404a19323d374de811cba83eb59cc65432117c95b255e581c58cf34ff1ce`;
+  `src/sadeedbench/scoring.py` sha256
+  `5c6c046883b3b28eb94e5f5041409a90d5cb3b7574008a904a3c1be7dd58af5c`;
+  `runtime/src/interscript_ml/model.py` sha256
+  `f63882b0d35553945ebce7ccb5b1425537ecd22d99ee813b3351f23036ef7fea`.
+- **Tests:** `tests/test_build_ara_sadeed_clean_subset.py` (7 tests),
+  `tests/test_eval_ara_sadeed_clean.py` (9 tests),
+  `tests/test_sadeedbench_scoring.py` (+9 tests), runtime
+  `tests/test_model.py` (+1 thread-bounded load test); all synthetic
+  strings only.
+- **Cross-checks:** the clean-subset scan reproduces
+  `portfolio-overlap/audit.json` counts exactly for both pairs; every
+  reuse full-set rescore reproduces its recorded value exactly
+  (8.2576 / 5.0821 / 4.5701 / 5.784; in-run teacher references
+  2.5997 / 2.289); teacher checkpoint reruns land within +0.0186 (r6)
+  and +0.0017 (r7) pp of the published teacher rows, and the independent
+  in-run teacher columns agree on the clean subsets to 0.002 pp
+  (r6 2.6739 vs 2.6762; r7 2.3925 vs 2.3930); plane artifact rescores
+  are +0.0182 / +0.0076 pp above the published checkpoint rows.

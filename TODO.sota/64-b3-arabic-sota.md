@@ -155,3 +155,29 @@ Findings recorded:
   intended. Stage 2 trains a fresh google/byt5-base student on the oracle
   targets; gate re-baselined (RAW multiref WER < 17.3794; stretch <=
   10.1262; SadeedDiac DER within +0.1 of 2.2864).
+
+### SadeedDiac-25 overlap-free clean-subset row (2027-01-01, issue #622)
+
+Evaluation-integrity follow-up (portfolio audit #612): the in-domain
+SadeedDiac-25 benchmark shares 40-char normalized letter windows with
+the shipped Arabic training mixes — 63 / 1,200 rows vs r5-units
+(domain.txt + replay.txt) and 147 / 1,200 vs the r7 mix (the extra 84
+rows / 701 windows are the 400-line `wikinews2014_gold.txt`, the public
+QCRI WikiNews-2014 benchmark verbatim — shared-source, not a
+Sadeed-derived leak; `news.txt` 0). Overlap-free subsets pinned:
+1,137 rows (r5) and 1,053 rows (r7), manifest
+`isx-training:/wo101-ara-sadeed-622/manifest.json` sha256 `0365fa8f…`.
+Re-scored under the unchanged windowed zero-skip protocol:
+- r5-text students (same predictions as the reported rows): small-1.0
+  8.2576 -> 8.5155, small-2.0 5.0821 -> 5.2336, small-2.1 4.5701 ->
+  4.7094, layerdrop 5.784 -> 5.9313;
+- teachers (released checkpoints, exact protocol): r6 2.5793 ->
+  2.6739 (rerun 2.5979), r7 2.2864 -> 2.3925 (rerun 2.2881);
+- planes (shipped int8 artifacts): plane-1.0 3.5905 -> 3.7032,
+  plane-large 2.7397 -> 2.8666.
+The overlap inflates the full-set Sadeed rows by +0.08 to +0.26 pp; the
+clean-subset ordering is unchanged and the DER < 2.0 target status is
+unchanged. Owner decision open: drop `wikinews2014_gold.txt` from the
+next Arabic mix (removes the 84-row / 701-window r7 increment; r7 clean
+would equal r5 clean, 1,137 rows). Details: docs/RESULTS.md
+"SadeedDiac-25 overlap-free clean-subset re-evaluation".
