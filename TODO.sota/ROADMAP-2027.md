@@ -264,6 +264,7 @@ Track A batch that surfaces companion demand.
 | `fas-dia` | Persian diac | 445,869 | 9,288 | **CC0-1.0 VERIFIED CLEAR** |
 | `khm-dict` | Khmer translit | 74,983 | 326 | LGPL-2.1 |
 | `khm-latn` | Khmer Latin | 16,120 | 895 | UNVERIFIED — owner-gated |
+| `khm-latn-clean` | Khmer Latin (cleaned rebuild, WO68 B7 #650) | 7,998 | 440 | UNVERIFIED — owner-gated (B7 retrain approval 2027-01-01, #579) |
 | `khm-mekongphon` | Khmer g2p (`<ipa>` seed lexicon, WO68 B7) | 7,141 | 100 | UNVERIFIED — owner-approved 2027-01-01 (#579) |
 | `khm-multi` | Khmer multi-task mix (`<latn>`+`<ipa>`, WO68 B7) | 26,094 | 997 | mixed-upstream — owner-reviewed 2027-01-01 (#579) |
 | `tha-phonemic-v3` | Thai g2p | 130,906 | 1,223 dev / 11,119 | Apache-2.0 |
