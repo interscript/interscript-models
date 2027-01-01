@@ -1,4 +1,4 @@
-# ota-eval-slice — seed candidates (WO96 · SOTA-2027 R2)
+# ota-eval-slice — seed candidates (WO96 · 2027 R2)
 
 `seed-candidates.jsonl` — **378** undiacritized Ottoman Turkish sentence
 skeletons from UD_Ottoman_Turkish-BOUN (`text_arabic`): the full

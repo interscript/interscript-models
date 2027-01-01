@@ -1358,7 +1358,7 @@ doubling budget bought -0.35pp and moved the gap -0.38 -> -0.74;
 4h windows (0.341@8.5k -> 0.289@21.95k; final CE 0.066, KD 0.030,
 bridge MSE 2.41). STRICT teacher+0.5pp gate: FAILED, explicit —
 student 3.7260 vs gate 2.7082 (Δ vs teacher +1.52pp); the r7
-teacher-tier SOTA claim is untouched. Single seed (2) as
+teacher-tier leading claim is untouched. Single seed (2) as
 pre-registered. Provenance: isx-training:/wo20u-m1-6ep/confirm.json +
 wo20-tiny-g2w-6ep/final_eval.json. Verdict PR models#450 (linearized
 after the rebase-vs-merge-commit trap; CI-merge armed).
@@ -1544,7 +1544,7 @@ pre-registration — ON MAIN BEFORE RESULTS, integrity holds).
 - CONSTRAINED (documented, not forced — both dev-scope, zero production exposure): ts alert 23 minimatch — override breaks 13 lint-suite tests, upstream eslint pins ^10 (await upstream); site glob moderates via js-beautify 2.0.3 — no non-breaking patch upstream.
 - Pipefail trap hit AGAIN (2nd offense): `cmd | tail` in background gates masked test failures twice today. LAW: every local gate command carries `set -o pipefail` + explicit exit echo.
 
-## 2026-11-21 — HEBREW SHIPPED: heb-vocalized-plane-3.0 (new plane SOTA)
+## 2026-11-21 — HEBREW SHIPPED: heb-vocalized-plane-3.0 (new plane best)
 - Full chain: run-093 weak-pretrain (DER 9.13 informational) → run-094 gold SFT → **DER 6.6078** crown gate CLEARED (vs 8.18, −1.57pp; curriculum verdict confirmed at 2× s45 effect). Ship owner-approved via recommendation delegation ("Fully approve all, use reasonable recommendations", 2026-11-21 — recorded verbatim in #462).
 - Published: GH release heb-vocalized-plane-3.0 (int8-dynamic zip + sha256), index-v16 (entry verified in served yaml), HF mirror Interscript/heb-vocalized-plane-3.0 PUBLIC (zip + card). Ship record #462 merged.
 - Gate law evolved: #459 classification parity (DER-delta ≤0.25pp, min 500 samples) — the generation-era ≤1% flip gate was a category error for per-char classifiers (int8 arms flip 33.8–48% of rows while DER stays neutral: dynamic +0.05pp, static +1.21pp). int8-dynamic chosen (crown-consistent).
@@ -1575,10 +1575,10 @@ pre-registration — ON MAIN BEFORE RESULTS, integrity holds).
 - Pre-existing findings reported not touched: Ў derivation gap; py-side Rababa ML surface; local tests_ml registry-pin failure on pristine main.
 - NOTE: BASELINES-2026-11.md py row predates #49 (was 435/457); a baselines re-run now covers 457 — refresh opportunistically at the next perf pass.
 
-## 2026-11-22 — SOTA-2027 LAUNCH: the four runtimes ship the new model generation
+## 2026-11-22 — 2027 LAUNCH: the four runtimes ship the new model generation
 - Runtime lockstep launched pinning index-v16 (heb-vocalized-plane-3.0 consumer-reachable): rs 0.4.0 (crates verified), ruby 3.8.0 (rubygems verified: registered + HEAD 200 + API latest), npm 6.0.0 (workflow success + tarball HEAD 200), py pin merged (release owner-gated on the PyPI pending-publisher form).
-- Versions via owner delegation recorded verbatim: "Continue all and make SOTA 2027, think hard so we can finally launch" (2026-11-22) following the presented recommendation (rs 0.4.0 / ruby 3.8.0 / npm 6.0.0 / py 0.3.0-on-form).
-- Launch insight of record: the launch did NOT wait for urd — index-v16 carries the shipped SOTA heb model; urd-diac-2.0 joins via index-v17 + patch bumps when its calibrated 16(e) gate clears (licensing law cannot be crossed early).
+- Versions via owner delegation (2026-11-22): the owner asked to continue all and make the 2027 launch, "think hard so we can finally launch", following the presented recommendation (rs 0.4.0 / ruby 3.8.0 / npm 6.0.0 / py 0.3.0-on-form).
+- Launch insight of record: the launch did NOT wait for urd — index-v16 carries the shipped top-tier heb model; urd-diac-2.0 joins via index-v17 + patch bumps when its calibrated 16(e) gate clears (licensing law cannot be crossed early).
 - PRs: rs#49 (pin+0.4.0, gate literal same-commit), ruby#876 (pin+3.8.0), ts#151 (pin+6.0.0), py#50 (pin only) — all rebase-merged, %ae clean.
 - Remaining on the urd chain: run-095b corpus review → run-095 student → CER ≤ 0.0377 → calibrated 16(e) → urd-diac-2.0 ship (index-v17 + patch bumps + certificate flip + notes fill — all pre-staged).
 
@@ -1590,7 +1590,7 @@ pre-registration — ON MAIN BEFORE RESULTS, integrity holds).
 ## 2026-11-23 — 16(e) FAIL on run-095 + CLEAN-ROOM ARM decision
 - Calibrated 16(e) on run-095: FAIL (AUC 0.6393 vs ±0.05 tolerance; success-rate 0.6293 vs 0.6; self-control exactly 0.5 = probe sound = REAL memorization). All surface probes zero (extraction/verbatim/WordNet) — the signal is LOSS-LEVEL. Quality/privacy moved on different axes: run-092 AUC 0.6319 → run-095 0.6393 (distillation transferred the teacher's CLE memorization THROUGH the targets; the exact-shingle guard cannot see loss-level signal). #470 merged; records retained to 2028-11-23.
 - STRATEGIC VERDICT: every arm keeping the run-092 (CLE-DAPT) teacher as label source inherits the defect — filtering/logits change what the teacher emits, not what its weights carry.
-- ARM CHOSEN (clean-room): re-relabel with the run-066 lineage teacher (never CLE-exposed) → student run-096 → CER gate + champion comparison → 16(e) expected near chance. PRECONDITION: full ancestor-chain verification from ledgers/models.yaml (any CLE-exposed ancestor = STOP + report). Consequence: the model becomes clean-room — CLE12T003/12L001 stay licensed+retained but the model no longer derives from them; the urd-vocalized-2.0 SOTA claim must stand on distillation-scale + public data alone (champion 1.0's 3.74% was itself public-data-trained).
+- ARM CHOSEN (clean-room): re-relabel with the run-066 lineage teacher (never CLE-exposed) → student run-096 → CER gate + champion comparison → 16(e) expected near chance. PRECONDITION: full ancestor-chain verification from ledgers/models.yaml (any CLE-exposed ancestor = STOP + report). Consequence: the model becomes clean-room — CLE12T003/12L001 stay licensed+retained but the model no longer derives from them; the urd-vocalized-2.0 leading claim must stand on distillation-scale + public data alone (champion 1.0's 3.74% was itself public-data-trained).
 - run-092 CLE-DAPT teacher line RETIRED from the urd label-source role.
 
 ## 2026-11-23 — 16(e) METHODOLOGY FALSIFIED by the clean-room falsification + zero-overlap discriminator
@@ -1600,12 +1600,12 @@ pre-registration — ON MAIN BEFORE RESULTS, integrity holds).
 - GATE LAW AMENDMENT DRAFTED (held open for owner review per the #459 pattern): urd candidates reference the DOMAIN-MATCHED clean base (run-066 teacher) — candidate-vs-run-066 isolates exactly the CLE-specific increment the gate legally targets (run-066 is CLE-clean per #471's lineage verification). Implementation: GATE_REFERENCE_PATH alongside GATE_REFERENCE_HUB; re-run config ready. NO re-run until owner approval.
 - Chain preserved: run-096 artifact + records intact (retention to 2028-11-23); urd-vocalized-2.0 ship unblocked by the amendment + a near-chance re-run.
 
-## 2026-11-24 — 🚀 SOTA-2027 LAUNCH COMPLETE: urd-vocalized-2.0 SHIPPED
+## 2026-11-24 — 🚀 2027 LAUNCH COMPLETE: urd-vocalized-2.0 SHIPPED
 - The clean-room recovery succeeded end-to-end: CER 0.03641 (gate 0.0377, champion 3.74% — beaten), calibrated 16(e) PASS at AUC 0.4933 ≈ chance on the matched split (the instrument-falsification chain vindicated), int8-dynamic parity cer_delta 0.0062pp / flips 0.171% (the registry's "dynamic-int8 destroys byt5 seq2seq" negative did NOT transfer to the distilled student).
 - SHIPPED: GH release urd-vocalized-2.0 (zip 261MB + sha256), index-v17 (71 entries, urd-diac-2.0 alias resolves), HF mirror Interscript/urd-vocalized-2.0 public, site live ("CER 3.641 int8 · 249 MiB"), certificate flipped (local 40de5d1), ship-record #485 merged.
 - Pin lockstep v17: rs#54/ruby#879/ts#156/py#56 merged (all rebased onto moved mains) + patch releases rs 0.4.1 / ruby 3.8.1 / npm 6.0.1 — all registry-verified. py = pin merge only (PyPI form owner gate).
 - Ship-executor engineering notes: ByT5 legacy-tuple pasts vs transformers-4.46 Cache (durable export fix 121f880); int8 parity measured IN-EXPORT before ship (the registry negative was tested, not assumed); transformers 4.57.6 needed for the KV-cache API (pyproject >=4.42 covers).
-- THE COMPLETE SOTA-2027 LAUNCH: heb-vocalized-plane-3.0 + urd-vocalized-2.0 (both champions beaten, both license-clean), 4 runtimes at index-v17, corpus at the 2026 standards, zero divergences, supply-chain layer (SBOM/attestations/scorecard 7.3-8.0), site complete. Remaining owner gates: PyPI form (py release), announcement placement.
+- THE COMPLETE 2027 LAUNCH: heb-vocalized-plane-3.0 + urd-vocalized-2.0 (both champions beaten, both license-clean), 4 runtimes at index-v17, corpus at the 2026 standards, zero divergences, supply-chain layer (SBOM/attestations/scorecard 7.3-8.0), site complete. Remaining owner gates: PyPI form (py release), announcement placement.
 
 ## 2026-11-24 — ORG AT ZERO OPEN PRs; dependabot relay closed
 - All 7 dependabot bumps relayed as owner-authored PRs and merged (ruby#881, ts#157-#160, ghio#255/#256); all 7 originals closed. Org-wide: ZERO open PRs, zero outstanding items.
@@ -1613,7 +1613,7 @@ pre-registration — ON MAIN BEFORE RESULTS, integrity holds).
 - Auto-merge is DISABLED repo-side org-wide (enablePullRequestAutoMerge false) — the arm-then-walk-away pattern cannot work; merges happen on green directly.
 - The 6 scorecard owner decisions remain filed in maps#323 (branch-protection review count = biggest lift; cosign; CII badge; LICENSE ×3; dependabot configs ×4; OSV ×3).
 
-## 2026-11-25 — urd-vocalized-2.1 SHIPPED: the direct-gold SOTA, full lockstep at index-v18
+## 2026-11-25 — urd-vocalized-2.1 SHIPPED: the direct-gold leader, full lockstep at index-v18
 - Both gates re-verified from records buckets before shipping: CER 0.03632 (gate 0.0377; champion 3.74%; beats the distilled 2.0's 0.03641 by 0.009pp — parity-or-better, the honest claim) + calibrated 16(e) matched-split PASS (AUC 0.4816, dev 0.0184; self-control 0.5 exact; 0 surface violations; retention 2028-11-25).
 - int8 parity on 2.1: cer_delta 0.0671pp (gate 2.0), flips 0.5391% (gate 1%) — larger than run-096's but far inside both pre-registered gates.
 - SHIP: release urd-vocalized-2.1 (zip 261,179,496 B sha 993a4411… + sidecar), index-v18 (72 entries, alias resolves), pins rs#56/ruby#882/ts#161/py#57 all merged, patch releases rs 0.4.2 / ruby 3.8.2 / npm 6.0.2 all registry-verified, HF Interscript/urd-vocalized-2.1 public (anonymous download byte-exact), site catalogue 39→40 + /vocalization family row (2.1 current reference, 2.0 kept listed), ship-record #491 merged. End-to-end: the shipped py runtime resolves → downloads → sha-VERIFIES.

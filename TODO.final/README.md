@@ -1,6 +1,6 @@
 # TODO.final — the consolidation campaign (2026-10-06)
 
-Closes every remaining thread after the 2026 SOTA campaign and the
+Closes every remaining thread after the 2026 research campaign and the
 secryst→interscript migration. Predecessors: TODO.sota-2026 (closed),
 interscript/interscript TODO.complete (closed), TODO.restructure
 (closed via interscript-ruby #792).
