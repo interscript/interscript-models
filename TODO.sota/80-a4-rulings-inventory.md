@@ -1,8 +1,13 @@
 # WO80 — A4 stage 1: the ISC semantic rulings inventory
 
-Status: **INVENTORY RULED — §15 items 1–3 FIXED** (2027-01-01
-cross-runtime sync: interscript-ruby#932, interscript-ts#202); items
-4–6 remain OPEN. All ten points below are ruled and anchored; the
+Status: **INVENTORY RULED — §15 items 1–5 FIXED** (2027-01-01
+cross-runtime sync: interscript-ruby#932, interscript-ts#202; 2027-01-01
+semantics-fix follow-up: interscript-ruby#933, interscript-ts#203,
+interscript-rs#106); item 6 (ML provisioning cross-runtime) has ruling
+options drafted for the owner decision (models#613, `docs/IS-1-v2.md`
+§15 "Item 6 — ruling options"); item 7 D2 publication pack assembled
+(models#614, `docs/IS-1-v2-publication-pack.md`; tag/version
+owner-held). All ten points below are ruled and anchored; the
 remaining divergences found by the audit are frozen in
 `docs/IS-1-v2.md` §15 and pinned by vectors (interscript-ruby#931).
 The earlier open list of this file is closed:
@@ -12,7 +17,10 @@ The earlier open list of this file is closed:
   `spec/interscript/ml/rababa_model_id_spec.rb` (5 examples),
   `spec/stdlib_functions_spec.rb` and the `semantics_spec.rb`
   provisioning vector. Cross-runtime provisioning (sync vs async) is
-  an OPEN runtime decision, not an unruled surface.
+  an OPEN owner/runtime decision, not an unruled surface; the options
+  (A — unify on one contract; B — keep Ruby's sync contract + named
+  per-runtime errors normative) and a recommendation are drafted in
+  `docs/IS-1-v2.md` §15 item 6 (models#613).
 - **point 8 (aliases)** — local aliases ruled in batch 5 (#823:
   `tst-alias-1`, `tst-alias-2`); dependency/imported aliases ruled by
   the closure audit (`tst-alias-imp-1`, `tst-alias-qual-1`,
@@ -42,13 +50,13 @@ dependency alias scoping, reverse/strip/swapcase Ruby DSL directives;
 | 1 | stage composition | stages.rb:74-82 | interpreter.rb:177-285 | RULED | tst-long-1, tst-tie-1 |
 | 2 | parallel rule priority + `separator` | stages.rb:79-90 | interpreter.rb:180+, 295-296 | RULED | tst-long-1, tst-tie-1, tst-sep-1, tst-sep-2 |
 | 3 | run (stage composition across dependencies) | stages.rb:162-167 | interpreter.rb:297-336 | RULED | tst-run-1, tst-run-local-1; run_cycle_spec.rb |
-| 4 | funcall (`rababa` + kwargs) / ML adapter | stages.rb:109-112 | stdlib/functions.rb:66-69; functions/rababa_adapter.rb:38-100 | RULED on ISC surface; cross-runtime provisioning OPEN | tst-fn-3; provisioning vector; rababa_model_id_spec.rb (5); stdlib_functions_spec.rb |
+| 4 | funcall (`rababa` + kwargs) / ML adapter | stages.rb:109-112 | stdlib/functions.rb:66-69; functions/rababa_adapter.rb:38-100 | RULED on ISC surface; cross-runtime provisioning options drafted (§15 item 6, models#613) | tst-fn-3; provisioning vector; rababa_model_id_spec.rb (5); stdlib_functions_spec.rb |
 | 5 | item algebra: any / classes / ranges / alternation | items.rb:13-114 | interpreter.rb:354-440 | RULED (no alternation operator) | tst-item-1, tst-item-2 |
 | 6 | maybe + capture + ref composition | items.rb:28-34, 72-83, 110-114 | interpreter.rb:392-421 | RULED | tst-maybe-2, tst-capseq-2, tst-item-3, tst-cappar-1, tst-cappar-2 |
-| 7 | boundary / word guards + casing interaction | items.rb:41-51 | interpreter.rb:338-352 | PARTIAL: contexts RULED; word_boundary/non_boundary OPEN | tst-before-2, tst-after-2, tst-notbefore-1, tst-notafter-1, tst-item-4 |
+| 7 | boundary / word guards + casing interaction | items.rb:41-51 | interpreter.rb:338-352 | RULED: contexts + R7.2/R7.3 boundary synonyms (2027-01-01, ruby#933, ts#203, rs#106) | tst-before-2, tst-after-2, tst-notbefore-1, tst-notafter-1, tst-item-4, tst-wb-seq, tst-nb-seq, tst-wb-par, tst-nb-par |
 | 8 | aliases (local/remote/imported) + dependency resolution | aliases.rb:13-24; items.rb:103-108; dependencies.rb:13-18 | interpreter.rb:360-375; node/document.rb:21-27 | RULED; cross-runtime scoping synced (ruby#932, ts#202) | tst-alias-1, tst-alias-2, tst-alias-imp-1, tst-alias-qual-1, tst-alias-bare-1, tst-alias-any-1, tst-alias-any-2 |
 | 9 | metadata contract + embedded tests | metadata.rb:13-131; tests.rb:13-25 | node_adapter.rb:74-85 | RULED | tst-test-1 |
-| 10 | charset/casing directives (`upcase`/`downcase`/`title` + fn literals) | stages.rb:95-105; items.rb:36-40 | interpreter.rb:286-296; stdlib/functions.rb:6-56 | PARTIAL: directives RULED + synced (reverse/strip/swapcase, ruby#932); parallel `to` fn OPEN | tst-fn-1, tst-fn-2, tst-fn-5, tst-fn-6, tst-fn-7, tst-up-1, tst-item-1 |
+| 10 | charset/casing directives (`upcase`/`downcase`/`title` + fn literals) | stages.rb:95-105; items.rb:36-40 | interpreter.rb:286-296; stdlib/functions.rb:6-56 | RULED: directives + fn literals R10.1/R10.2 (2027-01-01, ruby#933, ts#203, rs#106) | tst-fn-1, tst-fn-2, tst-fn-5, tst-fn-6, tst-fn-7, tst-up-1, tst-item-1, tst-fnlit-* |
 
 ## Rulings closed by the closure audit (interscript-ruby#931)
 
@@ -86,6 +94,24 @@ dependency alias scoping, reverse/strip/swapcase Ruby DSL directives;
   (stages.rb:95-100 + keyword table); portable `grammar/isc.parg`
   updated; vectors `tst-fn-5..7`.
 
+## Rulings closed by the 2027-01-01 semantics-fix follow-up (items 4–5)
+
+- **`to` fn literal in a parallel block (§15 item 4, R10.2)** —
+  interscript-ruby#933 (Regexp executor + Python subtree),
+  interscript-ts#203 (host executor), interscript-rs#106 (Rust engine,
+  also gains `title_case` as a `to` target): the named function applies
+  to the matched text on the trie and megaregexp paths, for all six fn
+  literals sequentially and in parallel, preserving last-declared-wins
+  for duplicate `from`s (vectors `tst-up-1`, `tst-fnlit-par-*`,
+  `tst-fnlit-mega-*`, `tst-fnlit-seq-*`, `tst-fnlit-dup-*`).
+- **`word_boundary` / `non_boundary` primitives (§15 item 5,
+  R7.2/R7.3)** — interscript-ruby#933, interscript-ts#203,
+  interscript-rs#106: `word_boundary` → `\b` (synonym of `boundary`)
+  and `non_boundary` → `\B` (synonym of `non_word_boundary`) resolve in
+  every runtime's stdlib alias table; vectors `tst-wb-seq`,
+  `tst-nb-seq`, `tst-wb-par`, `tst-nb-par` (plus `tst-boundary-seq`,
+  `tst-nwb-seq`). No grammar change.
+
 ## Method per point
 1. Write the empirical test against the ruby interpreter (the reference
    runtime).
@@ -96,7 +122,8 @@ dependency alias scoping, reverse/strip/swapcase Ruby DSL directives;
    scratch maps (ruby Interpreter, TS source build, Python subtree) and
    recorded the result in `docs/IS-1-v2.md` §14; every divergence is an
    OPEN item in §15 (not forced into the normative text). The
-   2027-01-01 sync closed items 1–3 and re-measured §14.
+   2027-01-01 sync closed items 1–3 and re-measured §14; the
+   2027-01-01 semantics-fix follow-up closed items 4–5.
 
 ## Empirical gate (2027-01-01)
 
@@ -115,10 +142,15 @@ dependency alias scoping, reverse/strip/swapcase Ruby DSL directives;
 
 ## Remaining open (cross-runtime — `docs/IS-1-v2.md` §15)
 
-4. `to upcase` (fn literal) inside a parallel block: Ruby
-   `NoMethodError`; TS/Py silent no-op.
-5. `word_boundary` / `non_boundary` primitives: parsed, unresolvable
-   in all three compilers.
-6. ML provisioning cross-runtime (sync vs async) — owner/runtime
-   decision.
-7. D2 release tag/artifacts/citation — owner-held (WO74).
+6. ML provisioning cross-runtime (sync vs async) — **owner/runtime
+   decision**. Options (A — unify on one contract, A1 sync-everywhere /
+   A2 runtime-declared surface; B — keep Ruby's sync contract + named
+   per-runtime errors as normative), current per-runtime behaviour and
+   a recommendation (Option B) are drafted in `docs/IS-1-v2.md` §15
+   "Item 6 — ruling options" (models#613). Not normative until ruled;
+   no runtime behaviour changes.
+7. D2 release tag/artifacts/citation — **owner-held** (WO74). The
+   pre-publication pack (`docs/IS-1-v2-publication-pack.md`, models#614)
+   carries the §15 status snapshot, WO61 certification-kit inventory,
+   draft citation block, checklist and link/test verification notes; it
+   chooses no version or tag.
