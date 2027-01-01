@@ -6174,3 +6174,161 @@ alternative (t=0.5).
   router copy (`fas_router.py` `d58ad187…`, lexicon `dac241b9…`,
   policy `4b8c8b44…`); `SHA256SUMS.txt`.
 - **Slice record in git (counts only):** `conformance/wo585/manifest.json`.
+
+## WO643 — Hebrew G2P spoken-norm line: ivrit.ai access probe, WO36 convention audit, pinned probe slice (2027-01-01, issue #643)
+
+Issue #643 (owner approval 2027-01-01) opens the Hebrew G2P
+spoken-norm/audio-supervised line. This entry records the HF access
+probe for `ivrit-ai/*`, the public gold pointed-speech survey, a
+convention audit of the WO36 audio-supervised chain (which invalidates
+the run-062 student verdict), and a small pinned probe slice on the
+bucket. No training run was launched; no audio or corpus text is in
+git (counts and sha256s only).
+
+**HF access probe (rhtse token; data-file resolve probe, 2027-01-01).**
+
+| state | datasets |
+|---|---|
+| GRANTED (data file 302/200) | `ivrit-ai/audio-v2` (raw >20K h; 35,629 files / 1.21 TB audit), `audio-vad`, `audio-labeled` (88,379 train + 13,386 test), `crowd-transcribe-v5` (~165,688 rows); plus ungated `audio-v2-40s`, `jbd`, `turbo-benchmark`, `hebrew-asr-bench-results` |
+| GATED 403 (22 repos) | `audio-base`, `audio-transcripts`, `audio-v2-transcripts`, `audio-v2-opus`, `eval-d1`, `eval-whatsapp`, `crowd-transcribe-v4`, `crowd-transcribe-v4-wm`, `whisper-training`, `crowd-recital`, `crowd-recital-whisper-training`, `crowd-recital-yi`, `crowd-recital-yi-whisper-training`, `crowd-whatsapp-yi`, `crowd-whatsapp-yi-whisper-training`, `knesset-plenums`, `knesset-plenums-whisper-training`, `knesset-committees`, `VoxKnesset`, `eval-forced-alignment`, `hebrew-handwriting-ocr-benchmark`, `jpress-demo` |
+
+Exact gate: HTTP 403, body `Access to dataset ivrit-ai/<repo> is
+restricted and you are not in the authorized list.` A dataset card can
+read through `/resolve/main/README.md` while its data file still 403s
+— the probe resolves data files, not cards. 26 of the 32 `ivrit-ai`
+datasets are `gated=auto`; the rhtse token has accepted terms for 4 of
+them (the WO36 pair corpora). **Owner action:** accept the HF terms on
+each gated repo page needed (one click per repo; `gated=auto` grants
+immediately). The pair corpora are usable now; the ivrit.ai eval sets
+(`eval-d1`, `eval-whatsapp`) are not until the owner clicks.
+
+**Public gold Hebrew speech with pointed transcripts (survey).** Only
+the `micsell` family is gold-niqqud speech, and it remains
+licence-blocked (README has no license field; the WO43 owner-draft
+ask stays held, not sent): `micsell/hebrew_speech_kan_nikud` (ungated
+public; 8,000 train + 2,000 test; 16 kHz audio + pointed `sentence`;
+sampled rows carry niqqud); `micsell/hebrew_speech_campus_nikud`
+(ungated public; 60,739 + 15,185 rows; precomputed Whisper input
+features + token labels, no raw audio); `micsell/nikud` (text-only
+576,112 + 63,882 pairs). Also public, not gold pointing:
+`Phonikud/saspeech` (OpenSLR 134 SASpeech, 30 h: 4 h manual
+gold-standard transcripts + 26 h automatic; custom non-commercial
+IPBC licence; text carries diacritics + non-standard phonetic marks,
+phonemes from phonikud), `Phonikud/ILSpeech` (~2 h studio speech,
+2 speakers, `id|ipa|text`, phonikud phonemes + manual corrections;
+non-commercial), `renikud/phoneme-dataset` (CC-BY-4.0 text→IPA derived
+from VoxKnesset via whisper; no audio). None of these unblocks the
+line today.
+
+**WO36 convention audit — the run-062 student verdict is INVALID.**
+
+`run-050-ivrit-wds` (126 shards, 200.61 h) carries an EMPTY `pointed`
+field on every row (verified on shards 0000/0050/0100/0125 and on the
+run-063 prefix): `ivrit_wds_core.build_sample` calls
+`pointed_map.get(text, "")` while `build_wds.load_pointed_by_uuid`
+keys `f"{repo}-{uuid}"`, so the join never matched. `run-049`'s
+`pairs-pointed.jsonl` (326,190 pointed rows, sha256 `7f07b9a6…`) was
+never used. All counts below come from the audit job
+(`tools/heb_audio_643_probe_job.py`):
+
+| quantity | value |
+|---|---|
+| run-062 labels.jsonl rows / unique uuids (all crowd-transcribe-v5) | 136,767 / 128,398 |
+| labels sample (n=200) vowel fraction (char-level) | 0.1534 |
+| labels sample stress-mark fraction | 0.0 |
+| labels nCER vs espeak-he(unpointed transcript) | 0.1183 |
+| labels nCER vs espeak-he(run-049 pointing), 200/200 matched | 0.4550 |
+| espeak-he(pointing) vowel fraction (non-broken rows) | 0.3611 |
+| espeak-he(pointing) language-switch breakage | 25/200 rows (12.5%) |
+| phonikud gold vowel fraction (250 rows) | 0.4101 |
+| phonikud vowel-stripped-gold nCER (structural floor) | 0.4101 |
+| phonikud espeak-he(unpointed source) nCER vs gold (248 rows, 2 broken) | 0.4251 |
+| run-062 reported phonikud nCER / raw CER | 0.4462 / 0.6785 |
+
+Reading: teacher v3 (`run-061`) never saw pointed text
+(`if rec.get("pointed")` was always false), so its targets are
+espeak-he consonant skeletons of the unpointed transcripts; WO40's
+`ivrit_dev_per_true` 0.1382 is a skeleton-convention PER; run-062's
+labels are skeleton output (0.153 vowel fraction, no stress) and the
+student's 0.4462 sits at the skeleton structural floor (0.41–0.425).
+The "student converged at ~0.44 / residual is podcast-vs-benchmark
+domain mismatch / label-filter parked" conclusions do not describe a
+vowel-full experiment: the corrected-convention audio-supervised
+experiment has not been run. Two further convention hazards for the
+re-run: espeak-he language-switches into letter-name phonemes on
+~12.5% of pointed sentences (a target guard or another phonemizer is
+required; our own `nikud_to_ipa` or phonikud's are candidates), and
+the transformers tokenizer backend builds phonemizer without
+`with_stress` (no U+02C8 in targets; phonikud/MILIM gold carry
+stress). Slice hygiene: the 200.61 h slice consumed only
+crowd-transcribe-v5, and because sorted parquet names put `test-*`
+before `train-*` it swallowed the official test split — 20,695 /
+20,711 = 99.92% of `crowd-transcribe-v5` test rows are in the WO36
+labels; `audio-labeled` test is clean (0 / 13,386). `run-063`'s 500 h
+build is incomplete (95 shards, no BUILD_DONE/build_report; same
+empty `pointed`).
+
+**Pinned probe slice.** `hf://buckets/Interscript/isx-training/heb-audio-643/probe-v1/`
+— deterministic first-CAP sample of the clean official test splits,
+excluding WO36 label uuids, `1 <= dur <= 30` s, non-empty Hebrew
+transcript, 16-bit PCM WAV at native sr, `pointed` joined by repo+uuid
+from run-049:
+
+| file | rows | seconds | bytes | sha256 |
+|---|---|---|---|---|
+| `probe-audio-labeled.tar` | 200 | 1,040.56 | 89,190,400 | `fe424bf1f2d755b560a4c7f156a73a265eecb9326e140b5d0c4fc32f9933eaea` |
+| `probe-crowd-transcribe-v5.tar` | 10 | 24.31 | 1,884,160 | `387741621566b03c503373a5906254336d140ae938aec6612ecc92d5d53b55b4` |
+| **total** | **210** | **1,064.87 (0.2958 h)** | 91,074,560 | manifest `1c71bffa5ab005070f615a79a9d00611975ea6d40b8769270a0458f25b3d704a` |
+
+`SHA256SUMS.txt` sha256
+`f4b546f30439d4bc6c452e6969c56092694c4e6e4b9b8cb223ebd356a1ef5909`.
+`crowd-transcribe-v5` test contributed only 10 rows (its 20,711-row
+test split is 20,695 in the WO36 labels; 10 of the 16 clean rows pass
+the filters). 209 / 210 rows carry run-049 plane-2.0 `pointed` text.
+Audio and text stay on the private bucket (counts/hashes only here).
+Audit record: `hf://buckets/Interscript/isx-training/heb-audio-643/audit.json`
+sha256 `ff412009bf8ae64520d85c2c53078fa8bde52f5ca52bf4977329c1bc2a6cbf07`.
+
+**Minimal spoken-norm line scope (execution WO, not launched).**
+
+1. Fix the pointed join (uuid key), rebuild a pointed slice (run-049
+   `pairs-pointed.jsonl` already holds 326,190 pointed rows), add an
+   espeak-he breakage guard and stress-carrying targets
+   (`with_stress=True` or another stress source).
+2. Retrain the teacher on pointed vowel-full targets with a
+   same-convention held-out PER gate (WO40's 0.1382 is
+   skeleton-convention), relabel the slice, train the byt5-base
+   student, evaluate MILIM-Bench + phonikud with the merged harnesses
+   (`benchmarks/heb_milim_bench.py`, `benchmarks/heb_g2p_bench.py`).
+   Cost: WO43's 8–14 GPU-h class (run-061's teacher run spans 34k
+   step checkpoints over ~2.5 h; run-062 relabel + 4-epoch student is
+   the same shape).
+3. Labeling compute at the WO09 rate ($0.28/audio-hour, l4x1): $500 ≈
+   1,786 audio-hours; the 200 h slice ≈ $56; 500 h ≈ $140; the full
+   >20K h corpus ≈ $5.6K (outside the envelope). No alignment is
+   needed for the pair repos (segment-level audio+transcript pairs);
+   raw `audio-v2` would need VAD (`audio-vad` accessible) plus
+   transcripts (`audio-transcripts` gated 403).
+4. Owner gates still open: accept HF terms on `eval-d1` /
+   `eval-whatsapp` (and any other gated repo the WO needs); decide the
+   micsell licence ask (draft in TODO.sota/43, not sent); approve the
+   corrected-convention execution WO protocol (pre-registered gates:
+   held-out vowel-full PER, MILIM-Bench WER/CER/exact, phonikud nCER <
+   0.2393). Issue #643 stays open.
+
+**Provenance.** Jobs: full probe + audit
+`rhtse/6b37478c8ed4b5948fa2cb0d` (cpu-xl, 99 s), smoke
+`rhtse/6b3746a196fdc27e8a659f7b` (cpu-xl, 129 s). Code:
+`tools/heb_audio_643_probe_job.py` sha256
+`1258398d1f956abc67a2992cabc4ee88da373d775c642b63abe17ef0277f54a3`.
+Input pins: `run-062-ivrit-student/labels.jsonl`
+`becfd95e3cf1b98d4a86ff1412352f67ac748c38a6b61b1cae099f08284aa5e7`;
+`run-049-ivrit-point/pairs-pointed.jsonl`
+`7f07b9a6d69e70f99841046688e8e6b3da6aa45b8582d5fe5ef5ed44aaa699b4`;
+phonikud `gt.tsv`
+`b7cd3db93cbad54d915f5423ecc1ff504e0e69b82b2493c7918c72b228ea2f3d`.
+Locally re-verified before the job: shard-0000/0050/0100/0125 JSON
+meta has `pointed` length 0; labels sample IPA matches espeak-he of
+the unpointed text; the 100 first-rows of `crowd-transcribe-v5` test
+are 100/100 in the labels and the 100 of `audio-labeled` test are
+0/100.
