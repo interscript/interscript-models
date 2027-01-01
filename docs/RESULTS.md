@@ -3833,7 +3833,8 @@ confirmed as the lever.
 data/research: re-baseline B2's target on the external protocol (owner
 decision — the current "beats published best" wording was written against
 the self-protocol); mine additional Hebrew gold (WO48b Wikisource dump
-pending), and run open external baselines (Dicta-LM 3.0,
+— 469,816-row candidate staged 2027-01-01, owner gate; see the WO48b
+section), and run open external baselines (Dicta-LM 3.0,
 `dictabert-large-char-menaked`) on this same harness as anchors. Capacity
 arms stay closed (WO20/26 negatives). (ii) G2P: the zero-GPU stress
 layer v0 landed in #595; next are its stress-accuracy refinement
@@ -5435,3 +5436,146 @@ rows are both the correct comparison and far cheaper.
   in-run teacher columns agree on the clean subsets to 0.002 pp
   (r6 2.6739 vs 2.6762; r7 2.3925 vs 2.3930); plane artifact rescores
   are +0.0182 / +0.0076 pp above the published checkpoint rows.
+
+## WO48b — he-wikisource dump mining probe: 469,816-row gold-niqqud candidate corpus staged; contamination clean; CC BY-SA owner gate (2027-01-01)
+
+WO48's API routes were exhausted (he-wiki allpages-extracts 1,244 pairs;
+he-wikisource categorymembers-extracts 0). The Wikisource database dump
+route is PROVEN: the raw wikitext of `he.wikisource.org` preserves
+niqqud inline and is CC BY-SA 4.0. Probe + mine runs on HF Jobs
+(cpu-upgrade, no GPU, in-job streaming — no local data) staged a
+sha256-pinned **candidate** corpus on `isx-training:/heb-wikisource-mined/`.
+No model was trained; nothing was published; no version was picked.
+
+**Source.** `dumps.wikimedia.org/hewikisource/20261201/
+hewikisource-20261201-pages-articles.xml.bz2` (snapshot 2026-12-01;
+470,131,076 B; sha1 `eba4d4c32f4cc1a87ecd2d63ff19add65305aa94` — the
+Wikimedia sha1sums pin; sha256 `1ecea077e61127889c7e8a8a6bcb93dc7df0e7f48cd875969a16d211e40104e9`;
+md5 `7c002db7ca6f1671883479e33d958dde`; Last-Modified 2026-12-01
+20:18:34 GMT). Site `rightsinfo`: Creative Commons Attribution-Share
+Alike 4.0 (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/).
+The dump contains all namespaces; ns 0 only is mined.
+
+| dump scan | count |
+|---|---|
+| pages seen (all namespaces) | 1,639,737 |
+| ns 0 pages | 1,540,914 |
+| redirects skipped (ns 0) | 1,296,745 |
+| `תרשים טעמים` cantillation-diagram pages skipped | 929 |
+| ns 0 pages with no pointed character | 215,055 |
+| ns 0 pages cleaned | 28,185 |
+| pages contributing kept rows | 12,694 |
+
+**Detector + thresholds.** Mark sets are the crown conventions: the
+18-char `HEB_MARKS` set (U+05B0–U+05BC, U+05BD, U+05BE, U+05BF, U+05C1,
+U+05C2; = `harness.nakdimon.NIQQUD_MARKS`) is the skeleton strip, and
+the density count is the niqqud subset incl. qamats qatan U+05C7, excl.
+maqaf and cantillation U+0591–U+05AF. Calibration (in-job, counts only):
+
+| set | rows | density min / p5 / median / p95 | pass 0.55 | pass 0.85 |
+|---|---|---|---|---|
+| hebrew-v4/test.jsonl (crown tgt) | 1,864 | 0.4783 / 0.5833 / 0.6765 / 0.7538 | 1,839 | 4 |
+| Nakdimon gold docs | 110 | 0.6244 / 0.6380 / 0.6615 / 0.6952 | 110 | 0 |
+
+The WO48 draft's 0.85 threshold would keep only 4/1,864 crown rows;
+0.55 sits below the crown p5. Hebrew-letter share (combining marks
+excluded from the denominator): crown min 0.50 / p5 0.7931 / median
+0.9474 (1,864/1,864 pass 0.5); gold min 0.8691 / median 0.9525.
+Chosen: sentence unit, `min_letters = 20`, `voc_frac = 0.55`,
+`min_heb_frac = 0.5`; cantillation is dropped from targets; `src` is
+the crown skeleton strip (maqaf stripped, qamats qatan kept). Sweep
+(probe pass; raw / unique = near-deduped):
+
+| min letters | voc 0.3 | voc 0.55 | voc 0.7 | voc 0.85 |
+|---|---|---|---|---|
+| 8 | 874,128 | 813,296 / 650,229 | 294,604 | 6,032 |
+| 20 | 634,133 / 521,730 | **592,889 / 481,810** | 204,032 / 154,500 | 1,756 / 1,197 |
+| 40 | 318,372 | 293,474 / 244,273 | 89,421 | 153 |
+
+Wikitext cleaning (`scripts/mine_heb_wikisource_dump.py`): comments,
+`<noinclude>`, refs, tables, category/file links dropped; `<br>` and
+`{{ש}}` become newlines; templates flatten ONLY when the call carries
+pointed text — positional values (incl. numeric `N=`) and content named
+args (`תוכן` from `{{צ}}`, `מילה` from `{{דקדוק}}` with morpheme
+slashes removed) kept; unpointed metadata templates dropped; footnote/
+citation templates (`{{הערה}}`, `{{מקור}}`) dropped whole even when
+pointed; `{{נוסח}}` keeps only its main reading. Rows with leftover
+braces/pipes/brackets or a morpheme slash glued to a Hebrew letter are
+dropped (the `/רכיבים` OSHB subpages, parser-function residue).
+
+**Mine funnel** (final policy; mine job, counts only):
+
+| step | rows |
+|---|---|
+| sentences scanned | 3,108,414 |
+| drop leftover markup / morpheme slash | 119,958 |
+| drop min_letters < 20 | 993,335 |
+| drop voc_frac < 0.55 | 1,415,082 |
+| drop hebrew frac < 0.5 | 31 |
+| drop contamination exact | 16 |
+| drop contamination window | 1,482 |
+| drop duplicate exact | 71,951 |
+| drop duplicate near (meteg-insensitive) | 36,743 |
+| **kept** | **469,816** |
+
+- 30,053,872 letters kept (20,305,087 marked; avg 64.0 letters/row);
+  39,479 rows carry meteg; 47,573 rows end in sof pasuq; 900,408
+  cantillation marks stripped. Top title-suffix shares (rows): (root)
+  190,027; טעמים 12,677; ניקוד 10,300; ספר שלם 5,039; בראשית 4,960;
+  שמות-דברים 4,255; תיקונים 3,130; כל הספר 2,561; הכל 2,363; רות 2,222;
+  רכיבים 1,787; plus per-chapter/per-piyyut subpages.
+- Dedupe: exact (normalized src + NFC tgt) then near (src letter stream
+  + pointed letter/mark stream ignoring meteg U+05BD) so the /ניקוד and
+  /טעמים subpages of a Tanakh chapter collapse (probe: 111,079 near
+  dups of 592,889 raw). 108,694 duplicate rows = 18.7% of the 580,008
+  threshold-passing candidates.
+- **Contamination:** merged index 3,604 exact keys / 13,753 40-char
+  windows (stride 20) on the visible input side (WO92/WO94 convention)
+  from `hebrew-v4/test.jsonl` (1,864 rows, sha256 `77e9b5dc…`, 1,863
+  exact keys / 8,246 windows) and the pinned Nakdimon gold (110 docs /
+  11 sources, manifest sha256 `b2219703…`, commit `66ec5b6`, MIT; 1,741
+  exact keys / 5,507 windows — the crown test and the gold docs share 0
+  keys and 0 windows). Drops: 16 exact + 1,482 window = 1,498 rows
+  (0.26% of candidates). hebrew-v4 train is not checked (training data,
+  not a holdout, so overlap would be redundancy, not contamination).
+
+**Artifacts.** `hf://buckets/Interscript/isx-training/heb-wikisource-mined/`:
+8 contiguous source-order shards `heb-wikisource-mined-00000-of-00008.jsonl`
+… `-00007-of-00008.jsonl` (58,727 rows each; 244,471,465 B total; rows
+carry `src, tgt, title, pageid, revid` for per-row CC BY-SA attribution),
+`manifest.json` sha256 `6d8f3c4697cc5c5662154cf00140a601e7712e19a29c61ce17b33484b80a3a7a`,
+`SHA256SUMS.txt` sha256 `a7f423903ac379506c5b301eea21672617a212ecd700a4a25992694249911323`,
+`DONE`; `probe/probe.json` sha256 `b6ab06f83de8696c0800191a42c2fd487ac2704f5c68a8611fa2edc289b3a6bd`
++ 60-row seeded reservoir `probe/sample.jsonl` sha256 `79571fb6…`.
+The independent verify job re-hashed all nine files from the bucket:
+9/9 OK, 469,816 rows, 0 malformed rows.
+
+**License / gate.** he-wikisource is CC BY-SA 4.0 (site `rightsinfo`);
+attribution is per row (title + pageid + revid → page history) and must
+be carried into any dataset card. Candidate only — **no training has
+run.** Owner sign-off required: (a) licence decision — the CC BY-SA 4.0
+share-alike/copyleft question for weights trained on the corpus (same
+line as the WO94 Ganjoor record) and whether he-wikisource gold
+supplements the crown lineage (`hebrew-v4` is LicenseRef-mixed-internal,
+owner-approved 2026-11-21); (b) GPU for the fine-tune (~8–14 GPU-h per
+WO48) and the WO48 gate (nikud DER ≤ 8.18 on the crown benchmark AND
+g2p-chain nCER < 0.2393). No `corpora/*.yaml` entry is registered until
+the owner decides (TODO.sota/48, TODO.sota/63).
+
+**Provenance.**
+
+- **Jobs:** probe `rhtse/6b372c9196fdc27e8a6586a8` (cpu-upgrade, 843 s;
+  first diagnostic probe `rhtse/6b3727e98ed4b5948fa2a703`, cpu-upgrade,
+  752 s), mine `rhtse/6b37306c8ed4b5948fa2afbd` (cpu-upgrade, 708 s),
+  verify `rhtse/6b3733d88ed4b5948fa2b3e3` (cpu-basic).
+- **Code:** `scripts/mine_heb_wikisource_dump.py` sha256
+  `3028df3c091af6465bdfb976676be20622430a93812429200d9493e797e49bd5`;
+  tests `tests/test_mine_heb_wikisource_dump.py` (22 synthetic tests,
+  no corpus text) sha256
+  `131b6953b8ea20b7bdfbd19ddcdfed044fc712c7de82df36e425bee17177c88e`.
+- **Cross-checks:** per-page suffix counts attribute 190,027 kept rows
+  to root pages and the rest to subpages; the probe canonical funnel
+  (592,889 raw → 480,837 after 111,079 near dups and 973 contamination
+  drops) reproduces the mine funnel's ordering; the verify job's
+  `sha256sum -c` is 9/9 OK and its row census equals the manifest
+  (469,816 = 8 × 58,727).

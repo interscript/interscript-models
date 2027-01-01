@@ -51,7 +51,7 @@ issues are listed in §3.
    (c) ~2–3 GPU-days; owner launch decision; `arabic-r8` corpus license review recorded 2026-10-18.
    (d) Tracked: WO39/WO64/WO81; no open issue.
 4. **Hebrew diacritization external gap** — *data + research*.
-   (a) Run B9 first; then attack data supply: hebrew-v4 gold 50k; knesset-v6 weak already consumed; hewiki mining dud; Wikisource dump mining (WO48b) pending; gold speech corpus `micsell` blocked (no license, WO43); ivrit.ai audio owner-gated. External baselines not yet measured on our protocol: Dicta-LM 3.0 (Feb 2026, 1.7B–24B open weights, nikud post-training), `dictabert-large-char-menaked` (CC BY 4.0).
+   (a) Run B9 first; then attack data supply: hebrew-v4 gold 50k; knesset-v6 weak already consumed; hewiki mining dud; Wikisource dump mining (WO48b) staged 469,816-row candidate (CC BY-SA owner gate); gold speech corpus `micsell` blocked (no license, WO43); ivrit.ai audio owner-gated. External baselines not yet measured on our protocol: Dicta-LM 3.0 (Feb 2026, 1.7B–24B open weights, nikud post-training), `dictabert-large-char-menaked` (CC BY 4.0).
    (b) Why: B2 target ("DER <5, beats published SOTA") was written against a self-protocol; 2026 SOTA is Dicta 95.83 WOR / MenakBERT 94.12.
    (c) Data owner-gated; GPU 8–14 GPU-h class per WO43.
    (d) Tracked: WO63 BLOCKED-OWNER, WO43 BLOCKED, WO48b.
