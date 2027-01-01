@@ -10,13 +10,13 @@ rows, and word accuracy = (pred == gold). The shipped artifact's original
 own-split row is full-test CER 0.0148 / word_acc 0.6332 (run-057) on the
 10,576-row HomoRich seed-42 test split.
 
-The decode mirrors `interscript.ml.model.Model.translate` exactly: the
-frozen ``interscript_ml`` loader byte tokenizer + IMF verification, CPU
-ONNX session with ORT_ENABLE_ALL and intra/inter-op threads pinned to 1
-(the WO79 byte-exact conformance contract), greedy KV loop, and the
-`first_alternates` output contract. The full 10,576-row re-score is an
-alignment check: reproducing 0.0148 / 0.6332 confirms split identity and
-decode equivalence with the run-057 row.
+The decode mirrors `interscript.ml.model.Model.translate` and the repo's
+frozen reference runtime (`interscript_ml.Model`): the pinned byte
+tokenizer + IMF verification, a CPU ONNX session with ORT_ENABLE_ALL,
+the greedy KV loop, and the `first_alternates` output contract. The
+full 10,576-row re-score is an alignment check: reproducing 0.0148 /
+0.6332 confirms split identity and decode equivalence with the run-057
+row.
 
 Modes (HF Job, bucket mounted at /ckpt):
 
@@ -84,9 +84,10 @@ EXPECTED_SUBSET_ROWS = {
 MAX_LEN = 256
 DECODE_PROTOCOL = (
     "single-row greedy (num_beams=1), byte-level ByT5 input (byte+3, trailing EOS), "
-    "max_len=256, CPUExecutionProvider, intra/inter-op threads=1, first_alternates "
-    "output contract; per-row char CER = editdistance(pred, gold) / max(1, len(gold)), "
-    "mean over rows; word accuracy = pred == gold (WO37 run-056 portfolio_eval.py)"
+    "max_len=256, CPUExecutionProvider, ORT_ENABLE_ALL, frozen reference runtime "
+    "SessionOptions (ORT default threads), first_alternates output contract; "
+    "per-row char CER = editdistance(pred, gold) / max(1, len(gold)), mean over "
+    "rows; word accuracy = pred == gold (WO37 run-056 portfolio_eval.py)"
 )
 FULL_ALIGNMENT = {"rows": TEST_ROWS, "cer": 0.0148, "word_acc": 0.6332}
 
@@ -165,7 +166,7 @@ def runtime_root() -> Path:
 
 
 def load_model(model_path: Path, *, expected_sha256: str = MODEL_SHA256,
-               expected_size: int = MODEL_SIZE):
+               expected_size: int = MODEL_SIZE, threads: int = 0):
     """Load the IMF zip and return a run-056-equivalent greedy decoder."""
     if not model_path.exists():
         raise SystemExit(f"model zip not found: {model_path}")
@@ -179,18 +180,19 @@ def load_model(model_path: Path, *, expected_sha256: str = MODEL_SHA256,
     root = runtime_root()
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
-    return ImfGreedyModel(model_path)
+    return ImfGreedyModel(model_path, threads=threads)
 
 
 class ImfGreedyModel:
     """Single-row greedy IMF v1 decoder matching interscript.ml.model.Model.
 
-    Uses the pinned ``interscript_ml`` byte tokenizer and IMF loader; the
-    ONNX sessions pin intra/inter-op threads to 1 (WO79 conformance
-    contract) so outputs are byte-exact with the run-056/run-057 row.
+    Uses the pinned ``interscript_ml`` byte tokenizer and IMF loader. By
+    default the ONNX session keeps the frozen reference runtime's own
+    SessionOptions (ORT default threads); `threads > 0` pins intra/inter-op
+    threads (threads=1 is the WO79 single-thread conformance setting).
     """
 
-    def __init__(self, zip_path: Path):
+    def __init__(self, zip_path: Path, *, threads: int = 0):
         import numpy as np
         import onnxruntime as ort
         from interscript_ml.loader import load_manifest, verify_and_read
@@ -204,8 +206,9 @@ class ImfGreedyModel:
         self.manifest = load_manifest(zip_path)
         options = ort.SessionOptions()
         options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-        options.intra_op_num_threads = 1
-        options.inter_op_num_threads = 1
+        if threads > 0:
+            options.intra_op_num_threads = threads
+            options.inter_op_num_threads = threads
         graphs = verify_and_read(zip_path)
         available = ort.get_available_providers()
         providers = (
@@ -355,22 +358,23 @@ def _flush(fh) -> None:
 def decode_shard(*, root: Path, data_dir: str, out_dir: Path, model_path: Path,
                  shard_index: int, shard_count: int, max_len: int = MAX_LEN,
                  model_sha256: str = MODEL_SHA256,
-                 model_size: int = MODEL_SIZE) -> dict:
+                 model_size: int = MODEL_SIZE, threads: int = 0,
+                 restart: bool = False) -> dict:
     t0 = time.time()
     test_path = root / data_dir / TEST_FILE
     rows = load_test_rows(test_path)
     start, end = partition_shard(len(rows), shard_index, shard_count)
     out_dir.mkdir(parents=True, exist_ok=True)
     preds_path = out_dir / preds_filename(shard_index, shard_count)
-    done = read_shard_preds(preds_path, start, end)
+    done = {} if restart else read_shard_preds(preds_path, start, end)
     pending = [i for i in range(start, end) if i not in done]
-    if done:
+    if done or restart:
         write_preds_file(preds_path, done)
     log(f"shard {shard_index}/{shard_count}: rows {start}..{end - 1}, "
         f"resumed {len(done)}, pending {len(pending)}")
     if pending:
         model = load_model(model_path, expected_sha256=model_sha256,
-                           expected_size=model_size)
+                           expected_size=model_size, threads=threads)
         log(f"model loaded: {MODEL_ID} sha256={model_sha256[:12]} "
             f"id={model.manifest.id}")
         with preds_path.open("a", encoding="utf-8") as fh:
@@ -407,6 +411,7 @@ def decode_shard(*, root: Path, data_dir: str, out_dir: Path, model_path: Path,
         "preds_bytes": preds_path.stat().st_size,
         "decode": DECODE_PROTOCOL,
         "max_len": max_len,
+        "threads": threads,
         "versions": library_versions(),
         "wall_s": round(time.time() - t0, 1),
     }
@@ -696,6 +701,10 @@ def main() -> int:
     parser.add_argument("--shard-index", type=int, default=0)
     parser.add_argument("--shard-count", type=int, default=1)
     parser.add_argument("--max-len", type=int, default=MAX_LEN)
+    parser.add_argument("--threads", type=int, default=0,
+                        help="ONNX intra/inter-op threads (0 = ORT defaults)")
+    parser.add_argument("--restart", action="store_true",
+                        help="decode: discard existing shard predictions first")
     parser.add_argument("--jobs-json", type=Path, default=None,
                         help="finalize: JSON with job metadata for provenance")
     args = parser.parse_args()
@@ -708,6 +717,7 @@ def main() -> int:
             root=args.root, data_dir=args.data_dir, out_dir=out_dir,
             model_path=model_path, shard_index=args.shard_index,
             shard_count=args.shard_count, max_len=args.max_len,
+            threads=args.threads, restart=args.restart,
         )
         return 0
     job_ids = None

@@ -116,6 +116,9 @@ def test_read_shard_preds_resume_and_torn_line(tmp_path: Path) -> None:
     assert epd.read_shard_preds(path, 0, 4) == {0: "a", 1: "b"}
     epd.write_preds_file(path, {0: "a", 1: "b"})
     assert epd.read_shard_preds(path, 0, 4) == {0: "a", 1: "b"}
+    epd.write_preds_file(path, {})
+    assert path.read_text(encoding="utf-8") == ""
+    assert epd.read_shard_preds(path, 0, 4) == {}
 
     bad_range = tmp_path / "range.jsonl"
     _write_jsonl(bad_range, [{"i": 4, "prediction": "x"}])
