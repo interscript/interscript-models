@@ -151,6 +151,38 @@ def onnx_decode_all(enc, kv, srcs: list[str], max_len: int, path: Path) -> list[
     return results
 
 
+def torch_greedy_bf16(model, sources: list[str], max_len: int) -> list[list[int]]:
+    """Greedy decode under bf16 autocast (CUDA when available) — the
+    training-protocol precision leg of the three-way parity probe."""
+    import torch
+
+    from imf.export import EOS_ID, PAD_ID, encode_bytes
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    m = model.to(device).eval()
+    results: list[list[int]] = []
+    with torch.no_grad():
+        for src in sources:
+            ids = torch.tensor([encode_bytes(src)], dtype=torch.long, device=device)
+            enc = m.get_encoder()(input_ids=ids)[0]
+            dec_ids = torch.tensor([[PAD_ID]], dtype=torch.long, device=device)
+            outs: list[int] = []
+            for _ in range(max_len):
+                with torch.autocast(device.type, torch.bfloat16):
+                    hidden = m.get_decoder()(
+                        input_ids=dec_ids, encoder_hidden_states=enc)[0]
+                    logits = m.lm_head(hidden * (m.config.d_model ** -0.5))
+                nxt = int(logits[0, -1].argmax())
+                if nxt == EOS_ID:
+                    break
+                outs.append(nxt)
+                dec_ids = torch.cat(
+                    [dec_ids,
+                     torch.tensor([[nxt]], dtype=torch.long, device=device)], 1)
+            results.append(outs)
+    return results
+
+
 def main() -> None:
     model_key = os.environ.get("B8_MODEL", "").strip()
     if model_key not in MODELS:
@@ -316,9 +348,14 @@ def main() -> None:
     t8 = onnx_decode_all(*_sessions_from_zip(zips["int8"]), srcs, MAXLEN,
                          work / "int8.jsonl")
     log("int8 onnx decode done")
+    log("torch bf16 decode (three-way leg)")
+    bf = torch_greedy_bf16(model, srcs, MAXLEN)
+    log("torch bf16 decode done")
 
-    cer_ref_sum = cer_f32_sum = cer_i8_sum = 0.0
+    cer_ref_sum = cer_f32_sum = cer_i8_sum = cer_bf_sum = 0.0
     flips = sanity_flips = token_mismatches = 0
+    agree_ref_ort = 0
+    agree_bf16_ort = 0
     for i in range(n):
         ref, a32, a8 = refs[i], t32[i], t8[i]
         if a8 != a32:
@@ -327,17 +364,46 @@ def main() -> None:
             sanity_flips += 1
         if a8 != ref:
             token_mismatches += 1
+        if a8 == ref:
+            agree_ref_ort += 1
+        if a8 == bf[i]:
+            agree_bf16_ort += 1
         cer_ref_sum += char_error_rate(decode_tokens(ref), golds[i])
         cer_f32_sum += char_error_rate(decode_tokens(a32), golds[i])
         cer_i8_sum += char_error_rate(decode_tokens(a8), golds[i])
+        cer_bf_sum += char_error_rate(decode_tokens(bf[i]), golds[i])
 
     cer_ref_pp = round(100.0 * cer_ref_sum / n, 4)
     cer_f32_pp = round(100.0 * cer_f32_sum / n, 4)
     cer_i8_pp = round(100.0 * cer_i8_sum / n, 4)
+    cer_bf_pp = round(100.0 * cer_bf_sum / n, 4)
     delta_f32 = round(abs(cer_f32_pp - cer_ref_pp), 4)
     delta_i8 = round(abs(cer_i8_pp - cer_ref_pp), 4)
     flip_rate = round(flips / n, 6)
     gate_pass = delta_i8 <= 2.0 and flip_rate <= FLIP_GATE and n >= 500
+
+    # house parity-Gate JSON shape (`isxml gate --parity`): ort_single_cer is
+    # the ORT single-row CER on a 0-1 scale; single_vs_batched_agree is the
+    # torch-reference vs ORT single-row row agreement; agree_bf16_ort is the
+    # bf16 torch vs ORT single-row row agreement (three-way probe).
+    parity_json = {
+        "ort_single_cer": round(cer_i8_sum / n, 5),
+        "single_vs_batched_agree": round(agree_ref_ort / n, 4),
+        "agree_bf16_ort": round(agree_bf16_ort / n, 4),
+        "samples": n,
+        "precision": "int8",
+        "cer_torch_reference": round(cer_ref_sum / n, 5),
+        "cer_torch_bf16": round(cer_bf_sum / n, 5),
+        "cer_fp32_ort": round(cer_f32_sum / n, 5),
+        "cer_int8_ort": round(cer_i8_sum / n, 5),
+        "single_vs_batched_agree_note": (
+            "torch greedy reference (imf.parity.reference_decode) vs ORT "
+            "int8 single-row decode, row-exact agreement"),
+        "agree_bf16_ort_note": (
+            "torch bf16 greedy decode vs ORT int8 single-row decode, "
+            "row-exact agreement"),
+    }
+    (out / "parity.json").write_text(json.dumps(parity_json, indent=1))
 
     verdict: dict = {
         "run": model_key,
@@ -355,11 +421,14 @@ def main() -> None:
         "gates": {"cer_delta_pp_max": 2.0, "flip_rate_max": FLIP_GATE,
                   "min_samples": 500},
         "torch_reference_vs_gold_cer_pp": cer_ref_pp,
+        "torch_bf16_vs_gold_cer_pp": cer_bf_pp,
         "fp32_zip_vs_gold_cer_pp": cer_f32_pp,
         "int8_zip_vs_gold_cer_pp": cer_i8_pp,
         "fp32_parity_sanity_delta_pp": delta_f32,
         "int8_parity_cer_delta_pp": delta_i8,
         "int8_parity_gate_pass": delta_i8 <= 2.0 and n >= 500,
+        "single_vs_batched_agree": round(agree_ref_ort / n, 4),
+        "agree_bf16_ort": round(agree_bf16_ort / n, 4),
         "row_flips_int8_vs_fp32": flips,
         "row_flip_rate": flip_rate,
         "flip_gate_pass": flip_rate <= FLIP_GATE,
