@@ -96,3 +96,121 @@ oracle-distillation lever is now data-closed for BOTH ara and fas.**
 
 Ops scars recorded: spine deps gap (fixed, #303), eval-only rerun
 pattern (eval_oepoch1.py), eval extras belong in recipe deps.
+
+## WO39 re-launch — pre-registration (2027-01-01, issue #584)
+
+Owner approval recorded on #584 (2026-12-31, "approve all": GPU launch
+gate; budget ~2-3 GPU-days). Pre-registered BEFORE any GPU launch on
+2027-01-01; code and this record are mirrored at
+`isx-training:/wo39-relaunch/code/` and `.../PREREGISTRATION.md`.
+
+### Pre-launch audit: the WO35/WO39 artifacts are recovered, not lost
+
+The #584 premise (run-055 checkpoints lost to bucket eviction,
+2026-10-30) no longer holds at launch time — the bucket serves the
+WO35/WO39-era artifacts again (headers + small files verified via
+HfFileSystem; the full eval re-verification runs in job
+`wo39-eval-baseline`):
+
+| artifact | path (isx-training:/) | size (B) | identity check |
+|---|---|---|---|
+| run-055/e6 init (the 3.5607 arm) | `run-047-large-strip/best` | model.safetensors 4,912,795,416 | `wikinews_multiref_firstalt.json` = 3.5607/1.4588 (run-055 verdict); `step-54000` (6-epoch leg) present |
+| WO35 arm p040 (base-strip, 4.0034) | `run-040-strip-alt/best` | 2,326,643,632 | `wikinews_multiref_firstalt.json` = 4.0034/1.5457 |
+| WO35 arm p029 (news specialist) | `run-029-news-specialist/best` | 2,326,643,632 | `wikinews_multiref.json` = 10.032/8.9521 |
+| r7 PyTorch checkpoint (ara-diac-2.0 lineage) | `r7-best` (+ release `teachers-arabic-v1` `run-007-news`) | 2,326,643,632 | init of run-029/run-040 (`_name_or_path` = /ckpt/r7-best); #622 rerun DER 2.2881 |
+| WO39 stage-1 per-arm preds (290,575 rows) | `run-065-oracle-distill/arm-preds.jsonl` | 440,270,490 | sha256 7445808a…; 3-arm stats rebuild EXACT (rows, disagreement 0.3141, arm CER 0.72/0.74/0.82%, oracle 0.54%, picks 252,768 / 32,589 / 5,218) |
+| WO39 stage-1 oracle targets (3-arm) | `run-065-oracle-distill/oracle-targets.jsonl` | 156,514,828 | recorded run-065 artifact |
+| Option-B 2-arm relabel (r7+r6, 200K) | `run-086-oracle-relabel/` | — | recorded run-086 artifact; verdict run-087: raw multiref WER 14.0919, Sadeed DER 7.2471 |
+
+Consequence: the re-derivation of the checkpoints from recipes is not
+needed to obtain the WO39 init or the arms — the exact recorded
+artifacts are used directly (strictly more faithful than a re-train).
+
+### Deviation register (pre-registered before launch)
+
+- **D1 — r7 re-train dropped (recovered checkpoint + wrong surface).**
+  TODO.sota/64's "Definitive path" listed `r7 re-train + 2-arm relabel
+  + continue-train`. Both legs of that plan are superseded by the
+  audit: (a) the r7 PyTorch checkpoint is recovered (`r7-best`;
+  released in `teachers-arabic-v1`), so no re-train is needed; (b) the
+  r7-lineage Option-B relabel and fresh student were measured on
+  2026-11-02 (run-086/087): raw multiref WER 14.0919 (green vs r7
+  17.3794, stretch 10.1262 missed) and Sadeed DER 7.2471 — that
+  lineage cannot meet the WO39 acceptance bar (first-alt WER < 3.5607
+  on WikiNews-2024), which belongs to the WO35 stripped-corpus
+  lineage (run-029/040/047/055). The re-launch therefore runs in the
+  WO39 lineage with the recovered init.
+- **D2 — 2-arm relabel rebuilt from the recorded per-arm predictions.**
+  run-065's 3-arm relabel is the recorded stage-1 artifact; the
+  re-launch uses a 2-arm relabel built from its per-arm predictions
+  without re-decoding (CPU job `wo39-relabel-2arm`, 12.4 s, job
+  6b3745908ed4b5948fa2c842). Pre-registered pair rule: evaluate all
+  three two-arm subsets; select the lowest oracle CER on the 290,575
+  rows; ties prefer the pair containing p047, then fewer non-primary
+  picks. Result: **p047+p040** (oracle CER 0.0058; p047 256,911 /
+  p040 33,664 picks), vs 0.0059 (p047+p029) and 0.0067 (p040+p029);
+  recorded 3-arm oracle CER 0.0054. Targets:
+  `wo39-relaunch/relabel-2arm/oracle-targets.jsonl` (156,516,287 B,
+  sha256 1040e262…, 290,575 rows).
+- **D3 — stage-2 schedule: repair, not verbatim repeat.** The recorded
+  stage-2 recipe (`continue_oracle_train_hf.py`: init run-047/best,
+  +2 epochs, lr 3e-5 cosine 200 warmup, bs 8xaccum 2 = 36,322
+  optimizer steps) was already measured NEGATIVE in run-065 (2026-10-19:
+  first-alt 3.9657 WER / 1.6539 DER; Sadeed 8.32 DER). Repeating it
+  verbatim repeats a recorded negative. Two arms are pre-registered:
+  - **C1 (continue-train, gentle)**: init = recovered e6
+    (`run-047-large-strip/best`); data = 2-arm oracle targets; 1 epoch;
+    lr 1e-5; warmup 200; cosine; bs 8xaccum 2 (18,160 optimizer
+    steps); bf16; WINDOW=600; shuffle seed 43. ~6.3h on a100-large.
+  - **C2 (large from scratch on oracle labels)**: init =
+    `google/byt5-large` (run-047 recipe); same targets; 4 epochs;
+    lr 5e-5; warmup 500; cosine; bs 16xaccum 2 (36,320 optimizer
+    steps); bf16; WINDOW=600; shuffle seed 42. ~23.7h on a100-large.
+    The run-087 evidence (fresh student on oracle targets beat its
+    source arm on the target surface: 14.09 vs r7 17.38) motivates the
+    oracle labels being used at base-training time instead of as a
+    converged-model continuation.
+- **D4 — windowing/durability**: HF Jobs are launched with
+  `--timeout 4h`, a 3h10m graceful time limit, step checkpoints every
+  2,000 optimizer steps (keep last 2; HF checkpoint + optimizer
+  state), resume from the latest complete step checkpoint (optimizer
+  restored, cosine schedule position replayed). This is an
+  operational deviation only; the training recipe (data, batch,
+  accumulation, schedule) is unchanged.
+
+### Unchanged protocols and acceptance
+
+- **WikiNews-2024 multiref, first-alternative WER** (356 rows): input
+  diacritics stripped, WINDOW=600 word-boundary split, greedy decode
+  (max_new_tokens 1200, batch 32, bf16 autocast), haraqat projection;
+  predictions' `/` alternates stripped to the first choice; EvalDiac
+  port scorer (`eval_wikinews_multiref.py`), skip_last=False. Raw
+  protocol WER/DER reported alongside.
+- **SadeedDiac-25 DER**: Misraj evaluator, zero-skip, haraqat
+  projection, `gt_missing_diacritic_is_error=False`; reported under
+  both the WO39 in-job protocol (WINDOW=600, batch 32, max_length 600,
+  max_new_tokens 1200 — the run-047/055/065 loop) and the published
+  teacher protocol (1400-byte windows, batch 8, max_length 1600,
+  max_new_tokens 3200 — the #622 loop).
+- **WO81 VRR** alongside DER/WER: word-level valid-reading-rate
+  (`sadeedbench/vrr.py`, declared lexicon = `tashkeela-full`
+  train-001..003 from `Interscript/arabic-r8`, 309,508 skeletons;
+  row convention = zip(src arabic words, pred arabic words); valid iff
+  exact vocalized form is a licensed reading). Also reported for the
+  released headline `ara-vocalized-2.0` (r7) on SadeedDiac-25.
+- **Gate**: first-alt WER < **3.5607** on WikiNews-2024 (stretch
+  <= **2.70**); Sadeed DER reported (no ship gate; no released
+  model/version changes). No LLM teacher labels (all labels derive
+  from the training corpus + our own trained arms).
+- **Artifacts**: results with provenance/job ids under
+  `isx-training:/wo39-relaunch/` (eval verdicts, manifests, job ids);
+  docs/PRs/issues carry counts only, no corpus text.
+
+### Budget
+
+C1 ~6.3 GPU-h + C2 ~23.7 GPU-h + baseline/re-launch evals ~2-3 GPU-h
+= ~32-33 GPU-h = ~1.4 GPU-days on a100-large — inside the ~2-3 GPU-day
+budget. Contingent extensions (recorded before any extra launch):
+C2 -> 6 epochs (run-055-style continuation, +18,160 steps ~12h) only
+if e4 is within reach of the gate; C1 -> a second epoch at lr 5e-6 only
+if C1 e1 improves on 3.5607 without losing Sadeed calibration.
