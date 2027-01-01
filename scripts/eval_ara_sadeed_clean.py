@@ -683,26 +683,31 @@ def run_artifact(
     if bench:
         for model in wanted:
             spec = specs[model]
-            zip_path = fetch_artifact(spec, work_dir)
-            rows = [(i, inputs[i], golds[i]) for i in range(min(bench, EVAL_ROWS))]
-            t0 = time.time()
-            ctx = multiprocessing.get_context("spawn")
-            w = workers_for(spec, workers)
-            chunks = [rows[k : k + CHUNK_SIZE] for k in range(0, len(rows), CHUNK_SIZE)]
-            with ProcessPoolExecutor(
-                max_workers=max(1, min(w, len(chunks))),
-                mp_context=ctx,
-                initializer=_worker_init,
-                initargs=(str(zip_path), spec["kind"], py_src),
-            ) as pool:
-                futures = [pool.submit(_worker_decode, chunk) for chunk in chunks]
-                for fut in as_completed(futures):
-                    fut.result()
-            elapsed = time.time() - t0
-            log(
-                f"BENCH {model}: {len(rows)} rows in {elapsed:.1f}s "
-                f"({len(rows) / max(elapsed, 1e-9):.2f} rows/s, workers={w})"
-            )
+            try:
+                zip_path = fetch_artifact(spec, work_dir)
+                rows = [(i, inputs[i], golds[i]) for i in range(min(bench, EVAL_ROWS))]
+                t0 = time.time()
+                ctx = multiprocessing.get_context("spawn")
+                w = workers_for(spec, workers)
+                chunks = [
+                    rows[k : k + CHUNK_SIZE] for k in range(0, len(rows), CHUNK_SIZE)
+                ]
+                with ProcessPoolExecutor(
+                    max_workers=max(1, min(w, len(chunks))),
+                    mp_context=ctx,
+                    initializer=_worker_init,
+                    initargs=(str(zip_path), spec["kind"], py_src),
+                ) as pool:
+                    futures = [pool.submit(_worker_decode, chunk) for chunk in chunks]
+                    for fut in as_completed(futures):
+                        fut.result()
+                elapsed = time.time() - t0
+                log(
+                    f"BENCH {model}: {len(rows)} rows in {elapsed:.1f}s "
+                    f"({len(rows) / max(elapsed, 1e-9):.2f} rows/s, workers={w})"
+                )
+            except Exception as exc:  # noqa: BLE001 - bench reports per model
+                log(f"BENCH {model}: FAILED {type(exc).__name__}")
         return
 
     for model in wanted:
@@ -710,69 +715,90 @@ def run_artifact(
         subset = spec["subset"]
         split = subsets[subset]
         t0 = time.time()
-        zip_path = fetch_artifact(spec, work_dir)
-        fetch_s = time.time() - t0
-        counts_path = split_dir / "counts" / f"{model}.counts.jsonl"
-        w = workers_for(spec, workers)
-        counts = decode_model(
-            spec,
-            zip_path,
-            inputs,
-            golds,
-            counts_path,
-            workers=w,
-            py_src=py_src,
-            force=force,
-        )
-        scored = score_blocks(counts, split)
-        full = scored["full_set"]
-        clean = scored["clean_subset"]
-        verdict = {
-            "model": model,
-            "issue": ISSUE,
-            "subset": split["subset"],
-            "role": "shipped-artifact decode",
-            "protocol": PROTOCOL,
-            "source": {
-                "artifact_file": spec["zip"],
-                "artifact_url": spec["url"],
+        try:
+            zip_path = fetch_artifact(spec, work_dir)
+            fetch_s = time.time() - t0
+            counts_path = split_dir / "counts" / f"{model}.counts.jsonl"
+            w = workers_for(spec, workers)
+            counts = decode_model(
+                spec,
+                zip_path,
+                inputs,
+                golds,
+                counts_path,
+                workers=w,
+                py_src=py_src,
+                force=force,
+            )
+            scored = score_blocks(counts, split)
+            full = scored["full_set"]
+            clean = scored["clean_subset"]
+            verdict = {
+                "model": model,
+                "issue": ISSUE,
+                "status": "ok",
+                "subset": split["subset"],
+                "role": "shipped-artifact decode",
+                "protocol": PROTOCOL,
+                "source": {
+                    "artifact_file": spec["zip"],
+                    "artifact_url": spec["url"],
+                    "artifact_sha256": spec["sha256"],
+                    "artifact_bytes": spec["size"],
+                    "artifact_kind": spec["kind"],
+                    "artifact_precision": spec["precision"],
+                    "artifact_parts": spec["parts"],
+                    "runtime": (
+                        "interscript.ml.plane.PlaneModel.from_zip (K-pass mask-predict)"
+                        if spec["kind"] == "plane"
+                        else "interscript_ml.Model.translate (greedy, max_len=2x window bytes)"
+                    ),
+                },
+                "published_metrics": spec["published_metrics"],
+                "split_id": SPLIT_ID,
+                "manifest_sha256": manifest_sha,
+                "counts_file": f"counts/{model}.counts.jsonl",
+                "counts_sha256": sha256_file(counts_path),
+                **scored,
+                "decode_workers": w,
+                "fetch_wall_s": round(fetch_s, 1),
+                "script_sha256": script_sha,
+                "library_versions": library_versions(),
+                "wall_s": round(time.time() - t0, 1),
+            }
+            out = split_dir / f"verdict-artifact-{model}.json"
+            out.write_text(
+                json.dumps(verdict, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            log(
+                "artifact",
+                model,
+                f"full der_ce={full['der_ce']} der_morph={full['der_morph']}",
+                f"clean({split['subset']} n={split['clean_rows']}) "
+                f"der_ce={clean['der_ce']} der_morph={clean['der_morph']}",
+                f"wall={verdict['wall_s']}s",
+                flush=True,
+            )
+        except Exception as exc:  # noqa: BLE001 - one artifact must not kill the run
+            verdict = {
+                "model": model,
+                "issue": ISSUE,
+                "status": "failed",
+                "error_type": type(exc).__name__,
+                "subset": split["subset"],
                 "artifact_sha256": spec["sha256"],
-                "artifact_bytes": spec["size"],
-                "artifact_kind": spec["kind"],
-                "artifact_precision": spec["precision"],
-                "artifact_parts": spec["parts"],
-                "runtime": (
-                    "interscript.ml.plane.PlaneModel.from_zip (K-pass mask-predict)"
-                    if spec["kind"] == "plane"
-                    else "interscript_ml.Model.translate (greedy, max_len=2x window bytes)"
-                ),
-            },
-            "published_metrics": spec["published_metrics"],
-            "split_id": SPLIT_ID,
-            "manifest_sha256": manifest_sha,
-            "counts_file": f"counts/{model}.counts.jsonl",
-            "counts_sha256": sha256_file(counts_path),
-            **scored,
-            "decode_workers": w,
-            "fetch_wall_s": round(fetch_s, 1),
-            "script_sha256": script_sha,
-            "library_versions": library_versions(),
-            "wall_s": round(time.time() - t0, 1),
-        }
-        out = split_dir / f"verdict-artifact-{model}.json"
-        out.write_text(
-            json.dumps(verdict, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
-        log(
-            "artifact",
-            model,
-            f"full der_ce={full['der_ce']} der_morph={full['der_morph']}",
-            f"clean({split['subset']} n={split['clean_rows']}) "
-            f"der_ce={clean['der_ce']} der_morph={clean['der_morph']}",
-            f"wall={verdict['wall_s']}s",
-            flush=True,
-        )
+                "split_id": SPLIT_ID,
+                "manifest_sha256": manifest_sha,
+                "script_sha256": script_sha,
+                "wall_s": round(time.time() - t0, 1),
+            }
+            out = split_dir / f"verdict-artifact-{model}.json"
+            out.write_text(
+                json.dumps(verdict, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            log("artifact", model, f"FAILED {type(exc).__name__}", flush=True)
 
 
 def main(argv: list[str] | None = None) -> int:
