@@ -536,7 +536,9 @@ def fetch_artifact(spec: dict, work_dir: Path) -> Path:
     return dest
 
 
-def _worker_init(zip_path: str, kind: str, py_src: str) -> None:
+def _worker_init(
+    zip_path: str, kind: str, py_src: str, threads_per_worker: int
+) -> None:
     global _MODEL, _KIND
     os.environ.setdefault("OMP_NUM_THREADS", "1")
     for extra in (HARNESS_SRC, RUNTIME_SRC):
@@ -552,7 +554,8 @@ def _worker_init(zip_path: str, kind: str, py_src: str) -> None:
     else:
         from interscript_ml.model import Model
 
-        _MODEL = Model.load(zip_path)
+        threads = threads_per_worker if threads_per_worker > 0 else None
+        _MODEL = Model.load(zip_path, intra_op_num_threads=threads)
 
 
 def _decode_text(kind: str, model, text: str) -> str:
@@ -607,6 +610,7 @@ def decode_model(
     *,
     workers: int,
     py_src: str,
+    threads_per_worker: int = 1,
     force: bool = False,
 ) -> list[dict | None]:
     saved = {} if force else load_counts_file(counts_path)
@@ -627,7 +631,7 @@ def decode_model(
             max_workers=max(1, min(workers, len(chunks))),
             mp_context=ctx,
             initializer=_worker_init,
-            initargs=(str(zip_path), spec["kind"], py_src),
+            initargs=(str(zip_path), spec["kind"], py_src, threads_per_worker),
         ) as pool:
             futures = [pool.submit(_worker_decode, chunk) for chunk in chunks]
             with counts_path.open("a", encoding="utf-8") as fh:
@@ -658,6 +662,8 @@ def workers_for(spec: dict, requested: int) -> int:
     the 256 GB cpu-performance memory at these caps.
     """
     size_gb = spec["size"] / 1e9
+    if spec.get("kind") == "plane":
+        return min(requested, 8)
     if size_gb >= 2.0:
         return min(requested, 16)
     if size_gb >= 1.0:
@@ -675,6 +681,7 @@ def run_artifact(
     py_src: str,
     bench: int,
     force: bool,
+    threads_per_worker: int = 1,
 ) -> None:
     _manifest, subsets, manifest_sha = load_split(split_dir)
     inputs, golds = load_eval(data_dir)
@@ -701,7 +708,12 @@ def run_artifact(
                     max_workers=max(1, min(w, len(chunks))),
                     mp_context=ctx,
                     initializer=_worker_init,
-                    initargs=(str(zip_path), spec["kind"], py_src),
+                    initargs=(
+                        str(zip_path),
+                        spec["kind"],
+                        py_src,
+                        threads_per_worker,
+                    ),
                 ) as pool:
                     futures = [pool.submit(_worker_decode, chunk) for chunk in chunks]
                     for fut in as_completed(futures):
@@ -733,6 +745,7 @@ def run_artifact(
                 counts_path,
                 workers=w,
                 py_src=py_src,
+                threads_per_worker=threads_per_worker,
                 force=force,
             )
             scored = score_blocks(counts, split)
@@ -814,6 +827,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--work-dir", type=Path, default=Path("/tmp/ara-eval"))
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument(
+        "--threads-per-worker",
+        type=int,
+        default=1,
+        help="ORT intra-op threads per decode worker (0 = ORT default)",
+    )
+    parser.add_argument(
         "--py-src",
         default=os.environ.get("PY_SRC", "/py/src"),
         help="interscript-py checkout src (plane runtime)",
@@ -839,6 +858,7 @@ def main(argv: list[str] | None = None) -> int:
             py_src=args.py_src,
             bench=args.bench,
             force=args.force,
+            threads_per_worker=args.threads_per_worker,
         )
     log("done", f"{time.time() - t0:.1f}s")
     return 0
