@@ -651,12 +651,17 @@ def decode_model(
 
 
 def workers_for(spec: dict, requested: int) -> int:
-    """Bound worker count by artifact size so per-process model copies fit."""
+    """Bound worker count by artifact size so per-process model copies fit.
+
+    A byt5-small fp32 worker peaks at ~4-5 GB (zip bytes + weights + ORT
+    session), a byt5-base fp32 worker at ~7-8 GB; both stay well inside
+    the 256 GB cpu-performance memory at these caps.
+    """
     size_gb = spec["size"] / 1e9
     if size_gb >= 2.0:
-        return min(requested, 8)
+        return min(requested, 16)
     if size_gb >= 1.0:
-        return min(requested, 12)
+        return min(requested, 24)
     return requested
 
 

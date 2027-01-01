@@ -780,6 +780,10 @@ def main(argv: list[str] | None = None) -> int:
         "library_versions": {
             "python": platform.python_version(),
         },
+        "script": {
+            "file": "scripts/build_ara_sadeed_clean_subset.py",
+            "sha256": sha256_file(Path(__file__).resolve()),
+        },
         "wall_s": round(time.time() - t0, 1),
     }
     manifest_path = out_dir / "manifest.json"

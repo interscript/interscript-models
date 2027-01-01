@@ -155,8 +155,8 @@ def test_artifact_subset_map_covers_models_yaml() -> None:
 
 def test_workers_for_bounds_large_artifacts() -> None:
     assert ev.workers_for({"size": 200_000_000}, 24) == 24
-    assert ev.workers_for({"size": 1_400_000_000}, 24) == 12
-    assert ev.workers_for({"size": 2_780_000_000}, 24) == 8
+    assert ev.workers_for({"size": 1_400_000_000}, 24) == 24
+    assert ev.workers_for({"size": 2_780_000_000}, 24) == 16
     assert ev.workers_for({"size": 2_780_000_000}, 4) == 4
 
 
