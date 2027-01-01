@@ -42,7 +42,8 @@ Pipeline (single streaming pass, in-job; corpora never touch the laptop):
      passes when Hebrew letters >= --min-letters AND the share of Hebrew
      letters carrying >= 1 niqqud mark >= --voc-frac AND the Hebrew-letter
      share of non-space chars >= --min-heb-frac; rows with leftover markup
-     are dropped. Calibration: the 1,864-row crown test has density
+     (braces, pipes, brackets, or a morpheme slash glued to a Hebrew
+     letter) are dropped. Calibration: the 1,864-row crown test has density
      min 0.478 / p5 0.583 / median 0.676 (threshold 0.55 sits below the
      p5; a 0.85 threshold would keep only 4 rows).
   6. Contamination: the visible input side (the crown ``src``) is
@@ -155,7 +156,9 @@ _CLUSTER_MARKS = frozenset((HEB_MARKS - {"\u05be"}) | CANTILLATION | {"\u05c7"})
 _POINTED_ANY = frozenset(NIQQUD_DENSITY_MARKS | CANTILLATION)
 _POINTED_RE = re.compile("[\u0591-\u05c7]")
 _SOF_PASUQ = "\u05c3"
-_LEFTOVER_MARKUP = ("{{", "}}", "[[", "]]", "<", ">")
+# Any remaining braces/pipes or tag/link brackets mean the wikitext did not
+# fully flatten (parser-function residue, broken links); drop the sentence.
+_LEFTOVER_MARKUP = ("{", "}", "|", "[", "]", "<", ">")
 
 # --- Markup regexes ----------------------------------------------------------
 _RE_COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -176,7 +179,7 @@ _RE_HEADING = re.compile(r"(?m)^=+\s*([^=\n]+?)\s*=+\s*$")
 _RE_LIST = re.compile(r"(?m)^[:;#*]+")
 _RE_HR = re.compile(r"(?m)^-{4,}\s*$")
 _RE_SENT_SPLIT = re.compile(r"(?<=[.!?\u05c3])\s+")
-_RE_TEMPLATE_NAME = re.compile(r"\{\{\s*([^|{}\n]{1,40})")
+_RE_HEB_SLASH = re.compile("[\u0590-\u05ff]/|/[\u0590-\u05ff]")
 
 
 def log(msg: str) -> None:
@@ -370,7 +373,13 @@ def iter_page_sentences(wt: str, diag: dict | None = None) -> Iterator[str]:
 
 
 def has_leftover_markup(sentence: str) -> bool:
-    return any(tok in sentence for tok in _LEFTOVER_MARKUP)
+    """True when a sentence carries unflattened markup or morpheme slashes.
+
+    Besides stray braces/pipes/brackets, a slash glued to a Hebrew letter is
+    the OSHB morpheme boundary of the /רכיבים subpages (e.g. לְ/אָסָף);
+    spaced slashes (the poetry hemistich separator `` / ``) are kept.
+    """
+    return any(tok in sentence for tok in _LEFTOVER_MARKUP) or bool(_RE_HEB_SLASH.search(sentence))
 
 
 def analysed_sentence(raw: str) -> dict:

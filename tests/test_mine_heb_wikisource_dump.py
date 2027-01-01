@@ -183,6 +183,16 @@ def test_title_suffix() -> None:
     assert M.title_suffix("תפילה") == "(root)"
 
 
+def test_leftover_markup_guard() -> None:
+    assert M.has_leftover_markup("{{x}}")
+    assert M.has_leftover_markup("טבלה={ }|")
+    assert M.has_leftover_markup("[[קישור]]")
+    assert M.has_leftover_markup("לְ/אָסָף")  # OSHB morpheme slash
+    assert M.has_leftover_markup("מִצְ תָי/ו")
+    assert not M.has_leftover_markup("כָּל כּוֹכְבֵי / לְךָ יָשִׁירוּ")
+    assert not M.has_leftover_markup("שָׁלוֹם עוֹלָם.")
+
+
 # --- dedupe / contamination --------------------------------------------------
 
 
