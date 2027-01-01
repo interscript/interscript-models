@@ -148,6 +148,34 @@ def test_run_manifest_duplicate_eval_keys(tmp_path: Path) -> None:
     assert ov["exact_row"]["unique_keys_hit"] == 1
 
 
+def test_run_manifest_per_train_file_attribution(tmp_path: Path) -> None:
+    ev = tmp_path / "eval.jsonl"
+    t1 = tmp_path / "first.jsonl"
+    t2 = tmp_path / "second.jsonl"
+    _write_jsonl(ev, [{"src": "alpha row"}, {"src": "beta row"}, {"src": "gamma row"}])
+    _write_jsonl(t1, [{"src": "alpha row"}])
+    _write_jsonl(t2, [{"src": "beta row"}])
+    pair = {
+        "id": "two-files",
+        "family": "synthetic",
+        "models": [],
+        "eval_label": "synthetic",
+        "eval": [{"path": str(ev), "format": "jsonl", "src_field": "src"}],
+        "train": [
+            {"path": str(t1), "format": "jsonl", "src_field": "src"},
+            {"path": str(t2), "format": "jsonl", "src_field": "src"},
+        ],
+        "unit": "line",
+        "strip": "none",
+    }
+    out = audit.run_manifest(_manifest(pair), log=lambda *_: None)
+    entry = out["pairs"][0]
+    by_file = entry["train_first_hit_by_file"]
+    assert by_file["first.jsonl"]["exact_rows_first_hit"] == 1
+    assert by_file["second.jsonl"]["exact_rows_first_hit"] == 1
+    assert entry["overlap"]["exact_row"]["hits"] == 2
+
+
 def test_run_manifest_word_pair(tmp_path: Path) -> None:
     eval_rows = [
         {"word": "aa", "phonemic": "p"},

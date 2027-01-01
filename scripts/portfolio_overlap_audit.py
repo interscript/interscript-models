@@ -450,7 +450,24 @@ class EvalState:
         self.row_hit_window_counts: list[int] = []
         self._exact_flags: list[bool] = []
         self._window_flags: list[bool] = []
+        self.train_file_labels: list[str] = []
+        self._exact_first_file: list[int] = []
+        self._window_first_file: list[int] = []
+        self._hit_window_first_file: dict[str, int] = {}
         self._load()
+
+    def set_train_files(self, train_specs: list[dict]) -> None:
+        labels: list[str] = []
+        seen: dict[str, int] = {}
+        for i, spec in enumerate(train_specs):
+            name = Path(spec["path"]).name or f"file-{i}"
+            if name in seen:
+                seen[name] += 1
+                name = f"{name}#{seen[name]}"
+            else:
+                seen[name] = 0
+            labels.append(name)
+        self.train_file_labels = labels
 
     def _load(self) -> None:
         for spec in self.pair["eval"]:
@@ -470,6 +487,8 @@ class EvalState:
                 self.row_hit_window_counts.append(0)
                 self._exact_flags.append(False)
                 self._window_flags.append(False)
+                self._exact_first_file.append(-1)
+                self._window_first_file.append(-1)
                 if self.unit == "line":
                     wins = windows_of(letter)
                     self.row_windows.append(wins)
@@ -477,7 +496,7 @@ class EvalState:
                         self.window_rows[win].append(row_id)
                         self.eval_windows.add(win)
 
-    def train_row(self, text: str) -> None:
+    def train_row(self, text: str, file_idx: int = 0) -> None:
         key, letter = normalize_row(text, self.strip)
         if not key:
             return
@@ -487,6 +506,7 @@ class EvalState:
             for row_id in rows:
                 if not self._exact_flags[row_id]:
                     self._exact_flags[row_id] = True
+                    self._exact_first_file[row_id] = file_idx
                     self.row_exact_hit += 1
         if self.eval_word_types:
             types = self.eval_word_types
@@ -501,11 +521,13 @@ class EvalState:
                     new_window = win not in self.hit_windows
                     if new_window:
                         self.hit_windows.add(win)
+                        self._hit_window_first_file[win] = file_idx
                     for row_id in hit_rows:
                         if new_window:
                             self.row_hit_window_counts[row_id] += 1
                         if not self._window_flags[row_id]:
                             self._window_flags[row_id] = True
+                            self._window_first_file[row_id] = file_idx
                             self.row_window_hit += 1
 
     def result(self) -> dict:
@@ -543,9 +565,37 @@ class EvalState:
             overlap_free = exact_free
             window_block = None
 
+        by_file: dict[str, dict] = {
+            label: {
+                "exact_rows_first_hit": 0,
+                "window_rows_first_hit": 0,
+                "hit_windows_first_hit": 0,
+            }
+            for label in self.train_file_labels
+        }
+
+        def _label(idx: int) -> str | None:
+            if 0 <= idx < len(self.train_file_labels):
+                return self.train_file_labels[idx]
+            return None
+
+        for idx in self._exact_first_file:
+            label = _label(idx)
+            if label is not None:
+                by_file[label]["exact_rows_first_hit"] += 1
+        for idx in self._window_first_file:
+            label = _label(idx)
+            if label is not None:
+                by_file[label]["window_rows_first_hit"] += 1
+        for idx in self._hit_window_first_file.values():
+            label = _label(idx)
+            if label is not None:
+                by_file[label]["hit_windows_first_hit"] += 1
+
         return {
             "eval_rows": n,
             "eval_rows_skipped_empty": self.skipped_empty,
+            "train_first_hit_by_file": by_file,
             "overlap": {
                 "exact_row": {
                     "hits": exact_hits,
@@ -636,6 +686,7 @@ def run_manifest(manifest: dict, log=print) -> dict:
             pair_order.append(entry)
             continue
         state = EvalState(pair, entry["strip"], entry["unit"])
+        state.set_train_files(pair.get("train", []))
         key = (_train_signature(pair.get("train", [])), entry["strip"], entry["unit"])
         groups[key].append((pair, entry, state))
         results.append(entry)
@@ -649,7 +700,7 @@ def run_manifest(manifest: dict, log=print) -> dict:
             f"train_files={len(train_specs)} evals={[it[2].rows for it in items]}"
         )
         train_rows = 0
-        for spec in train_specs:
+        for fi, spec in enumerate(train_specs):
             path = Path(spec["path"])
             if not path.exists():
                 raise SystemExit(f"missing train file: {spec['path']}")
@@ -658,7 +709,7 @@ def run_manifest(manifest: dict, log=print) -> dict:
                 train_rows += 1
                 n += 1
                 for _pair, _entry, state in items:
-                    state.train_row(text)
+                    state.train_row(text, fi)
             log(f"  streamed {path.name}: rows={n}")
         log(f"  train_rows_total={train_rows} elapsed={time.time() - t_groups:.1f}s")
         for pair, entry, state in items:
@@ -858,23 +909,6 @@ DEFAULT_PORTFOLIO = {
                 "ara-vocalized-1.0",
                 "ara-vocalized-small-1.0",
                 "ara-vocalized-small-1.0-int8",
-            ],
-            "eval_label": "SadeedDiac-25 (1,200 paragraphs)",
-            "eval": _EVAL_SADEED,
-            "train": _TRAIN_ARABIC_R5,
-            "unit": "line",
-            "strip": "ara",
-            "source": (
-                "WO101 lineage: r5-units domain.txt 500,000 + replay.txt 100,000; "
-                "r6 teacher and small-1.0 labels"
-            ),
-        },
-        {
-            "id": "ara-sadeed-vs-r7",
-            "family": "Arabic diacritization — SadeedDiac-25",
-            "models": [
-                "ara-vocalized-2.0",
-                "ara-vocalized-2.0-int8",
                 "ara-vocalized-small-2.0",
                 "ara-vocalized-small-2.0-int8",
                 "ara-vocalized-small-2.1",
@@ -884,6 +918,24 @@ DEFAULT_PORTFOLIO = {
                 "ara-vocalized-layerdrop-1.0",
                 "ara-vocalized-layerdrop-1.0-int8",
                 "ara-vocalized-layerdrop-1.0-int4",
+            ],
+            "eval_label": "SadeedDiac-25 (1,200 paragraphs)",
+            "eval": _EVAL_SADEED,
+            "train": _TRAIN_ARABIC_R5,
+            "unit": "line",
+            "strip": "ara",
+            "source": (
+                "WO101 lineage: r5-units domain.txt 500,000 + replay.txt 100,000; "
+                "r6 teacher and the r6/r7-label students trained on r5-units "
+                "(small-1.0/2.0/2.1, layerdrop)"
+            ),
+        },
+        {
+            "id": "ara-sadeed-vs-r7",
+            "family": "Arabic diacritization — SadeedDiac-25",
+            "models": [
+                "ara-vocalized-2.0",
+                "ara-vocalized-2.0-int8",
                 "ara-vocalized-plane-1.0",
                 "ara-vocalized-plane-large-1.0",
             ],
@@ -894,7 +946,7 @@ DEFAULT_PORTFOLIO = {
             "strip": "ara",
             "source": (
                 "WO101 lineage: r5-units + news.txt 13,986 + wikinews2014_gold.txt 400 (r7); "
-                "r7 labels, small-2.x, layerdrop, plane"
+                "r7 teacher and the 551k-unit plane models (run-018/019)"
             ),
         },
         {
