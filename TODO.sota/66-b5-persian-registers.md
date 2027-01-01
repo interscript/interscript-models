@@ -1,6 +1,7 @@
 # WO66 — B5: Persian — hold < 0.7 across registers
 
-Status: PLANNED
+Status: IN PROGRESS — poetry register arm + two-model line shipped (WO99);
+router prototype measured (WO585, 2027-01-01); colloquial source owner-gated
 Goal: fas-diac 0.603 row-mean holds < 0.7 on poetry and colloquial
 registers; Arabic-loan vocalization probe (the known residual).
 Method: register-stratified eval sets (build from poetry corpora,
@@ -43,3 +44,46 @@ residual concentrates in dense-vocalization verses (the late eval
 sections). Scale-up path: the owner source picks (dossier) grow the
 vocalized seed; the recipe (checkpoint fine-tune + seed oversample)
 is proven.
+
+
+## Router prototype (WO585, 2027-01-01): two-model line measured
+
+Prototype per-input router between `fas-vocalized-base-1.0` (crown) and
+`fas-vocalized-poetry-1.0` (poetry specialist) measured on the pinned
+poetry gate + clean docs (issue #585;
+`docs/RESULTS.md#wo585-persian-two-model-per-input-router-prototype-20270101-issue-585`).
+Both checkpoints decoded under the lineage protocol (specialist poetry
+0.148401 and clean docs 0.199303 reproduced exactly; crown clean docs
+0.006528 vs recorded 0.006527 — +0.0001pp).
+
+| split | crown-only | poetry-only | oracle row-best | router (`nb_full`, t=0.5) |
+|---|---|---|---|---|
+| poetry gate (3,497) | 0.297277 | 0.148401 | 0.145803 | 0.156969 |
+| clean docs (7,621) | 0.006528 | 0.199303 | 0.006475 | 0.011038 |
+| pooled (11,118) | 0.097979 | 0.183293 | 0.050299 | 0.056938 |
+
+- **Router:** `nb_full`, 34 input-only features (surface structure +
+  orthography + top-64 cue fractions + 7 token-log-odds features over a
+  14,045-token train-corpus lexicon), train-heldout register accuracy
+  0.9779; deterministic, no gold/model-output/LLM input; frozen in
+  `scripts/fas_router.py` + `scripts/fas_router_lexicon.json`. It recovers
+  92.6% of the poetry-split oracle gain and 86.1% pooled; 2.32% of clean
+  docs rows route to the specialist (175 crown-better rows), regressing
+  docs clean 0.6527% → 1.1038%. Threshold sweep t=0.98 holds clean docs at
+  0.6841% with poetry 0.195010 (t=0.5 is pooled-optimal). PROTOTYPE only —
+  routing policy is owner-held; no release/version.
+- **Baseline correction:** the WO66/WO99 "baseline (crown) 33.67%" is not
+  the shipped crown's poetry row. The shipped crown
+  (`fas-vocalized-base-1.0` = run-078/best) measures 29.73% (0.297277);
+  the historical `fas-diac-base-1.0` (run-077/best, byt5-small) measures
+  29.75% (0.297544; its docs full 0.6011% reproduces the historical
+  0.603%). 0.3367 is not reproduced by either released lineage checkpoint
+  under the protocol that reproduces the specialist rows exactly, and the
+  WO66 eval script is absent from the bucket; treat 0.297277 as the
+  shipped crown's pinned-gate row. The register gap is 29.73% → 14.84%
+  (~2.0×), not 33.67% → 14.84%.
+- **Still owner-gated (issue #585 remains open):** (1) per-input routing
+  policy / release decision; (2) colloquial-register eval slice and a
+  licence-clean source pick — OSCAR-fa is suspended upstream; the WO94
+  substitute `cc-fa-web` carries LicenseRef-CommonCrawl-Terms
+  (publish-blocked pending owner review).
