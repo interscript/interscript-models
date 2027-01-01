@@ -110,6 +110,11 @@ def test_run_manifest_line_pair_counts(tmp_path: Path) -> None:
     # exact-row: only the first eval row is verbatim in train
     assert ov["exact_row"]["hits"] == 1
     assert ov["exact_row"]["rows_free"] == 2
+    assert ov["exact_row"]["eval_unique_keys"] == 3
+    assert ov["exact_row"]["unique_keys_hit"] == 1
+    assert ov["exact_row"]["rows_with_duplicate_key"] == 0
+    assert ov["exact_row"]["hit_row_letter_len"]["40_79"] == 1
+    assert ov["exact_row"]["hit_row_letter_len_max"] == 56
     # windows: eval row 0 (56 chars, 1 window) and row 1 (44 chars, 1 window)
     win = ov["window_40_stride_20"]
     assert win["eval_windows"] == 2
@@ -117,6 +122,8 @@ def test_run_manifest_line_pair_counts(tmp_path: Path) -> None:
     assert win["window_hit_rate"] == 1.0
     assert win["rows_hit"] == 2
     assert win["rows_free"] == 1
+    assert win["rows_by_hit_windows"] == {"1": 2, "2_3": 0, "4_9": 0, "ge10": 0}
+    assert win["max_hit_windows_per_row"] == 1
     # word overlap: 21 eval token occurrences / 21 unique types; 19 each hit
     w = ov["word"]
     assert w["eval_word_tokens"] == 21
@@ -127,6 +134,18 @@ def test_run_manifest_line_pair_counts(tmp_path: Path) -> None:
     # overlap-free: only row 2 (no exact hit, no window)
     assert ov["overlap_free_rows"] == 1
     assert ov["overlap_free_rate"] == 0.333333
+
+
+def test_run_manifest_duplicate_eval_keys(tmp_path: Path) -> None:
+    eval_rows = [{"src": "same row"}, {"src": "same row"}, {"src": "other row"}]
+    train_rows = [{"src": "same row"}]
+    pair = _pair(eval_rows, train_rows, tmp_path)
+    out = audit.run_manifest(_manifest(pair), log=lambda *_: None)
+    ov = out["pairs"][0]["overlap"]
+    assert ov["exact_row"]["hits"] == 2
+    assert ov["exact_row"]["eval_unique_keys"] == 2
+    assert ov["exact_row"]["rows_with_duplicate_key"] == 1
+    assert ov["exact_row"]["unique_keys_hit"] == 1
 
 
 def test_run_manifest_word_pair(tmp_path: Path) -> None:

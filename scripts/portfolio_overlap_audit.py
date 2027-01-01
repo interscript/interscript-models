@@ -395,6 +395,36 @@ def prepare_homorich(parquet: Path, out_dir: Path) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def _len_hist(lens: list[int]) -> dict:
+    bins = {"lt20": 0, "20_39": 0, "40_79": 0, "ge80": 0}
+    for length in lens:
+        if length < 20:
+            bins["lt20"] += 1
+        elif length < 40:
+            bins["20_39"] += 1
+        elif length < 80:
+            bins["40_79"] += 1
+        else:
+            bins["ge80"] += 1
+    return bins
+
+
+def _hit_windows_hist(counts: list[int]) -> dict:
+    bins = {"1": 0, "2_3": 0, "4_9": 0, "ge10": 0}
+    for count in counts:
+        if count <= 0:
+            continue
+        if count == 1:
+            bins["1"] += 1
+        elif count <= 3:
+            bins["2_3"] += 1
+        elif count <= 9:
+            bins["4_9"] += 1
+        else:
+            bins["ge10"] += 1
+    return bins
+
+
 class EvalState:
     """Per-pair eval-side index; updated while the train files stream past."""
 
@@ -415,6 +445,9 @@ class EvalState:
         self.seen_types: set[str] = set()
         self.hit_windows: set[str] = set()
         self.eval_windows: set[str] = set()
+        self.hit_keys: set[str] = set()
+        self.eval_letter_lens: list[int] = []
+        self.row_hit_window_counts: list[int] = []
         self._exact_flags: list[bool] = []
         self._window_flags: list[bool] = []
         self._load()
@@ -433,6 +466,8 @@ class EvalState:
                 self.row_tokens.append(tokens)
                 self.eval_word_tokens += len(tokens)
                 self.eval_word_types.update(tokens)
+                self.eval_letter_lens.append(len(letter))
+                self.row_hit_window_counts.append(0)
                 self._exact_flags.append(False)
                 self._window_flags.append(False)
                 if self.unit == "line":
@@ -448,6 +483,7 @@ class EvalState:
             return
         rows = self.key_rows.get(key)
         if rows:
+            self.hit_keys.add(key)
             for row_id in rows:
                 if not self._exact_flags[row_id]:
                     self._exact_flags[row_id] = True
@@ -462,8 +498,12 @@ class EvalState:
             for win in windows_of(letter):
                 hit_rows = self.window_rows.get(win)
                 if hit_rows:
-                    self.hit_windows.add(win)
+                    new_window = win not in self.hit_windows
+                    if new_window:
+                        self.hit_windows.add(win)
                     for row_id in hit_rows:
+                        if new_window:
+                            self.row_hit_window_counts[row_id] += 1
                         if not self._window_flags[row_id]:
                             self._window_flags[row_id] = True
                             self.row_window_hit += 1
@@ -496,6 +536,8 @@ class EvalState:
                 "rows_hit_rate": _rate(self.row_window_hit, n),
                 "rows_free": n - self.row_window_hit,
                 "rows_free_rate": _rate(n - self.row_window_hit, n),
+                "rows_by_hit_windows": _hit_windows_hist(self.row_hit_window_counts),
+                "max_hit_windows_per_row": max(self.row_hit_window_counts, default=0),
             }
         else:
             overlap_free = exact_free
@@ -510,6 +552,17 @@ class EvalState:
                     "rate": _rate(exact_hits, n),
                     "rows_free": exact_free,
                     "rows_free_rate": _rate(exact_free, n),
+                    "eval_unique_keys": len(self.key_rows),
+                    "unique_keys_hit": len(self.hit_keys),
+                    "unique_key_hit_rate": _rate(len(self.hit_keys), len(self.key_rows)),
+                    "rows_with_duplicate_key": n - len(self.key_rows),
+                    "hit_row_letter_len": _len_hist(
+                        [self.eval_letter_lens[i] for i in range(n) if self._exact_flags[i]]
+                    ),
+                    "hit_row_letter_len_max": max(
+                        (self.eval_letter_lens[i] for i in range(n) if self._exact_flags[i]),
+                        default=0,
+                    ),
                 },
                 "window_40_stride_20": window_block,
                 "word": {
