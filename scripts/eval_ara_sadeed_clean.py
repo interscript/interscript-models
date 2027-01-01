@@ -184,8 +184,8 @@ REUSE_SYSTEMS = {
 CHUNK_SIZE = 16
 
 
-def log(*args: object) -> None:
-    print("[ara-eval]", *args, flush=True)
+def log(*args: object, **kwargs: object) -> None:
+    print("[ara-eval]", *args, **kwargs)
 
 
 def sha256_file(path: Path) -> str:

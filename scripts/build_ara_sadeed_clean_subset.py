@@ -172,8 +172,8 @@ EXPECTED_SPLIT_COUNTS = {
 }
 
 
-def log(*args: object) -> None:
-    print("[ara-sadeed]", *args, flush=True)
+def log(*args: object, **kwargs: object) -> None:
+    print("[ara-sadeed]", *args, **kwargs)
 
 
 def sha256_file(path: Path) -> str:
@@ -505,6 +505,9 @@ def main(argv: list[str] | None = None) -> int:
                 },
                 "hit_rows_by_split": counts,
             }
+        union_by_split = dict.fromkeys(SADEED_SPLITS, 0)
+        for row in excluded:
+            union_by_split[split_labels[row]] += 1
         subsets[subset] = {
             "subset": subset,
             "train_files": files,
@@ -518,6 +521,7 @@ def main(argv: list[str] | None = None) -> int:
             "clean_rows": len(clean),
             "hit_windows_by_row": hit_hist(hit_counts),
             "max_hit_windows_per_row": max_hits,
+            "hit_rows_by_sadeed_split": union_by_split,
             "rows_hit_by_train_file": by_split,
             "first_hit_by_file": summary["first_hit"],
             "clean_indices": clean,
@@ -754,6 +758,7 @@ def main(argv: list[str] | None = None) -> int:
                 ),
                 "hit_windows_by_row": subsets[subset]["hit_windows_by_row"],
                 "max_hit_windows_per_row": subsets[subset]["max_hit_windows_per_row"],
+                "hit_rows_by_sadeed_split": subsets[subset]["hit_rows_by_sadeed_split"],
                 "rows_hit_by_train_file_by_sadeed_split": subsets[subset][
                     "rows_hit_by_train_file"
                 ],
