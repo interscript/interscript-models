@@ -6332,3 +6332,144 @@ meta has `pointed` length 0; labels sample IPA matches espeak-he of
 the unpointed text; the 100 first-rows of `crowd-transcribe-v5` test
 are 100/100 in the labels and the 100 of `audio-labeled` test are
 0/100.
+
+## WO68 B7 — Khmer MekongPhon ingest, khm-phonemic retrain, and latn-target alignment audit (2027-01-01, issue #579)
+
+Owner-approved round (2027-01-01, #579) on the MekongPhon data lever
+(LREC 2026: Shurtz, Richardson & Richardson, ACL Anthology
+`2026.lrec-1.129`). **Verdict: the pre-registered gate (corpus-level
+CER < 0.15 on the unchanged 997-row dev split) FAILS** — the retrain
+lands at 0.2425 vs the `khm-phonemic-1.0` baseline 0.2454 (24.25 vs
+24.54; registry line 24.50). The round's diagnosis: the `<latn>` arm
+of the unchanged dev split (863 of 997 rows, 7,455 of 8,428 reference
+chars) carries **upstream-corrupted reference targets** — the secryst
+`data-khmer-translit` CSVs misalign a large share of word->romanization
+pairs — which places an implied CER floor of **0.18-0.21** on the split.
+No retrain can reach 0.15 while the split is unchanged.
+
+### Licence and availability audit
+
+- Upstream `byu-matrix-lab/MekongPhon` @
+  `f80f6c1840c4818b51e05f2e00cded4701a5b662` (snapshot 2027-01-01).
+- **No LICENSE file** upstream (GitHub API licence null; README has no
+  licence section). The LREC 2026 paper is CC BY 4.0 for the paper
+  only; the HF model card `byumatrixlab/khmer-ipa` declares
+  `apache-2.0` for the weights only. The owner approved the ingest +
+  B7 retrain on 2027-01-01, accepting the licence/terms risk; recorded
+  as `license_review` on the corpus sources and in
+  `corpora/PROVENANCE.md`.
+- **What is public**: the Khmer seed lexicon — 8,040 word->IPA
+  (tone-free; Headley 1977 dictionary readings via SEALang) pairs
+  (`data/lexicons/khmer_lexicon.csv`, sha256 `10b7b2fd…`) — plus
+  word-level lexicon splits (7,940 / 100), a 500-entry qualitative
+  sample, the OPUS mono download scripts and the pipeline/training
+  scripts. The paper's 1,314,779-sentence Khmer corpus (split
+  1,194,923/60,460/60,461) is **not committed** upstream:
+  `pipeline/convert_khmer.py` imports an unpublished `clean.KhmerCleaner`
+  and no sentence split is published. Only the seed lexicon is a
+  byte-pinned artifact; it is all that is ingested.
+
+### Ingest (`corpora/khm-mekongphon.yaml`, `corpora/khm-multi.yaml`)
+
+`scripts/build_khm_mekongphon.py` (sha256-verified upstream inputs,
+exact-word decontamination) stages the seed lexicon as
+`<ipa> {orth} -> {pron_no_tones}` JSONL on bucket
+`isx-training/khmer-mekongphon/` (upstream copies under `upstream/`,
+`MANIFEST.json`; upstream eval file `khmer_eval.csv` sha256
+`3d93a49c…`, 100 rows):
+
+| split | rows | sha256 (prefix) | note |
+|---|---|---|---|
+| `mekongphon-ipa-train.jsonl` | 7,141 | `6faeb95e…` | 8,040 minus 899 decontaminated rows: 808 lexicon words in our pinned eval sources (run-090 multi-test 997 + run-081 latn test 895) and the upstream eval split (100 words; 9 also in our evals) |
+| `mekongphon-ipa-test.jsonl` | 100 | `a3e74d41…` | the upstream `khmer_eval.csv` |
+| `mekongphon-ipa-excluded.jsonl` | 799 | `15d4afb7…` | held-out overlaps kept for audit |
+
+`corpora/khm-multi.yaml` pins the retrain mixture:
+run-090 multi-train 18,953 + MekongPhon 7,141 = **26,094 rows**
+(`run-091-khm-mekong/train.jsonl`, sha256 `c2def213…`), test = the
+unchanged 997-row run-090 multi-test split (`65fd851f…`; 863 `<latn>` +
+134 `<ipa>` rows, 8,428 reference chars).
+
+### Pre-registered recipe and gate
+
+`recipes/khm-phonemic.yaml`, authored before training: existing WO88
+ByT5-small multi-task trainer (`train_khm_multi_hf.py`, unchanged;
+google/byt5-small, 8 epochs, BS 32, cosine lr 3e-4); quality gate
+`cer_max: 0.15`, convention corpus-level, on the 997-row dev.
+
+Retrain `run-091-khm-mekong` (HF job `6b37450f96fdc27e8a659d65`,
+a100-large, epoch checkpoints on the bucket): dev CER by epoch
+(oepoch-0..7): 0.2654, 0.2504, 0.2455, 0.2464, 0.2438, **0.2425**, 0.2426,
+0.2432 — best `oepoch-5`.
+
+### Evaluation (run-090 dev protocol: single-row greedy, corpus-level char CER)
+
+| set | rows | ref chars | khm-phonemic-1.0 (run-090 best) | run-091 oepoch-5 |
+|---|---|---|---|---|
+| multi_test all | 997 | 8,428 | 0.2454 (EM 0.6028) | **0.2425 (EM 0.6138)** |
+| — `<latn>` arm | 863 | 7,455 | 0.2633 (EM 0.5829) | 0.2632 (EM 0.5910) |
+| — `<ipa>` arm | 134 | 973 | 0.1079 (EM 0.7313) | **0.0843 (EM 0.7612)** |
+| latn_test raw (no prefix) | 895 | 7,696 | 0.5554 (EM 0.4458) | 1.4569 (EM 0.1229) |
+| latn_test `<latn>`-prefixed | 895 | 7,696 | 0.2655 (EM 0.5966) | 0.2623 (EM 0.6201) |
+| MekongPhon lexicon all (`<ipa>`) | 8,040 | 53,260 | 0.1527 (EM 0.6036) | **0.0285 (EM 0.9036)** |
+| — train split | 7,141 | 47,471 | 0.1533 (EM 0.5996) | 0.0242 (EM 0.9154) |
+| — upstream eval split | 100 | 638 | 0.1332 (EM 0.6500) | **0.0580 (EM 0.7900)** |
+| — excluded (held-out) | 799 | 5,151 | 0.1497 (EM 0.6333) | 0.0643 (EM 0.8123) |
+
+Reading: the MekongPhon `<ipa>` gold generalizes — the upstream eval
+split (100 rows, excluded from training) drops 0.1332 -> 0.0580 CER,
+the lexicon all-rows 0.1527 -> 0.0285, and the dev `<ipa>` arm
+0.1079 -> 0.0843; clean-row `<latn>` accuracy moves 0.0781 -> 0.0743
+(on the rows with prediction-vs-target edit ratio < 0.5 — 657 rows
+under the baseline, 5,458 reference chars; the split is model-dependent).
+The aggregate is pinned by the corrupted `<latn>` targets: the rows
+with prediction-vs-target edit ratio >= 0.5 (206 rows) carry 1,557 of
+the 1,962 `<latn>` edits (18.5% of all dev reference chars; baseline
+1,537 = 18.2%, the `prediction_floor_cer` 0.1824). The retrain's unprefixed `latn_test` decode degenerates (long
+garbage outputs without the `<latn>` prefix) — the multi-task model is
+prefix-only. The `latn_test` `<latn>`-prefixed row is a cross-dataset
+diagnostic only: 796 of its 895 rows are in the multi-train `<latn>`
+split.
+
+### Latn-target alignment audit (`tools/audit_khm_latn_corruption.py`)
+
+Counts only (`khm-b7-corruption-audit.json` on the bucket):
+
+| corpus / split | rows | dup-target rows (corpus-wide) | IPA-contradicted rows | IPA-contradicted ref-char share |
+|---|---|---|---|---|
+| secryst `data-khmer-translit` (data_kh/data_rom) | 17,911 | 4,945 (27.61%) | 1,630 / 8,012 overlap (20.34%) | 23.32% |
+| multi_test `<latn>` arm | 863 | 237 (27.46%) | 81 / 382 overlap (21.20%) | 24.17% |
+| run-081 latn test | 895 | 242 (27.04%) | 75 / 386 overlap (19.43%) | 22.25% |
+
+- Duplicate target = the romanization string is shared by another word
+  in the 17,911-pair corpus (one string appears for 22 distinct words);
+  the pairs were misaligned upstream (`data_kh.csv`/`data_rom.csv` row
+  pairs, not a splitting artifact).
+- IPA contradiction = the romanization disagrees with the word's
+  MekongPhon pronunciation at difflib similarity < 0.45 after IPA
+  diacritic folding (heuristic: includes some convention false
+  positives; the duplicate-target and prediction-disagreement signals
+  bracket it).
+- **Implied floor on the unchanged 997-row dev**: 0.1824 (baseline
+  edits on the 206 edit-ratio >= 0.5 rows / all dev ref chars) to
+  0.2138 (IPA-contradicted `<latn>` ref chars / all dev ref chars).
+  A perfect model on every non-corrupted row cannot score below ~0.18.
+
+### Verdict
+
+`isxml gate khm-phonemic --metrics '{"cer": 0.2425}'`:
+`FAIL quality: cer 0.2425 > cer_max 0.15`; `PASS license` (owner
+waiver recorded). Gate FAILED — no candidate export, no conformance
+vectors, no version published (versions are owner decisions). The
+residual CER < 15 target is blocked by the corrupted `<latn>` test
+targets; the lever is a rebuilt/cleaned latn corpus and a
+re-registered eval split (new work item), not further `<ipa>` data.
+
+Provenance: HF jobs `6b37450f96fdc27e8a659d65` (train),
+`6b3743ac96fdc27e8a659bfb` (baseline eval),
+`6b374d788ed4b5948fa2d3d5` (retrain eval),
+`6b374d7d8ed4b5948fa2d3de` / `6b374fb896fdc27e8a65aaae` (corruption
+audit); bucket `isx-training/run-091-khm-mekong/`
+(`B7_VERDICT.json`, `eval-baseline090/verdict.json`,
+`eval-run091/verdict.json`, `khm-b7-corruption-audit.json`,
+`train-log.txt`), `isx-training/khmer-mekongphon/MANIFEST.json`.

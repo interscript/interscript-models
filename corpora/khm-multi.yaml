@@ -1,0 +1,38 @@
+id: khm-multi
+task: g2p
+sources:
+  # The khm-phonemic multi-task mixture (WO88 run-090-khm-multi +
+  # WO68 B7 run-091-khm-mekong). Base: 16,152 <latn> rows
+  # (secryst-lineage khmer-translit pairs — see khm-latn.yaml) + 2,801
+  # <ipa> rows (Chuon Nath via khmer-dict-spice, LGPL-2.1 — see
+  # khm-dict.yaml) = 18,953 rows. WO68 B7 adds the decontaminated
+  # MekongPhon <ipa> split (khm-mekongphon.yaml: byu-matrix-lab/
+  # MekongPhon @ f80f6c18, 7,141 rows) -> 26,094 rows.
+  - kind: bucket
+    id: Interscript/isx-training/run-091-khm-mekong
+    revision: run-091-khm-mekong
+    license: LicenseRef-mixed-upstream
+    provenance: >-
+      run-090-khm-multi/khm-multi-train.jsonl (18,953 rows; sha256
+      3d250854b3d3a616001d6cd775083e782e1aac979b2731974fa9514dbc9a3a7c)
+      + khmer-mekongphon/mekongphon-ipa-train.jsonl (7,141 rows; sha256
+      6faeb95e07759456362fed2d0fd791594fe941d4ceff46112c2cb4768910637c)
+    license_review:
+      status: owner-approved
+      date: "2027-01-01"
+      note: >-
+        mixed-upstream mixture: secryst/data-khmer-translit <latn> pairs
+        (predecessor repo, no licence file — see khm-latn.yaml); Chuon
+        Nath <ipa> pairs (LGPL-2.1 via khmer-dict-spice — see
+        khm-dict.yaml); MekongPhon seed lexicon <ipa> pairs (no licence
+        file — owner approval on #579, 2027-01-01, accepting the
+        licence/terms risk)
+    mount: /data-khm-multi
+splits:
+  # run-091 mixture: run-090 multi-train (18,953) + MekongPhon
+  # decontaminated <ipa> train (7,141) = 26,094 rows.
+  train: {path: train.jsonl, rows: 26094, sha256: c2def2138b93bc1e2f2d99f5b61615b3ce008216e05482365aad1aab8822ceac}
+  # Existing run-090 multi-task test split (unchanged eval protocol):
+  # 863 <latn> + 134 <ipa> rows, disjoint from the multi-train by
+  # source. khm-phonemic-1.0 baseline dev CER 24.50 on these rows.
+  test: {path: hf://buckets/Interscript/isx-training/run-090-khm-multi/khm-multi-test.jsonl, rows: 997, sha256: 65fd851f2d17fa2807fdbc50c49d91a15b7b39d9edfc39ab617b5fc14bf98944}

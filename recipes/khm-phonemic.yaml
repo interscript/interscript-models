@@ -1,0 +1,51 @@
+id: khm-phonemic
+task: g2p
+corpora:
+  train: khm-multi@v1
+  test: khm-multi@v1#test
+model: byt5-small
+stages:
+  - stage: sft
+    env_prefix: T
+    # Existing WO88 multi-task trainer (interscript-train
+    # feat/wo88-khm-latn:train_khm_multi_hf.py, byte-identical to
+    # run-090-khm-multi/train_khm_multi_hf.py); staged at
+    # /ckpt/run-091-khm-mekong/train_khm_multi_hf.py.
+    route: legacy:interscript-train/train_khm_multi_hf.py
+    params:
+      data: run-091-khm-mekong
+      train: train.jsonl
+      dev: dev.jsonl
+      epochs: 8
+      bs: 32
+      accum: 1
+      backbone: google/byt5-small
+gates:
+  anchor: >-
+    TODO.sota/68-b7-khmer-lexicon.md (WO68 B7 gate) — baseline
+    khm-phonemic-1.0 dev CER 24.50 on the unchanged 997-row
+    run-090-khm-multi test split (oepoch-2, corpus-level)
+  convention: corpus-level
+  quality: {cer_max: 0.15}  # WO68 B7 target CER < 15 (from 24.50)
+  parity: {mode: single-row, agree_min: 0.98, three_way: true}
+negative_results:
+  - SBBIC self-training replicates the teacher, not beats it (run-082f
+    27.079 vs 27.417 CER, +0.34 = noise at n=895) — weak labels are the
+    teacher's own outputs; no gold expansion
+  - kaikki/Wiktionary Khmer extraction returned 0 IPA rows and 0
+    romanization rows (run-082 khm-wikt-*.jsonl empty)
+  - Chuon Nath lexicon arm peaked at 15.02 dev CER on a 326-row
+    dictionary-internal holdout (run-080-khm-lex-2) — memorization
+    scale, not novel-word performance
+  - >-
+    MekongPhon's 1.3M-sentence corpus is not distributed upstream — its
+    pipeline imports an unpublished clean.KhmerCleaner and no sentence
+    split is committed; only the 8,040-pair seed lexicon is a pinned
+    artifact (see corpora/khm-mekongphon.yaml)
+  - >-
+    run-091-khm-mekong (MekongPhon mixture, 26,094 rows): dev CER 0.2425
+    vs baseline 0.2454 — gate 0.15 not reached; the <latn> arm is flat
+    (0.2633 -> 0.2632) because its targets are upstream-corrupted
+    (tools/audit_khm_latn_corruption.py; implied floor 0.18-0.21 CER on
+    the unchanged split) — no <ipa> data volume can close it
+  - dynamic-int8 quantization destroys byt5 decode (0.44 vs 0.16 CER)
