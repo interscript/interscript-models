@@ -115,7 +115,7 @@ EXPECTED = {
     "overlap_free_rows": 8261,
 }
 
-_WS = re.compile(r"\s+")
+_NONLETTER_RE = re.compile(r"[\W\d_]+", re.UNICODE)
 
 
 def sha256_file(path: Path) -> str:
@@ -130,7 +130,15 @@ def norm(text: str | None) -> str:
     """NFC + whitespace-normalized grapheme (overlap audit row key)."""
     if text is None:
         return ""
-    return _WS.sub(" ", unicodedata.normalize("NFC", text)).strip()
+    return " ".join(unicodedata.normalize("NFC", text).split())
+
+
+def letter_stream(text: str | None) -> str:
+    """Audit letter stream: NFC, non-letter/non-digit runs -> single space."""
+    if text is None:
+        return ""
+    s = unicodedata.normalize("NFC", text)
+    return " ".join(_NONLETTER_RE.sub(" ", s).split())
 
 
 def clean(text: str | None) -> str:
@@ -142,8 +150,8 @@ def clean(text: str | None) -> str:
 
 def windows(text: str | None, size: int = WINDOW_CHARS,
             stride: int = WINDOW_STRIDE) -> set[str]:
-    """40-char stride-20 windows over the normalized grapheme."""
-    s = norm(text)
+    """40-char stride-20 windows over the audit's normalized letter stream."""
+    s = letter_stream(text)
     return {s[i:i + size] for i in range(0, max(0, len(s) - size + 1), stride)}
 
 
@@ -407,8 +415,9 @@ def build_from_split(split: dict[str, list[dict[str, str]]],
                 "the issue #621 expected count)"
             ),
             "window_rule": (
-                "40-char windows at stride 20 over the normalized grapheme; "
-                "strings shorter than 40 chars have no windows"
+                "40-char windows at stride 20 over the normalized letter stream "
+                "(NFC; non-letter/non-digit runs -> single space; whitespace "
+                "collapsed); strings shorter than 40 chars have no windows"
             ),
             "side": "visible input side only (grapheme), same rules as the portfolio overlap audit",
         },

@@ -66,6 +66,11 @@ def test_norm_clean_and_windows() -> None:
     assert len(bds.windows(text)) == 3
     # Whitespace-normalized before windowing.
     assert bds.windows("   " + "y" * 40 + "   ") == {"y" * 40}
+    # Audit letter stream: non-letter/non-digit runs collapse to one space.
+    assert bds.letter_stream("ab!!!cd") == "ab cd"
+    assert bds.letter_stream("a1b  c") == "a b c"
+    assert bds.letter_stream(None) == ""
+    assert bds.windows("a" * 20 + "!" * 20 + "b" * 20) == {"a" * 20 + " " + "b" * 19}
 
 
 def test_homorich_pairs_filters_rows() -> None:
