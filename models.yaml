@@ -1199,6 +1199,20 @@ models:
       der_delta: 0.0549
       cer_delta: 0.3629
     license: BSD-3-Clause
+    note: >-
+      WO48c crown gold-supply candidate STAGED (2027-01-01, issue #642):
+      gold SFT from this checkpoint's torch source (run-094 best) on
+      he-wikisource-mined (CC BY-SA 4.0, owner-approved license_review;
+      439,737 units after the inherited-inventory class filter) + hebrew-v4
+      train replay, 4 epochs, 122,008 steps (run-102-heb-wikisource-sft).
+      Gate PASS: crown-protocol DER 6.1214% (<= 8.18; -0.4864pp vs this
+      6.6078) and phonikud g2p-chain CER 0.1078 (< 0.2393). RC lane id
+      heb-vocalized-plane-wo48c — NO release, no index entry, no version
+      (owner decision): canonical int8-dynamic RC zip (sha256 7c3cd5cd...)
+      + golden + conformance vectors at isx-training:/wo48c-rc/, parity
+      DER delta +0.0197pp <= 0.25pp (600 samples; conformance/wo48c/
+      manifest.json). Source: interscript/interscript-models
+      docs/RESULTS.md#wo48c--crown-gold-sft-on-he-wikisource-mined--hebrew-v4-replay-der-61214-crown-04864pp-wo48-gate-passed-candidate-staged-2027-01-01-issue-642
   urd-ipa-base-1.0:
     task: g2p
     scripts:
