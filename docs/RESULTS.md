@@ -4058,19 +4058,52 @@ ordering is much less exposed than PER: the PER gap is an
 as-published-protocol comparison of two artifacts both trained on ~45% of
 the benchmark sentences, not a clean external ranking.
 
+**Training-disjoint subset row (issue #611) — 226 rows outside the
+model's train split.** Rescoring the existing full-set prediction files
+on the 226 SentenceBench rows whose normalized grapheme is not in the
+`fas-phonemic-1.0` seed-42 HomoRich train split (mana-tts 4, commonvoice
+14, homograph 208; the 174 excluded train-overlap rows are mana-tts 96,
+commonvoice 74, homograph 4; val/test overlap rows are retained — the
+model never trained on them) under the unchanged protocol
+(`tools/fas_b9_disjoint_subset.py`; split reproduction cross-checked
+against `overlap-audit.json`):
+
+| system | PER (%) ↓ | Homograph acc. (%) ↑ | homographs | source |
+|---|---|---|---|---|
+| **fas-phonemic-1.0** (disjoint 226 rows) | **3.3744** | **83.6538** | **174/208** | this row |
+| Homo-GE2PE (reproduced, same 226 rows) | 4.3976 | 76.4423 | 159/208 | this row |
+
+The ordering and gap hold without the train overlap: `fas-phonemic-1.0`
+is ahead by 1.02pp PER and 7.21pp homograph (full set: 0.97pp / 7.08pp).
+Both models' PER is higher on the disjoint subset (3.37 vs 3.01; 4.40 vs
+3.98) because the 174 train-overlap rows are easier for both (restricted
+to them: PER 2.5370 / 3.4386, both 4/4 homographs; the full-set rescore
+reproduced 3.0101/83.9623 and 3.9804/76.8868 as an alignment check).
+The subset is disjoint only from `fas-phonemic-1.0`'s train split — the
+published Homo-GE2PE recipe trains on full HomoRich (180/400 rows),
+which still covers 6 of the 226 subset rows (mana-tts 4, commonvoice 1,
+homograph 1; 180 minus the 174 train-overlap rows), so 220/226 subset
+rows are outside both training corpora — and the full-set row's overlap
+caveat is unchanged.
+
 **Verdict.** On the exact published SentenceBench protocol,
 `fas-phonemic-1.0` scores **PER 3.0101% / homograph accuracy 83.9623%**
 (178/212) against the reproduced Homo-GE2PE notebook row
 **3.9804 / 76.8868** (paper Table 3: 3.98 / 76.89) — ahead on both
-(+0.97pp PER, +7.08pp homograph). Caveats: the benchmark's
+(+0.97pp PER, +7.08pp homograph). On the 226-row training-disjoint
+subset the ordering is unchanged: **PER 3.3744% / homograph accuracy
+83.6538%** (174/208) against **4.3976 / 76.4423** (159/208) — ahead on
+both (+1.02pp PER, +7.21pp homograph). Caveats: the benchmark's
 substring-containment homograph metric has a gold-output ceiling of
 88.21% (25/212 gold pronunciations are not substrings of the gold
 sentence phoneme), so absolute homograph percentages are not comparable
 to word-alignment accuracy; both models trained on HomoRich which covers
-180/400 benchmark sentences; and the two gold annotation pipelines differ
-on overlapping rows (HomoRich phoneme vs SentenceBench phoneme mean CER
-5–7% on the mana-tts/commonvoice overlaps). The earlier "77.34%
-ezafe-normalised" SentenceBench number (test row above, rababa-farsi
+180/400 benchmark sentences (the disjoint subset is overlap-free for
+`fas-phonemic-1.0` only; Homo-GE2PE trains on the full corpus); and the
+two gold annotation pipelines differ on overlapping rows (HomoRich
+phoneme vs SentenceBench phoneme mean CER 5–7% on the
+mana-tts/commonvoice overlaps). The earlier "77.34% ezafe-normalised"
+SentenceBench number (test row above, rababa-farsi
 `eval_sentencebench.py`) was a local word-position-alignment protocol on
 203 homograph rows and is superseded by this protocol-matched row.
 
@@ -4081,8 +4114,10 @@ overlap), `rhtse/6b36a86396fdc27e8a645d7d` (GE2PE 4.52.3 exact
 reproduction experiment), `rhtse/6b36a93096fdc27e8a645f32` and
 `rhtse/6b36b44996fdc27e8a649520` (finalize: canonical GE2PE 4.52.3
 reproduction + overlap + verdict; the re-run excludes verdict.json from
-SHA256SUMS). Predictions and provenance on
-`hf://buckets/Interscript/isx-training/`:
+SHA256SUMS), `rhtse/6b36eda096fdc27e8a653912` (disjoint-subset rescore,
+issue #611: same pinned full-set predictions, split reproduction
+cross-checked against `overlap-audit.json`, 20 s). Predictions and
+provenance on `hf://buckets/Interscript/isx-training/`:
 - `wo70-b9-persian-sentencebench/fas-phonemic-1.0.preds.jsonl` sha256
   `fb1e2b932f8ac1a58f4d1bb9c03cf05ac337f7db802eeeb7532f12bd89f1b23b`
   + `.provenance.json` (`10cdee1808840f02badb6beeeff2ec87d3160d2ee8ace6b4252454560fa10eec`);
@@ -4095,10 +4130,21 @@ SHA256SUMS). Predictions and provenance on
   `89659dc22c659a87b330cec61cec5affcb58bd1cac64b81c661e3113bb579cef`;
   `verdict.json` sha256
   `1a06797be9612b01ea0914b200dfd8a177c2d7f7a629efcb926a61d28fb9ef8c`;
+- disjoint-subset outputs (issue #611) under
+  `wo70-b9-persian-sentencebench/disjoint-subset/` (top-level artifacts
+  unchanged): `fas-phonemic-1.0.disjoint.preds.jsonl` sha256
+  `a829e9408e5211e7a75b2ccc6519c805b53e6e8a48f260866a46d9fde0e0d1ed`,
+  `homoge2pe-repro.disjoint.preds.jsonl` sha256
+  `7ea203a9e5810f4db77f5d4f6d06a7990821ab09cfd1c3fd656a74a4f26d7a32`,
+  `verdict.json` sha256
+  `305a987a1192ce6cd3dab81cc65a0bab93827315a17a18afd014aa21ffa5f154`,
+  `SHA256SUMS.txt` sha256
+  `cf88ddb5de1f6fc61f5bc710268eb9916e40f8ecc4bdacd2001001e68a3232ad`;
 - `wo70-b9-persian-sentencebench-tf452/` (the 4.52.3 experiment run).
-- Code: `src/harness/sentencebench.py`,
+- Code: `src/harness/sentencebench.py` (`restrict` / `score_subset`),
   `benchmarks/fas_sentencebench_eval.py`,
-  `tools/fas_b9_sentencebench_job.py`, `tools/fas_b9_overlap_audit.py`;
+  `tools/fas_b9_sentencebench_job.py`, `tools/fas_b9_overlap_audit.py`,
+  `tools/fas_b9_disjoint_subset.py`;
   tests `tests/test_harness_sentencebench.py`.
 
 ## WO70 B9 — Urdu diacritization anchor (Zabar Mini) and Khmer (MekongPhon): public-availability gates (2027-01-01)

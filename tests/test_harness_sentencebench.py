@@ -183,6 +183,43 @@ def test_score_shape() -> None:
     assert out["homograph_total"] == 1
 
 
+def test_score_subset_selects_rows_and_reuses_protocol() -> None:
+    bench = [_bench("abc"), _bench("abc z", "w", "w"), _bench("xyz")]
+    preds = ["abc", "abc w", "xyq"]
+    out = sb.score_subset(preds, bench, [0, 2])
+    assert out["n_rows"] == 2
+    assert out["homograph_total"] == 0
+    assert out["per_pct"] == pytest.approx(
+        sb.score(["abc", "xyq"], [bench[0], bench[2]])["per_pct"]
+    )
+    assert out["per_pct"] == pytest.approx(round((0.0 + 1 / 3) / 2 * 100, 4))
+
+
+def test_score_subset_homograph_rows_only_when_selected() -> None:
+    bench = [_bench("abc"), _bench("abc z", "w", "w")]
+    preds = ["abc", "abc w"]
+    full = sb.score(preds, bench)
+    hom_only = sb.score_subset(preds, bench, [1])
+    assert full["homograph_total"] == 1 and full["homograph_correct"] == 1
+    assert hom_only["n_rows"] == 1
+    assert hom_only["homograph_total"] == 1
+    assert hom_only["homograph_correct"] == 1
+    assert hom_only["homograph_acc_pct"] == 100.0
+
+
+def test_restrict_preserves_order_and_rejects_bad_indices() -> None:
+    bench = [_bench("a"), _bench("b"), _bench("c")]
+    sub_preds, sub_bench = sb.restrict(["a", "b", "c"], bench, [2, 0])
+    assert sub_preds == ["c", "a"]
+    assert [r.phoneme for r in sub_bench] == ["c", "a"]
+    with pytest.raises(ValueError):
+        sb.restrict(["a", "b", "c"], bench, [3])
+    with pytest.raises(ValueError):
+        sb.restrict(["a", "b", "c"], bench, [-1])
+    with pytest.raises(ValueError):
+        sb.restrict(["a"], bench, [0])
+
+
 def test_apply_ge2pe_mapping() -> None:
     # repr-2 -> repr-1 map from the official notebook (a->A applies everywhere)
     assert sb.apply_ge2pe_mapping("t/bdil @in 1 $ahr c") == "tabdil ?in  SAhr C"
