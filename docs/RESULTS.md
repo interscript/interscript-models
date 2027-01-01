@@ -3834,8 +3834,12 @@ data/research: re-baseline B2's target on the external protocol (owner
 decision — the current "beats published best" wording was written against
 the self-protocol); mine additional Hebrew gold (WO48b Wikisource dump
 pending), and run open external baselines (Dicta-LM 3.0,
-`dictabert-large-char-menaked`) on this same harness as anchors. Capacity
-arms stay closed (WO20/26 negatives). (ii) G2P: the zero-GPU stress
+`dictabert-large-char-menaked`) on this same harness as anchors.
+**Executed 2027-01-01 (issue #634):** anchor rows are in "WO70 B9 —
+Hebrew open external anchors on the Nakdimon protocol:
+DictaBERT-large-char-menaked and Dicta-LM 3.0 (2027-01-01, issue #634)"
+at the end of this file. Capacity arms stay closed (WO20/26 negatives).
+(ii) G2P: the zero-GPU stress
 layer v0 landed in #595; next are its stress-accuracy refinement
 (MILIM's minimal-stress-pair / penultimate-stress categories), lexicon
 expansion and the audio-supervised spoken-norm line; MILIM-Bench +
@@ -5435,3 +5439,253 @@ rows are both the correct comparison and far cheaper.
   in-run teacher columns agree on the clean subsets to 0.002 pp
   (r6 2.6739 vs 2.6762; r7 2.3925 vs 2.3930); plane artifact rescores
   are +0.0182 / +0.0076 pp above the published checkpoint rows.
+
+## WO70 B9 — Hebrew open external anchors on the Nakdimon protocol: DictaBERT-large-char-menaked and Dicta-LM 3.0 (2027-01-01, issue #634)
+
+Protocol-matched measurement of the open external Hebrew diacritization
+anchors named in WO105 §2.4 on the same pinned Nakdimon test set (110
+documents / 11 sources, 20,474 Hebrew tokens; Gershuni & Pinter,
+Findings of NAACL 2022) and the same DEC / CHA / WOR / VOC harness
+(`src/harness/nakdimon.py`) as the 2026-12-31 Hebrew B9 rows above.
+Inference only — no new data, no retraining, and no LLM teacher labels
+(anchor outputs only). Two pinned adapters with job drivers:
+`benchmarks/heb_nakdimon_anchor_eval.py` +
+`tools/heb_b9_anchor_eval_job.py` (DictaBERT) and
+`benchmarks/heb_nakdimon_dictalm_eval.py` +
+`tools/heb_b9_dictalm_eval_job.py` (Dicta-LM 3.0), both scored through
+the validated Nakdimon harness and cross-checked with the stock
+`benchmarks/heb_nakdimon_eval.py --score-only`.
+
+**DictaBERT-large-char-menaked — pipeline.**
+`dicta-il/dictabert-large-char-menaked` (CC BY 4.0) at HF revision
+`4dfc20b94565d7868e1c8c00bf039d38c071a062`: char-level BERT-large
+(24 layers, hidden 1024, 2048 positions; 1.22 GB fp32;
+`model.safetensors` sha256 `c2927643…`; all 7 files sha256-verified)
+fine-tuned for nikud — 29 per-letter nikud classes (none, dagesh, the
+niqqud marks, dagesh+mark, qamats qatan, `<MAT_LECT>`) plus a shin/sin
+dot head for ש. Inference runs through the model repository's own
+`BertForDiacritization.predict` (`trust_remote_code`, transformers
+4.46.3); the forward pass and the per-character decoding loop are not
+reimplemented. Input is the same undotted gold skeleton as every anchor
+(identical to the model's own `remove_nikkud` on the pinned gold), cut
+at word boundaries into ≤ 2,040-character windows (model max 2,048
+positions incl. [CLS]/[SEP]; 8/110 docs split → 120 windows) and
+stitched back with the original separators; the output keeps the
+undotted skeleton on **110/110 documents**.
+
+Two documented output ambiguities are recorded rather than resolved
+silently:
+- **Matres lectionis.** The card's default `predict` deletes every
+  letter predicted `<MAT_LECT>` (א/ו/י; "removes all matres lectionis").
+  The primary variant uses the card's documented keep-the-letter path
+  (`mark_matres_lectionis=''` — the card's `'*'` keep path with the
+  display marker stripped): all letters kept, matres lectionis
+  unmarked. The card-default variant is a sensitivity row: it deletes
+  2,981 letters across 110/110 documents, so the positional zip is
+  misaligned and no document stays skeleton-preserving (aligned subset
+  0 docs; as-emitted DEC 30.40 / CHA 7.24).
+- **Qamats qatan (U+05C7).** The model's 29 classes include qamats
+  qatan, and it emits 240 U+05C7 marks across 80/110 documents. The
+  pinned Nakdimon gold contains no U+05C7 (the v1-inventory gold types
+  qamats qatan as plain qamats U+05B8; the paper's VOC vowel classes
+  do not distinguish kamatz gadol/kamatz katan, §4 fn 11), and the
+  Nakdimon reference parser consumes only U+05B0–U+05BB / U+05BC /
+  U+05C1 / U+05C2 as marks — a predicted U+05C7 becomes a standalone
+  item and shifts the positional zip for the rest of the document
+  (as-emitted DEC 57.19 / CHA 43.35). The reference repository's
+  documented comparison for v2-inventory output against v1 gold is to
+  fold qamats qatan onto qamats (`DESIGN.md` §4 "Inventories and
+  qamats qatan"; `metrics.py` `NIQQUD_FOLD`); the primary row is
+  scored after rewriting the prediction's U+05C7 to U+05B8 (a derived
+  `.qqfold.preds.jsonl`; the raw `.preds.jsonl` is stored beside it,
+  and the stock `--score-only` runner reproduces both rows exactly).
+
+**Dicta-LM 3.0 — availability, gate and pipeline.** Dicta-LM 3.0
+(Shmidman, Shmidman, Cohen & Koppel, arXiv:2602.02104, Feb 2026) is
+public and ungated on Hugging Face: collection
+`dicta-il/dictalm-30-collection`, 24 weights — 1.7B Base/Instruct/Thinking
+(`Qwen3ForCausalLM`, 3.44 GB bf16, Apache-2.0), Nemotron-12B
+Base/Instruct (24.62 GB bf16, NVIDIA Open Model License) and 24B
+Base/Thinking (47.14 GB bf16, Apache-2.0), plus FP8 / W4A16 / GGUF
+quantizations. It is **not** a dedicated diacritizer: "Nikud
+(Diacritization)" is one task in the authors' Hebrew chat benchmark
+suite (0-shot prompt, in-house expert-diacritized test corpus, word
+accuracy; also a GRPO reward task for the Thinking variants). No nikud
+prompt is published and no Nakdimon-protocol numbers are reported; the
+paper's Table 8 gives 1.7B-Instruct 52.76 word accuracy on their
+in-house nikud task (24B-Thinking 86.86, Nemotron-12B-Instruct 76.12).
+The 1.7B-Instruct variant (HF revision
+`5add44d6941d6ffb9eb6cc6b516f9fb4fd472494`, 10 files sha256-verified)
+is reported as an explicit provisional prompted-LLM baseline: undotted
+gold skeleton in sentence-boundary chunks ≤ 600 chars, greedy batch
+decode (`do_sample=False`, `max_new_tokens = min(2048, 3·chars + 64)`),
+Hebrew instruction
+`הוסף ניקוד מלא לטקסט הבא. החזר רק את הטקסט המנוקד, ללא הסברים וללא שינויים באותיות, במילים או בסימני הפיסוק.`
+through the model's own chat template (default system message), reply
+whitespace-stripped with one wrapping code fence removed. The 12B/24B
+variants are recorded as a compute gate (bf16 weights 24.6 GB / 47.1 GB
+— larger than a single 24 GB A10G; the public FP8/W4A16 quantizations
+would fit but were not measured).
+
+**Nakdimon test set — document-level macro %, 110 docs / 11 sources.**
+
+| system | DEC | CHA | WOR | VOC | source |
+|---|---|---|---|---|---|
+| Dicta (Nakdan hybrid) | 98.94 | 98.23 | 95.83 | 95.93 | MenakBERT Table 2 (2024) / DiViRit Table 1 |
+| MenakBERT | 98.82 | 97.95 | 94.12 | 95.22 | MenakBERT Table 2 (2024) |
+| Nakdimon | 97.91 | 96.37 | 89.75 | 91.64 | Nakdimon paper Table 3 (2022, single run) |
+| Nakdimon (re-run) | 97.37 | 95.41 | 87.21 | 89.32 | MenakBERT Table 2 (2024) |
+| **dictabert-large-char-menaked** (keep-matres, qq-folded) | **97.31** | **95.15** | **87.05** | **88.94** | this row — open anchor |
+| dictabert-large-char-menaked (keep-matres, as-emitted) | 57.19 | 43.35 | 86.25 | 88.14 | this row — U+05C7 positional shift |
+| dictabert-large-char-menaked (card-default, qq-folded) | 29.82 | 6.51 | 79.63 | 81.22 | this row — matres letters deleted |
+| Dicta-LM 3.0 1.7B-Instruct (prompted, qq-folded) | 47.79 | 22.93 | 8.13 | 8.38 | this row — provisional prompted baseline; not protocol-grade |
+| **heb-vocalized-plane-3.0** (int8-dynamic, 211 windows) | **95.33** | **92.72** | **86.31** | **88.27** | WO70 B9 2026-12-31 |
+| multi-vocalized-base-1.0 (he fold, int8, 1,688 windows) | 93.59 | 89.78 | 80.39 | 83.80 | WO70 B9 2026-12-31 |
+
+**Findings — the open DictaBERT anchor is ~2 points ahead of the shipped
+plane artifact and behind the published data-driven best (1.5 DEC /
+2.8 CHA to MenakBERT).** On the pinned Nakdimon test set, `dictabert-large-char-menaked`
+(keep-matres, qq-folded) scores **97.31 / 95.15 / 87.05 / 88.94** vs
+`heb-vocalized-plane-3.0` **95.33 / 92.72 / 86.31 / 88.27**: the open
+char-BERT anchor is ahead by **+1.98 DEC / +2.43 CHA / +0.74 WOR /
++0.67 VOC** points. Against the published rows it sits with the
+MenakBERT re-run of Nakdimon (97.37/95.41/87.21/89.32:
+−0.06/−0.26/−0.16/−0.38) and behind the 2022 Nakdimon single run
+(97.91/96.37/89.75/91.64: −0.60/−1.22/−2.70/−2.70), MenakBERT
+(98.82/97.95/94.12/95.22: −1.51/−2.80/−7.07/−6.28) and the Dicta
+hybrid (98.94/98.23/95.83/95.93: −1.63/−3.08/−8.78/−6.99). From our
+artifact the gap is 1.98/2.43/0.74/0.67 to the open anchor and
+3.49/5.23/7.81/6.95 to MenakBERT (3.61/5.51/9.52/7.66 to the Dicta
+hybrid; 2.58/3.65/3.44/3.37 to Nakdimon 2022). The WO105 indicative
+estimate ("2–4 CHA points behind", from ~94.7% unit accuracy) matches
+the open-anchor gap; the protocol-measured gap to the published best is
+larger (5.2–5.5 CHA, 3.5–3.6 DEC) and concentrates on word-level
+metrics (7.8–9.5 WOR, 7.0–7.7 VOC).
+
+The gap is **register-concentrated on our side, flat on the anchor's**.
+DictaBERT's per-source DEC / CHA spans 97.06–97.77 / 94.68–96.05 across
+all 11 sources (lowest saloona 97.06/94.68, highest wiki 97.77/96.05;
+books 97.67/95.81, president 97.11/94.80, tapuz 97.61/95.69, eureka
+97.53/95.44, verdicts 97.13/94.80, subs 97.09/94.82). The plane
+artifact's earlier per-source rows are at parity with the anchor on the
+sources where it already scored near 97 (eureka 97.33 vs 97.53;
+verdicts 97.18 vs 97.13; subs 97.17 vs 97.09) and account for the whole
+gap in the registers where it trails (president 89.21 vs 97.11; books
+93.72 vs 97.67; tapuz 93.48 vs 97.61; saloona 95.13 vs 97.06). The
+data/research lever stays the literary/formal and user-generated
+registers, not the news register.
+
+**Dicta-LM 3.0 1.7B-Instruct — availability confirmed, but not usable as a
+protocol-grade anchor.** The public 1.7B Instruct model returned the
+undotted input verbatim (zero niqqud marks) on 68/110 documents; on the
+remaining 42 documents it vocalized part of the text while altering the
+base-letter stream (ktiv-haser matres deletion: 679 chars deleted, 952
+inserted — preamble lines plus occasional word substitutions). Only
+54/110 documents keep the skeleton, and none of those 54 carries a
+single mark: the aligned-subset row (55.68 / 31.67 / 0.23 / 0.23) is the
+bare-skeleton baseline (55.29 / 31.63 / 0.26 / 0.26 on the full set), not
+a diacritization score. The positional row is 47.78 / 22.91 / 8.04 /
+8.29 as emitted (qq-folded 47.79 / 22.93 / 8.13 / 8.38; 36 U+05C7 marks
+in 18 docs; 259 chunks, 86,077 generated tokens in 857 s on one
+a10g-small; predicted mark volume 15,577 vs 74,893 gold). A prompt probe
+(5 Hebrew/English prompts × 4 synthetic sentences, greedy) reproduced
+the failure modes across phrasings: 7/20 runs echoed the input verbatim,
+5/20 prepended a Hebrew preamble line, and none of the 13 runs that
+emitted niqqud preserved the input letter stream; a 'keep every letter'
+probe (3 phrasings × 3 sentences) mostly produced echoing (5/9) and
+still dropped matres when it vocalized. Dicta-LM 3.0 ships no dedicated
+nikud checkpoint and no nikud prompt, and the paper's Table 8 reports
+52.76 word accuracy for 1.7B-Instruct on an in-house corpus. The 12B/24B
+variants stay compute-gated (bf16 24.62 GB / 47.14 GB; public FP8/W4A16
+quantizations not measured).
+
+**Comparability caveats.**
+- The published "Dicta" rows are **not** this model. They are Dicta's
+  Nakdan hybrid system (morphological-analysis LSTM + expert-written
+  dotting tables; MenakBERT §2; DiViRit §1: "a hybrid system that
+  relies on extensive, manually-curated linguistic knowledge").
+  `dictabert-large-char-menaked` is the 2025 open-weight char-level
+  fine-tune ("SOTA performance on all modern Hebrew vocalization
+  benchmarks as of 2025-03", model card, no numbers published); the
+  open anchor row is an open-weight Dicta diacritizer measured on this
+  test set under the published protocol, and it sits ~1.6–1.7 DEC /
+  ~3.1 CHA / ~7–9 WOR shy of the published hybrid.
+- The Nakdimon test gold was dotted "using the same technique and
+  style" as the paper's MODERN corpus (§2.2–2.3: Dicta API dotting +
+  manual correction), so a Dicta-convention alignment benefit cannot be
+  separated from model quality for Dicta-family systems (published
+  Dicta rows and this anchor alike); the gold types qamats qatan as
+  plain qamats and contains no U+05C7.
+- No training-data audit is possible for the external anchors (weights
+  only; no released training corpus). Our shipped artifacts remain
+  covered by the existing 40-char window audit against the pinned gold
+  (0 hits).
+- Our rows are the shipped artifacts under their own decode protocols;
+  the anchor runs its own documented pipeline. DictaBERT's qq-folded
+  vs as-emitted split (and keep-matres vs card-default split) shows how
+  much the positional protocol depends on output-inventory conventions:
+  the as-emitted scores are dominated by 240 U+05C7 marks (80/110 docs)
+  and the card-default scores by 2,981 deleted matres letters, not by
+  diacritization quality.
+- Dicta-LM 3.0 caveats: no published nikud prompt (the primary Hebrew
+  instruction here is our explicit choice; a 5-prompt × 4-synthetic-
+  sentence probe showed the 1.7B-Instruct model echoing the undotted
+  input verbatim in 7/20 greedy runs, prepending Hebrew preamble lines
+  in 5/20, and rewriting words/matres when it did vocalize); output
+  changes the base-letter stream and sometimes adds preamble text, so
+  the positional row is not comparable to the DictaBERT/plane rows —
+  it is a measured prompted baseline, not a protocol-grade diacritizer
+  row. The 12B/24B variants are compute-gated (see above).
+
+**Provenance.**
+- Model pins: `dicta-il/dictabert-large-char-menaked` rev
+  `4dfc20b94565d7868e1c8c00bf039d38c071a062`, `model.safetensors`
+  sha256 `c2927643c61f408c7d5ff1652b605b322ed896fa07ded344bd508a02b76bf50e`
+  (1,222,010,788 bytes; 7 files hashed);
+  `dicta-il/DictaLM-3.0-1.7B-Instruct` rev
+  `5add44d6941d6ffb9eb6cc6b516f9fb4fd472494`, `model.safetensors`
+  sha256 `e5caa19697d69a45380861dd4af6efa043c17da4466f1d92045d7557aa998e21`
+  (3,441,185,576 bytes; 10 files hashed). Nakdimon gold tarball sha256
+  `f4927de3a9ad31ba9eec624dd39b54fc24854bbb0f9c3d717150e19a546e9de4`
+  and 110-file manifest sha256 `b2219703…` verified in-job.
+- Jobs: `rhtse/6b372aa68ed4b5948fa2a9ba` (`heb-anchors-634-dictabert`,
+  cpu-xl, 3,835.6 s wall: DictaBERT keep-matres + card-default, 120
+  windows each); `rhtse/6b3739e496fdc27e8a65914b`
+  (`heb-anchors-634-dictalm`, a10g-small, 898.9 s wall: Dicta-LM 3.0
+  1.7B-Instruct full run). Prompt/decoding probes (synthetic sentences, counts only):
+  `rhtse/6b372f8f96fdc27e8a658931`, `rhtse/6b37305a96fdc27e8a6589e0`,
+  `rhtse/6b3730f696fdc27e8a658a75`, `rhtse/6b3731a08ed4b5948fa2b11a`.
+  Smoke runs: `rhtse/6b3727a78ed4b5948fa2a6ca` (3-doc probe),
+  `rhtse/6b3729398ed4b5948fa2a86c`, `rhtse/6b372c4596fdc27e8a658636`,
+  `rhtse/6b372d708ed4b5948fa2acb6`, `rhtse/6b372eaa8ed4b5948fa2ae4b`.
+  No GPU used for the DictaBERT rows; a10g-small for Dicta-LM.
+- Predictions, provenance, SHA256SUMS and verdict (bucket
+  `hf://buckets/Interscript/isx-training/wo70-b9-heb-anchors/`):
+  - `dictabert-large-char-menaked.keep-matres.preds.jsonl` sha256
+    `7590211fbe41b753ccae037bc198b8ae562e550f32c0a6d49445252516c1149a`
+    + `.provenance.json` (`3d47485555b5fadf70f09e75acf22aa28690efa8d18a1daae03ce4c8fff30017`);
+  - `dictabert-large-char-menaked.keep-matres.qqfold.preds.jsonl` sha256
+    `5ed950aff5f537836e27c93b29b11197fdfa641c30aa4fea3050a60ed3c0c4a4`;
+  - `dictabert-large-char-menaked.card-default.preds.jsonl` sha256
+    `feeb1e0d361c3575f71719af9d805bdb33b05a496d5a8fa39655c61c06b8d3c8`
+    + `.provenance.json` (`0ea05c3e38c75d5c12c1368b6ef9587d3339a0ef837f3e68bb77a8914ea811d6`);
+  - `dictabert-large-char-menaked.card-default.qqfold.preds.jsonl` sha256
+    `e39640ad7ce62b9862e6af5a978f18840b457954e97cba9049b14e487287c4cc`;
+  - `dictalm-3.0-1.7b-instruct.preds.jsonl` sha256
+    `d3ee93962c0bdaafaa2fb0374643843dcd356c8d2a71baf53759ac92a61e04e2`
+    + `.provenance.json` (`12e55c5a4421a740fa9874a2a508fa26fa82f842b9bde87ccbc0a52e1c11c086`);
+  - `dictalm-3.0-1.7b-instruct.qqfold.preds.jsonl` sha256
+    `f7f910d894205f3b0e1a2ccedb2a44000b1afe79cc00320bb314f210e00a768f`;
+  - `SHA256SUMS.txt` (`725be0b4ed143004e945126ea09a2eef38fa9cca4f26228d44f75e02cfe64034`) and `verdict.json` (`cdfeee4cc35f203de9b2466bfaeb77b932b8d7b0a4be34a02e4a7322d93e215c`).
+- Code: `benchmarks/heb_nakdimon_anchor_eval.py`,
+  `benchmarks/heb_nakdimon_dictalm_eval.py`,
+  `tools/heb_b9_anchor_eval_job.py`, `tools/heb_b9_dictalm_eval_job.py`;
+  tests `tests/test_heb_nakdimon_anchor_eval.py` (20 tests),
+  `tests/test_heb_nakdimon_dictalm_eval.py` (15 tests), all synthetic
+  strings only. DictaBERT rows ran with code at `b65a60f`; Dicta-LM rows
+  with code at `5f533d4`.
+- Cross-check: stock `benchmarks/heb_nakdimon_eval.py --kind plane
+  --score-only --preds <file> --gold-dir <pinned gold>` reproduces the
+  DictaBERT primary row exactly (97.3127 / 95.1543 / 87.0529 / 88.9434)
+  and the as-emitted row exactly (57.1857 / 43.3494 / 86.2472 /
+  88.1378).
