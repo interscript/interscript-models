@@ -6473,3 +6473,206 @@ audit); bucket `isx-training/run-091-khm-mekong/`
 (`B7_VERDICT.json`, `eval-baseline090/verdict.json`,
 `eval-run091/verdict.json`, `khm-b7-corruption-audit.json`,
 `train-log.txt`), `isx-training/khmer-mekongphon/MANIFEST.json`.
+
+## WO69 B8a — Vietnamese diacritization (vie-diac), issue #636 (2027-01-01)
+
+WO69 B8a: the first community-intake language through the 2-YAML path
+(`vie-dia` + `vie-diac`) — the licence-clear pick with no open
+provenance question. Candidate only: no release, tag or version
+(owner-stated).
+
+- **Source & licence.** `Owennn298/vietnamese-diacritics-restoration`
+  revision `d7577abf5b9a40a26103835a0ff02e14988c5c7d` (2026-11-30),
+  CC-BY-4.0 (cardData); attribution Phan Tiến Đạt / Owennn298.
+  Provenance (card): targets are real Vietnamese text — 34 2025
+  administrative-reorganisation resolutions (legal normative documents
+  are not subject to copyright in Vietnam, IP Law Art. 15) and official
+  administrative-unit names (`dvhcvn/20250701` MIT;
+  `Owennn298/vietnam-admin-units-2025` CC-BY-4.0); inputs generated
+  deterministically by stripping diacritics (đ→d).
+- **Staged splits** (`isx-training:/run-102-vie-diac`; upstream parquet
+  sha256 train `5f02a1a5…` / validation `10c37de2…` / test `a353b6c3…`):
+  train 10,403 rows (`d3bece11…`), val 1,263 (`78549066…`), test 1,427
+  (`be78a04d…`); 100% `strip(target) == input`, 0 duplicate targets,
+  0 val/test overlap with train (intake probe).
+- **Pre-registered gate** (committed before training): `cer_max: 0.0536`
+  — strictly below the measured dictionary baseline 0.0536 — row-mean
+  raw-char CER on the 1,427-row test (identity 0.2278; card reports
+  dictionary 0.911 word acc / 0.428 EM under its own protocol; the
+  case-sensitive dictionary baseline recomputes at CER 0.0389).
+- **Training.** `google/byt5-small`, 6 epochs, bs 16, accum 1, lr 3e-4,
+  MAXLEN 1024 (truncation cap only — 522 train targets exceed 256
+  bytes), seed 42, step checkpoints every 1,000 updates; HF job
+  `run-102-vie-diac` (`rhtse/6b3744708ed4b5948fa2c6cb`, l4x1, 3,646 s
+  incl. eval), 10,403 pairs → 3,900 updates.
+- **Verdict: PASS.** row-mean raw-char CER **0.03294** (gate < 0.0536),
+  exact-match **0.51156**; whitespace-token PER 0.12239 (informational).
+
+| metric | value | gate | verdict |
+|---|---|---|---|
+| cer (row-mean) | 0.03294 | < 0.0536 | PASS |
+| word_acc (exact match) | 0.51156 | — | — |
+
+- **Ambiguity classes** (intake): tone marks, vowel-quality marks
+  (ă â ê ô ơ ư), đ, contextual homographs, proper place names (legal
+  0.918 vs place-name 0.807 dictionary word acc).
+- **Candidate export.** IMF v1 zips `vie-vocalized-cand-0.0-fp32.zip`
+  (candidate arm) and `-int8.zip` under `isx-training:/wo69-b8/vie-diac/`,
+  with `golden/`, frozen conformance vectors
+  `vie-vocalized-cand-0.0-vectors.json` (12 rows, derived for the fp32
+  arm), `parity.json` (int8 arm, pre-fix helper), `parity-fp32.json`,
+  `parity-fixed.json` (both arms after the loop-guard fix), `verdict.json`,
+  `SHA256SUMS.txt`. Candidate ids carry the `-cand-0.0` IMF-schema
+  placeholder; the release version is owner-stated.
+- **Parity / conformance** (slice = first 600 of 1,427 test rows; decode
+  with the fixed loop guard): torch fp32 batch-generate CER 3.2247% (bf16
+  3.2235%). **fp32 arm** — ORT single-row CER 3.3140%, row agreement vs
+  torch fp32 **0.9950**, vs torch bf16 **0.9917** (both ≥ 0.98) → the
+  candidate arm. **int8-dynamic arm** — ORT CER 3.3400%, agreement 0.9383
+  / 0.9350 (< 0.98) → parity gate fails (quality is CER-neutral, +0.03pp,
+  but 37/600 rows are not row-exact) — int8-dynamic stays a recorded
+  negative for the byt5 seq2seq lineage. `isxml gate vie-diac`: quality /
+  parity / license / conformance PASS (exit 0). Conformance 12/12
+  byte-exact against the fp32 candidate zip with the reference runtime
+  decoder (`pipeline.conformance.ort_single_row_decoder`; one vector row
+  differs from the int8 arm — `vectors-fp32-verdict.json`).
+- **Export-parity friction fixed in this PR.** `imf.export.onnx_greedy_kv`
+  cut generation whenever a 24-token window reappeared anywhere earlier
+  in the output; with byte tokens that is ~16 Vietnamese characters, so
+  repeated legal/administrative formulas truncated 8/600 fp32-arm parity
+  rows to a prefix (uncut ORT decode matched torch exactly; only 3/600
+  rows genuinely diverge). The guard now cuts consecutive echoes only
+  (`_loop_detected`, `tests/test_imf_loop_guard.py`); all parity numbers
+  above are the re-measured post-fix values
+  (`wo69-b8-vie-fp32-parity` rhtse/6b3758fd8ed4b5948fa2e1be,
+  `wo69-b8-vie-parity-fixed` rhtse/6b375cf58ed4b5948fa2e700,
+  `wo69-b8-vie-vectors-fp32` rhtse/6b37616d96fdc27e8a65bd4d). Export job
+  for the initial zips: `wo69-b8-export-vie-diac`
+  (rhtse/6b37532696fdc27e8a65ae54, 1,234 s).
+
+## WO69 B8b — Burmese romanization (mya-latn), issue #636 (2027-01-01)
+
+WO69 B8b: the second community-intake language through the 2-YAML path
+(`mya-roman` + `mya-latn`) — the registry's first `transliteration`
+recipe; target BGN/PCGN. Candidate only: no release, tag or version
+(owner-stated).
+
+- **Source & licence.** `DatarrX/burmese-4way-romanization` revision
+  `e474bb11d0c6b193cdb5801619ef344826222c74` (2026-12-17), CC-BY-4.0
+  (cardData); attribution DatarrX Foundation (Khant Sint Heinn),
+  acknowledge ThihaAK / Transcribe. Provenance note (owner-accepted
+  2027-01-01, issue #636): the card does not state where the 2,500
+  Burmese sentences came from (not `DatarrX/my-sentences-3K` — 0/2,500
+  overlap) and the manual-review claim is not independently evidenced;
+  dataset-level CC-BY-4.0 accepted with the note; the intake question
+  stays open.
+- **Staged splits** (`isx-training:/run-103-mya-latn`; upstream
+  `data.jsonl` sha256 `26714c6af93627da5aa6442bae985e9ec596c74d3c6891ee38b49aa09361ba62`):
+  pre-registered split `sha256(line_id) mod 4 == 0` → train 1,858 rows
+  (`ff7d73b3…`) / test 642 rows (`cb0faa06…`); target column `bgn_pcgn`.
+- **Pre-registered gate** (committed before training): `cer_max: 0.40`,
+  `per_max: 0.90`, row-mean on the 642-row test split; `cer` = row-mean
+  raw-char CER; `per` = row-mean token error over whitespace-delimited
+  BGN/PCGN words (~4.0 tokens/sentence; the target is word-spaced).
+  Baselines: identity 1.0517 / 1.00; train word-dictionary 0.78 / 0.68
+  (33.4% test-token coverage); the shipped `alalc-mya-Mymr-Latn-2011`
+  map leaves 2,344/2,500 (93.8%) sentences with unconverted Myanmar
+  codepoints and matches 5.0% of the `ala_lc` column — no BGN/PCGN map
+  exists.
+- **Training.** `google/byt5-small`, 12 epochs, bs 8, accum 1, lr 3e-4,
+  MAXLEN 1024 (truncation cap only), seed 42, step checkpoints every 500
+  updates; HF job `run-103-mya-latn` (`rhtse/6b3744748ed4b5948fa2c6d4`,
+  l4x1, 1,386 s incl. eval), 1,858 pairs → 2,784 updates.
+- **Verdict: PASS.** row-mean raw-char CER **0.0010** (gate < 0.40),
+  token PER **0.00406** (gate < 0.90), exact-match **0.98598**.
+
+| metric | value | gate | verdict |
+|---|---|---|---|
+| cer (row-mean) | 0.0010 | < 0.40 | PASS |
+| per (whitespace token, row-mean) | 0.00406 | < 0.90 | PASS |
+| word_acc (exact match) | 0.98598 | — | — |
+
+- **Integrity caveat (recorded).** The 2,500-sentence corpus is
+  formulaic: 273/642 test sentences share a ≥15-char substring with a
+  train sentence (105 share ≥20 chars), 13 test sentences occur wholly
+  inside a train sentence, the median longest-common-substring is 35.5%
+  of the test sentence length, and 33.4% of test word tokens appear in
+  train; 0 exact source duplicates and 1 exact target duplicate. The
+  near-zero CER therefore reflects both the deterministic BGN/PCGN
+  mapping and template overlap with this small corpus — it is the
+  honest pre-registered test-split number, not an out-of-distribution
+  generalization claim.
+- **Candidate export.** IMF v1 zips `mya-latn-cand-0.0-fp32.zip` /
+  `-int8.zip` (the `-cand-0.0` suffix is the IMF schema's required
+  `major.minor` placeholder; release version owner-stated) under
+  `isx-training:/wo69-b8/mya-latn/`, with `golden/`, frozen conformance
+  vectors `mya-latn-cand-0.0-vectors.json` (12 rows), `parity.json`,
+  `verdict.json`, `SHA256SUMS.txt`.
+- Parity / conformance (slice = the full 642-row test): torch fp32
+  batch-generate CER 0.1008% vs int8 ORT single-row 0.0998% → delta
+  0.001pp (int8 limit 2.0pp); int8-vs-fp32 ORT row flips 2/642 (0.31%,
+  gate ≤ 1%); `single_vs_batched_agree` 0.9969 (640/642),
+  `agree_bf16_ort` 0.9984 (641/642) — both ≥ 0.98; conformance 12/12
+  byte-exact against the shipped int8 zip. `isxml gate mya-latn`:
+  quality / parity / license / conformance PASS (exit 0).
+
+## WO69 B8c — Maltese G2P (mlt-g2p), issue #636 (2027-01-01)
+
+WO69 B8c: the third community-intake language through the 2-YAML path
+(`mlt-g2p-dict` + `mlt-g2p`), target phonemic /IPA/. Candidate only: no
+release, tag or version (owner-stated). ShareAlike weights-dependency
+note owner-approved 2027-01-01 (issue #636; the `fas-ganjoor` lane).
+
+- **Source & licence.** English Wiktionary structured dump
+  `jake-anto/wiktionary` revision
+  `4952b37aa5e8259eccd4b06a60c45a4d316efcaa` (2026-07-06),
+  `sounds/part=misc/data_0.0.parquet` sha256
+  `e6a6c669ee1eb7e5cb66180174046c5f97632a0dd48c0c5c3c23f3f20a565cff`,
+  CC-BY-SA-4.0 (Wiktionary content; attribution Wiktionary
+  contributors). ShareAlike weights-dependency note owner-approved
+  (precedent `fas-ganjoor` CC BY-SA 3.0, 2026-10-25).
+- **Extraction & split** (`isx-training:/run-104-mlt-g2p`,
+  `scripts/stage_b8_wo69.py mlt`): `lang_code == "mt"`, ipa present,
+  word without `-` or space, exactly one distinct IPA string per word,
+  phonemic `/…/` → 13,470 words; word-hash split
+  `sha256(word) mod 10 == 0` → train 12,162 (`0e1747fb…`) / test 1,308
+  (`e9b2be76…`); 15,954 test IPA chars.
+- **Pre-registered gate** (committed before training): `cer_max: 0.30`,
+  `per_max: 0.40`, row-mean on the 1,308-word test; `cer` = row-mean
+  raw-char CER; `per` = row-mean IPA phoneme-token error (stress marks
+  are tokens, syllable dots separators, tie-bar affricates and length
+  marks attach to their base symbol). Baselines: identity (word copied
+  as IPA) CER 0.6021; gold without stress/syllable dots 0.158;
+  gold without slashes 0.182.
+- **Training.** `google/byt5-small`, 6 epochs, bs 16, accum 1, lr 3e-4,
+  MAXLEN 256, seed 42, step checkpoints every 1,000 updates; HF job
+  `run-104-mlt-g2p` (`rhtse/6b374ac396fdc27e8a65a52b`, l4x1, 1,066 s
+  incl. eval), 12,162 pairs → 4,560 updates.
+- **Verdict: PASS.** row-mean raw-char CER **0.0139** (gate < 0.30),
+  phoneme-token PER **0.01748** (gate < 0.40), exact-match **0.91896**.
+
+| metric | value | gate | verdict |
+|---|---|---|---|
+| cer (row-mean) | 0.0139 | < 0.30 | PASS |
+| per (IPA phoneme token, row-mean) | 0.01748 | < 0.40 | PASS |
+| word_acc (exact match) | 0.91896 | — | — |
+
+- **Ambiguity classes measured on the extracted 13,470 words** (intake):
+  stress 8,330 penult / 3,634 final / 389 antepenult / 1,117 unmarked;
+  vowel length marked in 6,145 (45.6%); silent `h` (404 h-words, 60 with
+  h/ħ in the IPA) and `għ` (106 words, 6 silent); final devoicing (960
+  words ending in a voiced obstruent); loanword strata; optional
+  epenthetic `(ɪ)`.
+- **Candidate export.** IMF v1 zips `mlt-phonemic-cand-0.0-fp32.zip` /
+  `-int8.zip` (the `-cand-0.0` suffix is the IMF schema's required
+  `major.minor` placeholder; release version owner-stated) under
+  `isx-training:/wo69-b8/mlt-g2p/`, with `golden/`, frozen conformance
+  vectors `mlt-phonemic-cand-0.0-vectors.json` (12 rows), `parity.json`,
+  `verdict.json`, `SHA256SUMS.txt`.
+- Parity / conformance (slice = first 600 test words, ≥ 500 floor):
+  torch fp32 batch-generate CER 1.6587% vs int8 ORT single-row 1.6986%
+  → delta 0.0399pp (int8 limit 2.0pp); int8-vs-fp32 ORT row flips 4/600
+  (0.67%, gate ≤ 1%); `single_vs_batched_agree` 0.9933,
+  `agree_bf16_ort` 0.9933 (both ≥ 0.98); conformance 12/12 byte-exact
+  against the shipped int8 zip. `isxml gate mlt-g2p`: quality / parity /
+  license / conformance PASS (exit 0).

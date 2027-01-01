@@ -465,8 +465,6 @@ def onnx_greedy_kv(encoder_sess, kv_sess, text: str, max_len: int = 256) -> list
     # sampling): cut generation when the recent token window repeats
     # verbatim — the live failure was diacritization echoing the same
     # phrase until max_len.
-    window = 24
-    joined = ""
     for _ in range(max_len):
         out = kv_sess.run(None, {"input_ids": cur, "encoder_hidden_states": hidden, **pasts})
         results = dict(zip(out_names, out, strict=True))
@@ -479,21 +477,34 @@ def onnx_greedy_kv(encoder_sess, kv_sess, text: str, max_len: int = 256) -> list
             for name in pasts
         }
         cur = np.array([[nxt]], dtype=np.int64)
-        if len(generated) >= 2 * window:
-            joined += f",{nxt}"
-            needle = ",".join(str(t) for t in generated[-window:])
-            if joined.find(needle) < len(joined) - len(needle):
-                break
-        else:
-            joined = ",".join(str(t) for t in generated)
-        # Decoded-text guard: loops with varying punctuation never repeat
-        # a verbatim token window — catch the phrase itself echoing.
-        if len(generated) % 8 == 0:
-            text = decode_tokens(generated)
-            suffix = text[-16:]
-            if len(suffix) == 16 and text.count(suffix) >= 3:
-                break
+        if _loop_detected(generated):
+            break
     return generated
+
+
+def _loop_detected(generated: list[int]) -> bool:
+    """True when generation has degenerated into a *consecutive* echo.
+
+    Flat-byte students can loop on short inputs (greedy KV without
+    sampling): the live failure was diacritization echoing the same phrase
+    until max_len. Only a consecutive repeat counts — a phrase that
+    reappears later in the output is normal text (e.g. repeated legal
+    formulas), and ByT5 tokens are bytes, so a 24-token window is only
+    ~16 Vietnamese characters: an anywhere-in-output repeat check
+    false-positives and truncates legitimate long outputs (WO69 B8a:
+    8/600 vie-diac rows cut mid-sentence). The decoded-text guard
+    likewise requires the suffix to echo three times *consecutively*.
+    """
+    window = 24
+    if len(generated) >= 2 * window and \
+            generated[-window:] == generated[-2 * window:-window]:
+        return True
+    if len(generated) % 8 == 0:
+        text = decode_tokens(generated)
+        suffix = text[-16:]
+        if len(suffix) == 16 and text.endswith(suffix * 3):
+            return True
+    return False
 
 
 def export_zips(

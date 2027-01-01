@@ -1,0 +1,28 @@
+id: mlt-g2p
+task: g2p
+corpora:
+  train: mlt-g2p-dict@2027-01-01
+  test: mlt-g2p-dict@2027-01-01#test
+model: byt5-small
+stages:
+  - stage: sft
+    route: legacy:interscript-train/train_byt5_seq2seq_hf.py
+    params:
+      epochs: 6
+      bs: 16
+      accum: 1
+      lr: 3.0e-4
+      maxlen: 256
+      seed: 42
+      ckpt_every: 1000
+      gate: 0.30
+      gate_metric: cer
+      per_convention: ipa
+gates:
+  anchor: "TODO.sota/69-b8-community-intake.md — B8 execution pre-registration (2027-01-01): cer < 0.30 and phoneme-per < 0.40 row-mean on the 1,308-word test split (sha256(word) mod 10 == 0), target phonemic /IPA/; baselines identity 0.6021, gold-without-stress-dots 0.158"
+  convention: row-mean
+  quality: {cer_max: 0.30, per_max: 0.40}  # per = row-mean IPA phoneme-token error (stress marks are tokens, syllable dots separators)
+  parity: {mode: single-row, agree_min: 0.98, three_way: true}
+negative_results:
+  - identity (word copied as IPA) scores row-mean CER 0.6021 on the 1,308-word test
+  - stress is not predictable from spelling alone — 8,330 penult / 3,634 final / 389 antepenult / 1,117 unmarked in the extracted 13,470 words

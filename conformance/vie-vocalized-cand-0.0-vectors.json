@@ -1,0 +1,79 @@
+{
+ "model": "vie-vocalized-cand-0.0",
+ "decode": {
+  "mode": "single-row-greedy",
+  "maxlen": 512
+ },
+ "source_slice": {
+  "file": "isx-training:/run-102-vie-diac/test.jsonl (first 600 rows)",
+  "test_sha256": "be78a04d8f720b55d6a1a04520b56a6bed4565af326ce8e9716aaa282dbd7844",
+  "rows": 600,
+  "lang": "vie"
+ },
+ "candidate": {
+  "zip_file": "vie-vocalized-cand-0.0-fp32.zip",
+  "zip_sha256": "489091324b80f46b94802950776cd09bd247ef65026d0cd49c6aca26c560b6b7"
+ },
+ "vectors": [
+  {
+   "src": "Sap xep toan bo dien tich tu nhien, quy mo dan so cua cac xa Hung Thinh, Kim Cuc va Hung Dao (huyen Bao Lac)thanh xa moi co ten goi la xaHung Dao.",
+   "out": "Sắp xếp toàn bộ diện tích tự nhiên, quy mô dân số của các xã Hưng Thịnh, Kim Cúc và Hưng Đạo (huyện Bảo Lạc)thành xã mới có tên gọi là xãHưng Đạo.",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Ngoc Chuc",
+   "out": "Xã Ngọc Chúc",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Huong Can",
+   "out": "Xã Hương Cần",
+   "lang": "vie"
+  },
+  {
+   "src": "Thi tran Ninh Giang",
+   "out": "Thị trấn Ninh Giang",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Dak Koi",
+   "out": "Xã Đắk Kôi",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Hung Long",
+   "out": "Xã Hưng Long",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Yang Bac",
+   "out": "Xã Yang Bắc",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Vinh Tuy",
+   "out": "Xã Vĩnh Tuy",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Quang Hoa",
+   "out": "Xã Quảng Hòa",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Hoan Lao",
+   "out": "Xã Hoàn Lão",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Hai Lang",
+   "out": "Xã Hải Lăng",
+   "lang": "vie"
+  },
+  {
+   "src": "Xa Muong Loi",
+   "out": "Xã Mường Lợi",
+   "lang": "vie"
+  }
+ ]
+}

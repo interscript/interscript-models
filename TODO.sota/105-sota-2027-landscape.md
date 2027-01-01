@@ -81,10 +81,10 @@ issues are listed in §3.
    (c) Zero-GPU; some documents need purchase (owner P2 list).
    (d) Tracked: WO89, WO90/91 batches landed.
 10. **Distribution & product blockers** — *engineering/owner*.
-    (a) PyPI trusted publisher (py#77; PyPI shows 0.1.0 only), API redeploy (`api.interscript.org`), runtime default index pins, optional WebGPU IMF path for browser, B8 community intake (WO69 PLANNED), A4/A5 IS-1 v2 semantics + certification kit (WO80 IN PROGRESS; WO74 blocked on A4).
-    (b) Python is the reference runtime yet unavailable on PyPI; API/browser are demand channels; B8/A5 are the remaining non-model "SOTA everywhere" planes.
+    (a) PyPI trusted publisher (py#77; PyPI shows 0.1.0 only), API redeploy (`api.interscript.org`), runtime default index pins, optional WebGPU IMF path for browser, **B8 community intake (WO69) executed 2027-01-01 (issue #636): three community languages through the 2-YAML path — `vie-diac` CER 0.03294 (gate < 0.0536, PASS), `mya-latn` CER 0.0010 / PER 0.00406 (PASS), `mlt-g2p` CER 0.0139 / PER 0.01748 (PASS); candidate IMF zips + conformance vectors staged at `isx-training:/wo69-b8/`; release/versions owner-gated (`docs/RESULTS.md` WO69 B8a/B8b/B8c)**, A4/A5 IS-1 v2 semantics + certification kit (WO80 IN PROGRESS; WO74 blocked on A4).
+    (b) Python is the reference runtime yet unavailable on PyPI; API/browser are demand channels; B8 candidates are staged (owner release gate) and A5 is the remaining non-model "SOTA everywhere" plane.
     (c) Owner actions (PyPI registration) + engineering.
-    (d) Tracked: py#77; rs#60/#58; ruby#886; ts#168; WO69/WO74/WO80.
+    (d) Tracked: py#77; rs#60/#58; ruby#886; ts#168; WO69 (#636 closed, candidates staged)/WO74/WO80.
 
 *Banked negatives — do not re-tread:* WO101 lexicon-constrained decode, WO102 automaton-constrained decode, WO103 byteified base (NO-GO), WO104 int4 CPU tier (slower), WO20u Thai capacity/schedule, Arabic r8 noisy-student, WO94 Persian curriculum.
 

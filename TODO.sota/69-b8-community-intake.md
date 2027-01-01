@@ -1,6 +1,6 @@
 # WO69 — B8: prove the contribution story (3 community languages)
 
-Status: PLANNED — candidate shortlist ready (2027-01-01); owner gate (source pick + GPU)
+Status: COMPLETE (candidates) — owner approved 2027-01-01 (issue #636 "approve all"); three languages trained + evaluated, all three gates PASS; IMF candidate zips + conformance vectors staged at `isx-training:/wo69-b8/`; release/versions owner-gated
 Intake doc: WO86 — landed (`docs/contributing-language.md`; #593, #597)
 
 Goal: three external-contributor languages go end-to-end through the
@@ -401,3 +401,153 @@ WO108 — B8a: Vietnamese `vie-diac` end-to-end (the first of the three):
    audit's 8 finding groups); if the Burmese pick proceeds, decide
    whether the missing rules are a maps-side PR (authority table) in
    addition to the learned model.
+
+
+## B8 execution — owner approval and pre-registration (2027-01-01)
+
+Owner decision (2027-01-01, issue #636 "approve all"): the three recommended
+picks confirmed — Vietnamese (`vie-diac`), Burmese (`mya-latn`, BGN/PCGN),
+Maltese (`mlt-g2p`); the attribution strings accepted (Vietnamese — Phan
+Tiến Đạt / Owennn298; Burmese — DatarrX Foundation, Khant Sint Heinn,
+acknowledge ThihaAK/Transcribe); the CC-BY-SA-4.0 ShareAlike
+weights-dependency note owner-approved (Maltese; the `fas-ganjoor` lane);
+Burmese provenance question **accepted with note** (dataset-level
+CC-BY-4.0 with the card-gap note recorded in `corpora/mya-roman.yaml`; the
+intake question to the contributor stays open); GPU launch approved.
+Versions/model ids remain owner-stated at release — nothing here picks a
+version.
+
+Staging (2027-01-01): `scripts/stage_b8_wo69.py` rebuilt the pinned
+`{src,tgt}` splits from the upstream files after re-verifying every
+upstream sha256 against the probe record (`vie` parquet `5f02a1a5…` /
+`10c37de2…` / `a353b6c3…`, `mya` data.jsonl `26714c6a…`, `mlt`
+data_0.parquet `e6a6c669…`); the splits were uploaded to the training
+bucket beside a copy of the trainer (`train_byt5_seq2seq_hf.py`):
+
+| corpus | run dir | splits (rows / sha256) |
+|---|---|---|
+| `vie-dia` | `isx-training:/run-102-vie-diac` | train 10,403 `d3bece110cfe385b4da929caed5d8a9a9850902dcfa5f90bb83331ed0f251daf`; val 1,263 `785490665fa81aa08f5e83684a2eb8ff2e913ab31935a95d31d7c7e79b042681`; test 1,427 `be78a04d8f720b55d6a1a04520b56a6bed4565af326ce8e9716aaa282dbd7844` |
+| `mya-roman` | `isx-training:/run-103-mya-latn` | train 1,858 `ff7d73b3905b468c5e2a26f2f0edd0129c0c51b8ea2fd5d12a3f760e0adae0ea`; test 642 `cb0faa0694d56894157d444e96c1d3e61bcce65509b24984571fb4cfd471b45d` |
+| `mlt-g2p-dict` | `isx-training:/run-104-mlt-g2p` | train 12,162 `0e1747fb4507f395e6174e8814ae6698943b1c1d97fb31b84702d7c5266b9243`; test 1,308 `e9b2be76c9018cf5465b2f3ec0a8158f6179e78c61148a1774381440a6d122c2` |
+
+### Pre-registered gates (fixed before any training run)
+
+The recipes `recipes/vie-diac.yaml`, `recipes/mya-latn.yaml`,
+`recipes/mlt-g2p.yaml` and their corpora were committed before the three
+training jobs were launched. A 32-row smoke fixture (1 epoch) verified the
+trainer mechanics before GPU; no gate number is derived from it.
+
+| recipe | metric convention | quality gate | training params |
+|---|---|---|---|
+| `vie-diac` | row-mean raw char CER on the 1,427-row test | `cer_max: 0.0536` — strictly below the measured dictionary baseline 0.0536 (identity 0.2278) | `google/byt5-small`, 6 epochs, bs 16, accum 1, lr 3e-4, maxlen 1024, seed 42, step ckpt every 1,000 updates |
+| `mya-latn` | row-mean CER + row-mean token PER on the pre-registered 642-row test (`sha256(line_id) mod 4 == 0`), target `bgn_pcgn` | `cer_max: 0.40`, `per_max: 0.90` (baselines: identity 1.05 / 1.00; word-dictionary 0.78 / 0.68) | `google/byt5-small`, 12 epochs, bs 8, accum 1, lr 3e-4, maxlen 1024, seed 42, step ckpt every 500 updates |
+| `mlt-g2p` | row-mean CER + row-mean IPA phoneme-token PER on the 1,308-word test (`sha256(word) mod 10 == 0`), target phonemic `/IPA/` | `cer_max: 0.30`, `per_max: 0.40` (baselines: identity 0.6021; gold-without-stress-dots 0.158; gold-no-slash 0.182) | `google/byt5-small`, 6 epochs, bs 16, accum 1, lr 3e-4, maxlen 256, seed 42, step ckpt every 1,000 updates |
+
+Metric definitions (`train_byt5_seq2seq_hf.py`, `U_PER_CONVENTION`):
+`cer` = mean over rows of `lev(pred, gold) / len(gold)` on stripped
+strings; `per` = mean over rows of `lev(tokens(pred), tokens(gold)) /
+len(tokens(gold))` — `whitespace` tokens for `mya-latn` (BGN/PCGN is
+word-spaced: ~4.0 tokens/sentence) and `ipa` phoneme tokens for `mlt-g2p`
+(stress marks are tokens, syllable dots are separators, tie-bar affricates
+and length marks attach to their base symbol). Both `cer_max` and
+`per_max` are recorded in each recipe's `gates.quality`; the trainer's
+`verdict.json` gate test is strict `<` on the pre-registered primary
+metric (`U_GATE_METRIC=cer` for all three).
+
+Friction fixed in the same commit: `isxml plan`'s `bash -c` dep bootstrap
+emitted `accelerate>=1.1.0` unquoted — inside `bash -c`, `>` is a
+redirection (`=1.1.0`), so the dep installed unpinned and a junk file
+appeared in the workdir. The planner now shell-quotes every dep specifier
+(`src/pipeline/planner.py`, test in `tests/test_pipeline_plan_gate.py`).
+## B8 execution — results (2027-01-01, issue #636)
+
+All three picks went end-to-end through the 2-YAML path on the spine
+(`isxml validate` → `isxml plan` → HF Jobs → candidate IMF export →
+`isxml gate`). Pre-registration commit `5aa44ba` (corpora + recipes +
+the gate table above) predates every training job. Three training jobs
++ three export jobs on l4x1; **all three quality gates PASS**.
+
+| language | recipe | corpus | train / test rows | pre-registered gate (row-mean) | result | verdict |
+|---|---|---|---|---|---|---|
+| Vietnamese | `vie-diac` (diacritization) | `vie-dia` | 10,403 / 1,427 | `cer_max 0.0536` (< dictionary baseline) | **CER 0.03294**, word_acc 0.51156 | **PASS** |
+| Burmese | `mya-latn` (transliteration, BGN/PCGN) | `mya-roman` | 1,858 / 642 | `cer_max 0.40`, `per_max 0.90` | **CER 0.0010**, **PER 0.00406**, word_acc 0.98598 | **PASS** |
+| Maltese | `mlt-g2p` (g2p, /IPA/) | `mlt-g2p-dict` | 12,162 / 1,308 | `cer_max 0.30`, `per_max 0.40` | **CER 0.0139**, **PER 0.01748**, word_acc 0.91896 | **PASS** |
+
+Training (`google/byt5-small`, greedy decode, `--detach`, `--timeout 4h`,
+step checkpoints):
+- `run-102-vie-diac` — `rhtse/6b3744708ed4b5948fa2c6cb`, 3,650 s
+  (6 epochs bs 16 accum 1 MAXLEN 1024; 3,900 updates)
+- `run-103-mya-latn` — `rhtse/6b3744748ed4b5948fa2c6d4`, 1,397 s
+  (12 epochs bs 8 accum 1 MAXLEN 1024; 2,784 updates)
+- `run-104-mlt-g2p` — `rhtse/6b374ac396fdc27e8a65a52b`, 1,076 s
+  (6 epochs bs 16 accum 1 MAXLEN 256; 4,560 updates)
+- trainer smoke `wo69-b8-smoke` — `rhtse/6b3743b496fdc27e8a659c06`,
+  175 s (32-row fixture, 1 epoch — mechanics only, no gate number)
+
+Candidate artifacts (`isx-training:/wo69-b8/<recipe>/`, candidate only —
+no release/tag/version): `*-fp32.zip` + `*-int8.zip`, `golden/`, frozen
+conformance vectors `<id>-vectors.json` (12 rows), `parity.json`,
+`verdict.json`, `SHA256SUMS.txt`, `EXPORT_DONE`. Candidate ids
+`vie-vocalized-cand-0.0`, `mya-latn-cand-0.0`, `mlt-phonemic-cand-0.0` —
+`-cand-0.0` is the IMF schema's required `major.minor` placeholder
+(`ID_PATTERN`); the release version is owner-stated.
+
+Export / gates (all three): `isxml gate <recipe> --metrics --parity
+--conformance --registry models.yaml` → quality / parity / license /
+conformance PASS, exit 0. Parity (candidate arm, ≥ 500-row slice):
+- vie: candidate arm is the **fp32** zip (int8-dynamic arm fails the
+  agreement gate — CER-neutral +0.03pp but 37/600 rows not row-exact;
+  agreement 0.9383/0.9350 < 0.98 → recorded negative). fp32 arm, slice
+  600 rows with the fixed loop guard: torch fp32 batch-generate CER
+  3.2247% (bf16 3.2235%); ORT single-row CER 3.3140%; agreement vs
+  torch fp32 0.9950, vs torch bf16 0.9917; conformance 12/12 against the
+  fp32 zip (vectors re-derived for the fp32 arm; 1 of 12 rows differs
+  from the int8 arm). The pre-fix helper truncated 8/600 fp32 rows to a
+  prefix (repeated legal formulas); `imf.export.onnx_greedy_kv` now cuts
+  consecutive echoes only (`_loop_detected`; tests/test_imf_loop_guard.py).
+- mya: slice 642 rows; int8 arm; torch fp32 CER 0.1008% vs int8 ORT
+  0.0998% → delta 0.001pp; flips 2/642 (0.31%); agree 0.9969 / 0.9984;
+  conformance 12/12.
+- mlt: slice 600 rows; int8 arm; torch fp32 CER 1.6587% vs int8 ORT
+  1.6986% → delta 0.0399pp; flips 4/600 (0.67%); agree 0.9933 / 0.9933;
+  conformance 12/12.
+
+Export jobs: `wo69-b8-export-mya-latn` (`rhtse/6b374af596fdc27e8a65a59f`,
+1,280 s), `wo69-b8-export-mlt-g2p` (`rhtse/6b3752298ed4b5948fa2d9e1`,
+448 s), `wo69-b8-export-vie-diac` (`rhtse/6b37532696fdc27e8a65ae54`,
+1,234 s). The first mlt export attempt (`rhtse/6b374f5f96fdc27e8a65aa64`)
+errored at the in-job conformance import (`pipeline/__init__` → pydantic
+missing); the job bootstrap now installs pydantic and the relaunch is
+green. Follow-ups for vie: `wo69-b8-vie-fp32-parity`
+(`rhtse/6b3758fd8ed4b5948fa2e1be`), `wo69-b8-vie-parity-fixed`
+(`rhtse/6b375cf58ed4b5948fa2e700`), `wo69-b8-vie-vectors-fp32`
+(`rhtse/6b37616d96fdc27e8a65bd4d`), and the mya conformance check
+`wo69-b8-conformance-mya` (`rhtse/6b37547196fdc27e8a65af82`, 12/12).
+
+Recorded caveats (in `docs/RESULTS.md`):
+- mya: the 2,500-sentence corpus is formulaic — 273/642 test sentences
+  share a ≥15-char substring with a train sentence (13 wholly inside a
+  train sentence; median longest-common-substring 35.5% of test-sentence
+  length; 33.4% test word-token coverage); 0 exact source duplicates.
+  The 0.0010 CER is the honest pre-registered test-split number, not an
+  out-of-distribution generalization claim.
+- mlt: word-level hash split — train/test word types disjoint; 13,470
+  extracted words; CC-BY-SA-4.0 ShareAlike weights-dependency note
+  owner-approved (issue #636).
+- vie: dataset-native splits, 0 leakage; WER/informational PER 0.12239
+  not gated (recipes gates cer only).
+- Burmese provenance question to DatarrX stays open; owner accepted
+  dataset-level CC-BY-4.0 with the note.
+
+Friction fixed on the spine during the execution: planner dep-specifier
+shell quoting (`src/pipeline/planner.py`, PR #646); the language-
+agnostic trainer `train_byt5_seq2seq_hf.py` (interascript-train PR #159;
+`U_PER_CONVENTION=whitespace|ipa`, `U_GATE_METRIC`, MAXLEN 1024 default,
+step checkpoints). Remaining friction recorded: the trainer script must
+still be copied into the run dir (`isxml plan` resolves the route to a
+basename only); candidate model ids need a `major.minor` suffix.
+
+Owner-held next steps: versions/model ids (`vie-vocalized-…`,
+`mya-latn-…`, `mlt-phonemic-…`); release (models.yaml entry, index tag,
+GH Releases + sha256 sidecar, HF mirror, model cards). models.yaml is
+untouched — no release entry exists until the owner names the version.

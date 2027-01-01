@@ -1,0 +1,32 @@
+id: vie-dia
+task: diacritization
+sources:
+  # WO69 B8a — Vietnamese diacritic restoration (owner-approved 2027-01-01,
+  # issue #636 "approve all").
+  # Upstream: Owennn298/vietnamese-diacritics-restoration revision
+  # d7577abf5b9a40a26103835a0ff02e14988c5c7d (2026-11-30), licence CC-BY-4.0
+  # (cardData). Provenance (card): targets are real Vietnamese text — 34
+  # 2025 administrative-reorganisation resolutions (legal normative
+  # documents are not subject to copyright in Vietnam, IP Law Art. 15) and
+  # official administrative-unit names (dvhcvn/20250701 GitHub MIT;
+  # Owennn298/vietnam-admin-units-2025 HF CC-BY-4.0); inputs are generated
+  # deterministically by stripping diacritics (đ→d).
+  # Attribution: Phan Tiến Đạt / Owennn298.
+  - kind: hf-dataset
+    id: Owennn298/vietnamese-diacritics-restoration
+    revision: d7577abf5b9a40a26103835a0ff02e14988c5c7d
+    license: CC-BY-4.0
+    provenance: https://huggingface.co/datasets/Owennn298/vietnamese-diacritics-restoration (snapshot 2027-01-01)
+  # Staged splits: scripts/stage_b8_wo69.py vie --parquet-dir <upstream>
+  # (upstream parquet sha256: train 5f02a1a5cbac21bb8585e170cc8e4f77013827144dafdd9721c14b6784cd40b1,
+  # validation 10c37de2b68741ecdf63a7938f00e3ca06d2ceb864012d2bef804fed5c32ed4f,
+  # test a353b6c3cdc51fddf85892f9f3959e21688a15f95c17ec4e6053f9d96035b54d).
+  - kind: bucket
+    id: Interscript/isx-training/run-102-vie-diac
+    revision: run-102-vie-diac
+    license: CC-BY-4.0
+    mount: /data-vie
+splits:
+  train: {path: train.jsonl, rows: 10403, sha256: d3bece110cfe385b4da929caed5d8a9a9850902dcfa5f90bb83331ed0f251daf}
+  val: {path: val.jsonl, rows: 1263, sha256: 785490665fa81aa08f5e83684a2eb8ff2e913ab31935a95d31d7c7e79b042681}
+  test: {path: test.jsonl, rows: 1427, sha256: be78a04d8f720b55d6a1a04520b56a6bed4565af326ce8e9716aaa282dbd7844}

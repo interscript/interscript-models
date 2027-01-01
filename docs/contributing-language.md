@@ -428,3 +428,51 @@ Found by the dry-run above and tracked separately. Both are now fixed:
   with the digests computed from the staged bucket files, and
   `corpora/qcri-wiki.yaml`'s unpinned `test`/`sadeed` splits were pinned
   from the source dataset files.
+
+
+## Built by B8 (2027-01-01, issue #636)
+
+Three outside languages ran the full path — corpora + recipe → `isxml
+validate` → `isxml plan` → HF Jobs → candidate IMF export → `isxml gate`:
+
+| language | corpus | recipe | rows train/test | verdict |
+|---|---|---|---|---|
+| Vietnamese (`vie`) | `vie-dia` | `vie-diac` (diacritization) | 10,403 / 1,427 | PASS — CER 0.03294 (< 0.0536) |
+| Burmese (`mya`) | `mya-roman` | `mya-latn` (transliteration, BGN/PCGN — first `transliteration` recipe) | 1,858 / 642 | PASS — CER 0.0010, PER 0.00406 |
+| Maltese (`mlt`) | `mlt-g2p-dict` | `mlt-g2p` (g2p, /IPA/) | 12,162 / 1,308 | PASS — CER 0.0139, PER 0.01748 |
+
+Friction the three real runs surfaced (fixed on the spine, not forked):
+
+- `isxml plan`'s `bash -c` dep bootstrap emitted `accelerate>=1.1.0`
+  unquoted — inside `bash -c`, `>` is a redirection (`=1.1.0`), so the
+  dep installed unpinned and a junk file appeared in the workdir. The
+  planner now shell-quotes every dep specifier (`src/pipeline/planner.py`).
+- The generic `{src,tgt}` trainer was the language-named
+  `train_fas_diac_hf.py` (CER only; `MAXLEN 256` truncates long rows: 522
+  Vietnamese train targets exceed 256 bytes and 204 Burmese train sources
+  exceed it). The registered language-agnostic route is
+  `train_byt5_seq2seq_hf.py` (interscript-train): row-mean CER + token
+  PER (`U_PER_CONVENTION=whitespace|ipa`), verdict gate `U_GATE` on
+  `U_GATE_METRIC`, `U_MAXLEN` default 1024 (truncation cap only), step
+  checkpoints (`U_CKPT_EVERY`).
+- The trainer script still has to be copied into the run dir
+  (`/ckpt/<run>/<script>`) — `isxml plan` resolves the route to the
+  basename only; unchanged, recorded as remaining friction.
+- `imf.schema.ID_PATTERN` requires a trailing `major.minor` on the model
+  id, so a candidate artifact cannot be named without a version-like
+  suffix — candidate exports use a `-cand-0.0` placeholder (release
+  versions remain owner-stated).
+- The export parity arms use batched torch generate (fp32 + bf16) vs ORT
+  single-row (the WO51 protocol); the cache-free per-row torch reference
+  loop (`imf.parity.reference_decode`) is too slow on CPU for
+  sentence-length targets (multi-hour for 600 rows) and was not used.
+- The greedy KV self-check helper (`imf.export.onnx_greedy_kv`) cut
+  generation whenever a 24-token window reappeared anywhere earlier in
+  the output. ByT5 tokens are bytes — 24 tokens is ~16 Vietnamese
+  characters — so repeated legal/administrative formulas truncated 8/600
+  vie-diac parity rows to a prefix (unguarded ORT decode matched the
+  torch reference exactly). The guard now only cuts consecutive echoes
+  (`_loop_detected`; `tests/test_imf_loop_guard.py`).
+
+See `TODO.sota/69-b8-community-intake.md` and `docs/RESULTS.md` WO69
+B8a/B8b/B8c for the record.

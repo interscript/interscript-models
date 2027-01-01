@@ -172,3 +172,14 @@ def test_plan_wraps_legacy_deps() -> None:
     assert cmd.startswith("pip install -q ")
     assert "torch==" in cmd and "transformers==" in cmd
     assert cmd.endswith("python /ckpt/run-x/continue_oracle_train_hf.py")
+
+
+def test_plan_shell_quotes_dep_specifiers() -> None:
+    """A dep specifier with `>` or `<` must be quoted: inside `bash -c`
+    an unquoted `accelerate>=1.1.0` is a redirection (`> =1.1.0`), not a
+    version constraint (WO69 B8 friction)."""
+    recipe = load_recipe(RECIPES / "ara-diac.yaml")
+    spec = plan_stage(recipe, recipe.stages[1], run="run-x")
+    cmd = spec.command[2]
+    assert " accelerate>=1.1.0 " not in cmd
+    assert "'accelerate>=1.1.0'" in cmd

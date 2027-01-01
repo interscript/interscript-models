@@ -1,0 +1,32 @@
+id: mlt-g2p-dict
+task: g2p
+sources:
+  # WO69 B8c — Maltese G2P from the English Wiktionary structured dump
+  # (owner-approved 2027-01-01, issue #636 "approve all").
+  # Upstream: jake-anto/wiktionary revision
+  # 4952b37aa5e8259eccd4b06a60c45a4d316efcaa (English Wiktionary dump
+  # 2026-07-06, parsed with wiktextract); table `sounds`, file
+  # sounds/part=misc/data_0.0.parquet sha256
+  # e6a6c669ee1eb7e5cb66180174046c5f97632a0dd48c0c5c3c23f3f20a565cff
+  # (25,006,769 B; 1,956,772 rows). Licence CC-BY-SA-4.0 (Wiktionary
+  # content; attribution: Wiktionary contributors).
+  # ShareAlike weights-dependency note owner-approved 2027-01-01 (issue
+  # #636; precedent fas-ganjoor CC BY-SA 3.0 owner-reviewed 2026-10-25):
+  # the weights carry the copyleft dependency note (the tashkeela lane).
+  # Extraction (scripts/stage_b8_wo69.py mlt): lang_code == "mt", ipa
+  # present, word without "-" or space, exactly one distinct IPA string
+  # per word, that string phonemic /.../ -> 13,470 words. Split:
+  # sha256(word) mod 10 == 0 -> test (1,308 test / 12,162 train).
+  - kind: hf-dataset
+    id: jake-anto/wiktionary
+    revision: 4952b37aa5e8259eccd4b06a60c45a4d316efcaa
+    license: CC-BY-SA-4.0
+    provenance: https://huggingface.co/datasets/jake-anto/wiktionary sounds/part=misc/data_0.0.parquet (snapshot 2027-01-01)
+  - kind: bucket
+    id: Interscript/isx-training/run-104-mlt-g2p
+    revision: run-104-mlt-g2p
+    license: CC-BY-SA-4.0
+    mount: /data-mlt
+splits:
+  train: {path: train.jsonl, rows: 12162, sha256: 0e1747fb4507f395e6174e8814ae6698943b1c1d97fb31b84702d7c5266b9243}
+  test: {path: test.jsonl, rows: 1308, sha256: e9b2be76c9018cf5465b2f3ec0a8158f6179e78c61148a1774381440a6d122c2}
