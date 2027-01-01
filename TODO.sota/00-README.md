@@ -72,14 +72,14 @@ hf jobs run --flavor a100-large -d \
 | 33 | 33-lexicon-disambiguator.md | P1 | 17/32 | NEGATIVE — 18.07/11.44; word-only can't diacritize OOV |
 | 34 | 34-hybrid-word-char.md | P1 | 32/33 | CLOSED — hybrid 13.53, fastText 13.59, vcd ±0, oracle 0.71 (all old-protocol; see 35) |
 | 35 | 35-alternate-protocol.md | P1 | 34 | arm 2 PASS — large-strip 3.5983/1.4715 NEW BEST (0.90 to frontier); 1.1+1.2 staged; 3-way oracle ceiling 2.9484 |
-| 36 | 36-ivrit-scale.md | P1 | 31 | e12 CONVERGED 0.4462 (+8ep bought nothing) — undertraining refuted; residual structural; label-filter arm next, teacher v4 last resort |
+| 36 | 36-ivrit-scale.md | P1 | 31 | AUDIT 2027-01-01 (#643): WDS `pointed` empty (join keyed by text not uuid) → teacher v3 / run-062 labels are unpointed espeak skeletons; e12 0.4462 = skeleton floor (gold 0.4101), experiment invalid; corrected-convention WO pending owner gates (TODO 43) |
 | 37 | 37-portfolio-sota.md | P2 | — | REFERENCE NUMBERS PUBLISHED — fas 1.47 / urd-diac 3.86 / urd-g2p 15.78 CER (n=3000, protocol+artifacts sha'd); urd-g2p = the one future arm |
 | 38 | 38-urd-g2p-base.md | P1 | 37 | GATE PASS 0.1565 < 0.1578 (12.7K full split); export+parity RUNNING; staged urd-g2p-base-staged |
-| 40 | 40-heb-teacher-reeval.md | P1 | 36 | VERDICT 0.1382 TRUE (was 0.87 bug) — student-bottleneck; teacher v4 demoted to last resort |
+| 40 | 40-heb-teacher-reeval.md | P1 | 36 | VERDICT 0.1382 is a skeleton-convention PER (#643 audit, TODO 43); the student-bottleneck conclusion is superseded |
 | 39 | 39-ar-oracle-distill.md | P1 | 35 | RUNNING — stage-1 relabel on l4x1 (chunk-resume, 9 tests green); stage-2 continue-train queued on a100 |
 | 41 | 41-urd-diac-base.md | P2 | 38 | STAGED — script in bucket; last in a100 queue (after WO39 stage 2) |
-| 42 | 42-heb-label-filter.md | P2 | 40 | PARKED — smoke: 88% retention (labels self-consistent), 134 GPU-h cost; gap = domain mismatch → WO48b is the HE path |
-| 43 | 43-heb-gold-nikud.md | P2 | 36/42 | BLOCKED — dataset has NO license (all-rights-reserved default); owner-to-owner ask to micsell required |
+| 42 | 42-heb-label-filter.md | P2 | 40 | PARKED — smoke: 88% retention; the "domain mismatch" diagnosis rests on the invalid skeleton-convention labels (#643 audit, TODO 43) |
+| 43 | 43-heb-gold-nikud.md | P2 | 36/42 | BLOCKED-OWNER — micsell no licence (ask draft held); 2027-01-01 audio probe (#643): ivrit.ai pair repos accessible (4 gated granted; 22 gated 403 incl. eval-d1/eval-whatsapp), WO36 convention audit + probe slice landed |
 | 44 | 44-release-plan.md | P1 | owner | PROPOSAL — naming law + publication order + decisions D1-D5 (owner states, I execute) |
 | 45 | 45-large-static-int8.md | P2 | 44 | PARKED — 3 toolchain walls (ORT-static, fp16-refuse, torch-dynamic trace); large tier = measurement; artifact needs external-data-in-zip (runtime-arch) |
 | 46 | 46-int8-artifact-remediation.md | P1 | 44 | CLOSED — shipped 1.0 int8 VERIFIED GOOD (v8: 4.15/1.04); no withdrawal; fp32 re-export optional |

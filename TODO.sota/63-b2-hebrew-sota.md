@@ -69,3 +69,28 @@ DictaBERT-large-char-menaked and Dicta-LM 3.0 (2027-01-01, issue #634)"):
   marks — input echoed; 56/110 docs altered skeleton; aligned subset is
   the bare-skeleton baseline). 12B/24B compute-gated (larger than one
   24 GB A10G in bf16).
+
+## G2P spoken-norm audio line (issue #643, 2027-01-01)
+
+Access probe + WO36 convention audit + pinned probe slice recorded in
+`TODO.sota/43-heb-gold-nikud.md` "Audio path probe — issue #643" and
+`docs/RESULTS.md` "WO643 — Hebrew G2P spoken-norm line: ivrit.ai access
+probe, WO36 convention audit, pinned probe slice".
+
+- **Access:** rhtse token can read `ivrit-ai/audio-v2`, `audio-vad`,
+  `audio-labeled`, `crowd-transcribe-v5` today; 22 other gated repos
+  (including `audio-base`, `audio-transcripts`, `eval-d1`,
+  `eval-whatsapp`) return 403 until the owner accepts HF terms per repo.
+- **Convention finding:** the WO36 `run-050` shards carry an empty
+  `pointed` field (join keyed by text instead of repo+uuid), so teacher
+  v3 / `run-062` labels are espeak-he consonant skeletons (vowel
+  fraction 0.1534 vs phonikud gold 0.4101; no stress marks), and the
+  0.4462 phonikud nCER sits at the skeleton structural floor (vowel-
+  stripped gold nCER 0.4101; espeak-unpointed 0.4251). The vowel-full
+  audio-supervised experiment is unrun. The WO36 slice also consumed
+  the `crowd-transcribe-v5` test split (20,695/20,711 rows).
+- **Probe:** `hf://buckets/Interscript/isx-training/heb-audio-643/probe-v1/`
+  (210 rows / 0.2958 h, clean test splits; counts/hashes in RESULTS).
+- **Gate:** owner accepts HF terms on the eval repos + approves the
+  corrected-convention execution WO (8-14 GPU-h class; $500 ≈ 1,786
+  labeling audio-hours at $0.28/h). Issue #643 stays open.
