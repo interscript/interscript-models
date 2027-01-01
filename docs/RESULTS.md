@@ -4276,31 +4276,74 @@ Dataset noise kept as-is (no rows dropped): 12 test rows carry Thai-script
 residue inside `ipa` and 1 test row carries comma-separated alternates
 (13 non-canonical-token rows; validation: 32 + 3 = 35 rows).
 
-**Contamination / convention audit** (`tools/tha_b9_overlap_audit.py`,
-output `wo70-b9-thai-g2p-v4/overlap-audit.json`). The shipped model
-trained on the v1 lexicon split
+**Contamination / convention audit — corrected to the shipped v5 corpus.**
+The original WO70 B9 audit (PR #609, `tools/tha_b9_overlap_audit.py`,
+output `wo70-b9-thai-g2p-v4/overlap-audit.json` sha256 `f26656a1…`,
+retained) measured overlap against the **v1** lexicon split
 `run-080-thai-lexicon/tha-phonemic-train.jsonl` (28,644 rows, sha256
-`68a79971…`: ORST wordlist × pythainlp thaig2p readings). Overlap:
-**1,286/8,076 (15.92%) test words occur in the train split** and
-1,549/10,055 (15.41%) validation words; among the overlapping test words
-799/1,286 (62.1%) have targets identical to the v1 gold (mean CER 0.1173
-on the rest — the two pipelines differ in notation and length);
-validation 917/1,549 (59.2%) identical, mean CER 0.1380. On the test
-split the model's exact-match rate is **70.53% on the 1,286
-train-overlap words vs 37.58% on the 6,790 unseen words** — the 42.83%
-headline is inflated by word overlap, and the weakness on unseen
-compounds is larger than the headline suggests.
+`68a79971…`: ORST wordlist × pythainlp thaig2p readings) and reported
+1,286/8,076 (15.92%) test and 1,549/10,055 (15.41%) validation words.
+That is not the corpus the shipped artifact trained on: `tha-phonemic-1.0`
+(`run-080-thai-lex-v6a`) trained on the **v5** lexicon split
+`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl` (92,669 rows,
+sha256 `0083788a…`; 27,621 of the 28,644 v1 words are included in v5;
+portfolio audit, issue #612). Against the actual v5 corpus (v5 audit
+`wo70-b9-thai-g2p-v4/disjoint-subset/overlap-audit-v5.json`):
+**2,519/8,076 (31.19%) test words occur in the v5 train split** and
+3,115/10,055 (30.98%) validation words; among the overlapping test words
+1,304/2,519 (51.8%) have targets identical to our lexicon gold (mean CER
+0.1315 on the rest — the two pipelines differ in notation and length);
+validation 1,524/3,115 (48.9%) identical, mean CER 0.1524.
 
-**Overlap correction (2027-01-01, issue #624; portfolio audit #612).**
-The audit above measured overlap against the v1 lexicon train
-(`run-080-thai-lexicon/tha-phonemic-train.jsonl`, 28,644 rows); the
-shipped `tha-phonemic-1.0` (run-080-thai-lex-v6a) trained on the v5
-corpus (`run-080-thai-lexicon-v5/tha-phonemic-v5-train.jsonl`, 92,669
-rows; 27,621 of the 28,644 v1 words included). Against the actual
-training corpus the overlap is **2,519 / 8,076 test words (31.19%;
-overlap-free 5,557)** and **3,115 / 10,055 validation words (30.98%;
-overlap-free 6,940)**; the 15.92% / 15.41% figures are a v1-train lower
-bound. See "Evaluation-integrity portfolio audit (2027-01-01)".
+**Training-disjoint subset row (issue #624).** Rescoring the existing
+pinned full-set prediction files on the rows whose NFC/whitespace-
+normalized word is absent from the v5 training lexicon
+(`tools/tha_b9_disjoint_subset.py`; no inference; the full-set rescore
+reproduced every pinned WO70 B9 score exactly before subsetting) under
+the unchanged protocol (exact match, character CER, phoneme-token PER):
+
+| split / subset | rows | exact match % | char CER % (corpus) | token PER % (corpus) | source |
+|---|---|---|---|---|---|
+| **test, training-disjoint** | 5,557 | **33.7952** (1,878) | **28.8503** | **29.9358** | this row |
+| test, in v5 train | 2,519 | 62.7630 (1,581) | 13.6866 | 14.7579 | this row |
+| test, full | 8,076 | 42.8306 (3,459) | 25.2801 | 26.3904 | WO70 B9 |
+| **validation, training-disjoint** | 6,940 | **31.4121** (2,180) | **28.2634** | **29.0445** | this row |
+| validation, in v5 train | 3,115 | 57.7528 (1,799) | 15.7971 | 17.0107 | this row |
+| validation, full | 10,055 | 39.5724 (3,979) | 25.1793 | 26.1323 | WO70 B9 |
+
+Row-mean char CER / token PER on the disjoint subsets: 21.9877% /
+22.6801% (test), 22.2354% / 22.7865% (validation); gold tokens 85,259 /
+105,452; char edits 34,807 over 120,647 gold chars (test) and 41,545
+over 146,992 (validation). Overlap-stratified exact match: test
+**62.76% on the 2,519 v5-overlap words vs 33.80% on the 5,557 unseen
+words** (28.97pp gap); validation **57.75% vs 31.41%** (26.34pp gap).
+The full-split headline (42.83% test / 39.57% validation) is therefore
+inflated by seen words; the honest training-disjoint external-protocol
+row is **33.80% exact match / 28.85% char CER / 29.94% token PER (test)**
+and **31.41% / 28.26% / 29.04% (validation)**, still well behind the
+published 88.29% validation anchor.
+
+**Deduplicated-corpus arm — not warranted as an improvement lever.** A
+retrain on v5 minus the 2,519 v4 test-overlap words (90,150 rows, 2.72%
+of 92,669) cannot change any disjoint-subset prediction by construction
+(those words are already out-of-training for the 5,557 test rows); its
+only effect would be to make the full 8,076-row v4 test split unseen for
+a future model, producing an honest standalone full-split row near the
+disjoint level (~33.8% exact), not below it. Removing all v4 test +
+validation overlap words (5,634 words; the two overlap sets are disjoint;
+87,035 rows remain, 6.08%) would do the same for both splits. Neither is
+an improvement path, so no training was launched in the first pass; if a
+future Thai release wants an uncontaminated full-v4-split headline, the
+pre-registered recipe is: byt5-small, v6a protocol, corpus v5 train
+minus the 5,634 v4 test+validation overlap rows (87,035 rows),
+evaluated on the full v4 test/validation splits and this disjoint
+subset.
+
+**Resolution (2027-01-01, issue #624, PR #626).** The overlap statement
+above is corrected to the shipped v5 corpus, and the pinned predictions
+were rescored on the training-disjoint subsets (table above); the v1-train
+figures are retained only as the superseded lower bound. See
+"Evaluation-integrity portfolio audit (2027-01-01)".
 
 **Verdict.** On the public PyThaiNLP thai-g2p-v4 split the shipped
 `tha-phonemic-1.0` is **well behind** the dataset authors' model on the
@@ -4313,9 +4356,14 @@ pythainlp thaig2p engine output over the ORST wordlist, not Wiktionary
 IPA, and the v4 test split covers a different lexicon with unseen
 multi-syllable compounds. Caveats: no published test-split protocol
 exists for the dataset (anchor is the validation split; the exact-match
-definition is the authors' `train.py::evaluate`), 15.9% of test words are
-in our training split, and the tokenizer/aggregation conventions are
-declared in `src/harness/thai_g2p_v4.py`.
+definition is the authors' `train.py::evaluate`), **31.19% of test words
+(2,519/8,076) and 30.98% of validation words (3,115/10,055) are in our
+v5 training split** (the earlier 15.9% figure was measured against the
+v1 split, not the shipped model's corpus), and the tokenizer/aggregation
+conventions are declared in `src/harness/thai_g2p_v4.py`. On the
+training-disjoint subsets the model scores 33.80% exact / 28.85% char
+CER / 29.94% token PER (5,557 test words) and 31.41% / 28.26% / 29.04%
+(6,940 validation words).
 
 **Provenance.** Jobs: `rhtse/6b36a56a96fdc27e8a645929` (shard 0),
 `rhtse/6b36a56e8ed4b5948fa165c6` (shard 1),
@@ -4330,13 +4378,34 @@ declared in `src/harness/thai_g2p_v4.py`.
   `9c212f3a34661948b36c747caafb6aae208f44a2898bd65bdcfdd9966bf13451`
   + `.provenance.json` (`398a70f6a75691f566ba3639370fd1f851940acbf5dcad3ebabcae1aaa36a802`);
 - `overlap-audit.json` sha256
-  `f26656a17a414eb90516666679d6945c1a7d13b5792628cdc63db6ceae3e7bc4`;
+  `f26656a17a414eb90516666679d6945c1a7d13b5792628cdc63db6ceae3e7bc4`
+  (the original v1-train audit, retained; the v5 audit is below);
 - per-shard predictions/provenance and `verdict.shard-*.json`;
 - `SHA256SUMS.txt`; `verdict.json` sha256
-  `1aedea826f3278de6bca6260e4bafa6d80483df0562fb520503c3259366266ed`.
-- Code: `src/harness/thai_g2p_v4.py`, `benchmarks/tha_g2p_v4_eval.py`,
-  `tools/tha_b9_eval_job.py`, `tools/tha_b9_overlap_audit.py`; tests
-  `tests/test_harness_thai_g2p_v4.py`.
+  `1aedea826f3278de6bca6260e4bafa6d80483df0562fb520503c3259366266ed`;
+- disjoint-subset outputs (issue #624) under
+  `wo70-b9-thai-g2p-v4/disjoint-subset/` (top-level artifacts
+  unchanged): `tha-phonemic-1.0.test.disjoint.preds.jsonl` sha256
+  `2421aa124a5524619ef9558c619a86923eb1e41f34b3e4eff859d4ea759829d7`,
+  `tha-phonemic-1.0.validation.disjoint.preds.jsonl` sha256
+  `8972dab87cabab4849d6e7d4ecbbd4184398bc7d007e1bc54be5862d4dd492b3`,
+  `overlap-audit-v5.json` sha256
+  `9bcfb3030a47ae8b7a4d1c06b66be360f6f3389050fe9c343761e3141084b743`,
+  `manifest.json` sha256
+  `75c240d4dce095706ba59d64a77de344a667ebd2645150d563af14c5e1e13cdb`,
+  `verdict.json` sha256
+  `4250a3d65605ba740f88e2327bd494948d2151e634d3666f1ac172fdb36b1e4c`,
+  `SHA256SUMS.txt` sha256
+  `4d57a117430662237523237ee1b2f91837957a8248f3d9b6ee7fb1248f33ed16`.
+  Job: `rhtse/6b36fce88ed4b5948fa27436` (tha-b9-disjoint, cpu-xl, 19 s;
+  commit `7ba8e2f4a0521444fd1fa070ccdb0e0a21cae5c3`, no inference).
+- Code: `src/harness/thai_g2p_v4.py` (`normalize_word`,
+  `lexicon_word_set`, `restrict`, `score_subset`),
+  `benchmarks/tha_g2p_v4_eval.py`, `tools/tha_b9_eval_job.py`,
+  `tools/tha_b9_overlap_audit.py` (v1/v5 auto-detected corpus),
+  `tools/tha_b9_disjoint_subset.py`; tests
+  `tests/test_harness_thai_g2p_v4.py`,
+  `tests/test_tha_b9_disjoint_subset.py`.
 
 ## WO82 Thai disjoint-split re-evaluation — baseline and syllable-boundary arms on novel words (2027-01-01)
 
@@ -4485,7 +4554,7 @@ Issue #612: counts-only train-vs-eval overlap audit across every `models.yaml` e
 | Hebrew crown models: `heb-vocalized-1.0`, `1.1`, `small-1.0`, `plane-1.0`/`2.0`/`3.0`, `int8static-1.1`; `multi-vocalized-base-1.0` (he fold) | hebrew-v4 test (1,864) vs train (50,433) | exact 46 / 1,864 (2.47%); windows 55 / 8,246 windows (0.67%), 38 rows (2.04%) | **Material (>1% exact rows):** 42/46 exact-hit rows <40 chars, 2 rows ≥80 (max 111); clean crown subset + re-score → #623. Overlap-free 1,784 / 1,864 (95.71%); external Nakdimon audit 0 hits | audit `heb-crown-test-vs-train`; `heb-b9-overlap` |
 | `tha-phonemic-1.0` | clean v1 test (3,210 words) vs v5 train (92,669) | exact 783 / 3,210 (24.39%) | **Known / resolved:** lexicon-first audit (fallback PER 0.2222 on 2,427 novel words; composite 0.1770); #610 closed by PR #619 (disjoint 2,427-row re-evaluation: baseline novel-word PER 0.2222 vs syllable arm 0.2186; composite 0.1741). vs v1 train 0/3,210 (clean) | audit `tha-cleanv1-vs-v5`; WO82 PR #606 |
 | `tha-phonemic-1.0` | clean v1 test (3,210 words) vs v1 lexicon train (28,644) | exact 0 / 3,210 (0.00%) | Clean (v1 split 0 overlap) | audit `tha-cleanv1-vs-v1train`; TODO.sota/67 |
-| `tha-phonemic-1.0` | thai-g2p-v4 test (8,076) / validation (10,055) vs shipped v5 train (92,669) | exact test 2,519 / 8,076 (31.19%); validation 3,115 / 10,055 (30.98%) | **Material:** shipped v6a trained on v5 (27,621/28,644 v1 words included), so overlap is 31.19% / 30.98% (not 15.92% / 15.41% vs v1 only); overlap-free 5,557 / 8,076 (68.81%) test, 6,940 / 10,055 (69.02%) validation → #624 | audit `tha-v4-test-vs-v5`, `tha-v4-val-vs-v5` |
+| `tha-phonemic-1.0` | thai-g2p-v4 test (8,076) / validation (10,055) vs shipped v5 train (92,669) | exact test 2,519 / 8,076 (31.19%); validation 3,115 / 10,055 (30.98%) | **Material / resolved:** shipped v6a trained on v5 (27,621/28,644 v1 words included), so overlap is 31.19% / 30.98% (not 15.92% / 15.41% vs v1 only); overlap-free 5,557 / 8,076 (68.81%) test, 6,940 / 10,055 (69.02%) validation → #624 resolved by PR #626 (training-disjoint rescore: test 5,557 rows exact-match 33.80% / char CER 28.85 / token PER 29.94; validation 6,940 rows 31.41% / 28.26% / 29.04%) | audit `tha-v4-test-vs-v5`, `tha-v4-val-vs-v5`; `disjoint-subset/` |
 | `tha-phonemic-1.0` (WO70 B9 audit) | thai-g2p-v4 test (8,076) / validation (10,055) vs v1 lexicon train (28,644) | exact test 1,286 / 8,076 (15.92%); validation 1,549 / 10,055 (15.41%) | Reproduces WO70 B9 (overlap-stratified test exact-match 70.53% vs 37.58% unseen); v1-train-only lower bound | audit `tha-v4-test-vs-v1`, `tha-v4-val-vs-v1`; wo70-b9-thai-g2p-v4/overlap-audit.json |
 | `tha-phonemic-base-1.0`; `tha-phonemic-small-1.0`; `tha-phonemic-small-1.0-int4` | Kaikki test (1,219) | GATED | Train labels not staged: legacy 48,757 labels (`thai-ipa-expanded/train.jsonl`, secryst volume) absent from bucket/HF; eval committed at `benchmarks/thai-kaikki-g2p/test.jsonl` | audit gate; WO88 secryst migration |
 | `khm-phonemic-1.0` | multi-task test (997) vs train (18,953) | exact 0 / 997 (0.00%); windows 0 (all rows <40 chars) | Clean | audit `khm-multi-test-vs-train`; WO88 |
@@ -4577,7 +4646,12 @@ not covered by an existing issue and are filed as follow-ups referencing
    included). The WO70 B9 figures (1,286/8,076 = 15.92%;
    1,549/10,055 = 15.41%) were measured against the v1 lexicon train
    only and are a lower bound. Overlap-free: 5,557 test / 6,940
-   validation words.
+   validation words. **Resolved by PR #626:** training-disjoint rescore
+   (no inference) test 5,557 rows exact-match 33.7952% / char CER
+   28.8503% / token PER 29.9358%, validation 6,940 rows 31.4121% /
+   28.2634% / 29.0445%; overlap strata test 62.76% (2,519) vs 33.80%
+   (5,557), validation 57.75% (3,115) vs 31.41% (6,940); deduplicated-
+   corpus arm not warranted.
 
 **Already known (existing issues, cited):**
 
@@ -4665,11 +4739,13 @@ not covered by an existing issue and are filed as follow-ups referencing
   `e46a766d9a58de2acb6343c210bf1b00093158a9d0e664d0d39cb34d7c884244`;
   `wo70-b9-thai-g2p-v4/overlap-audit.json` sha256
   `f26656a17a414eb90516666679d6945c1a7d13b5792628cdc63db6ceae3e7bc4`;
+  `wo70-b9-thai-g2p-v4/disjoint-subset/overlap-audit-v5.json` sha256
+  `9bcfb3030a47ae8b7a4d1c06b66be360f6f3389050fe9c343761e3141084b743`;
   `wo70-b9-persian-sentencebench/overlap-audit.json` sha256
   `39c11d6c156062a4029823666337636e6da292c6e405e2f76deb928a53d0e943`;
   `wo94-docs-instrument/docs-test-clean/manifest.json` sha256
   `3898b801088d87b3a556a2c80a96831862bdab7da2e787f3a6411f70d484dd2a`.
 - **Follow-ups:** #620 (Urdu urd-dia), #621 (Persian HomoRich),
-  #622 (Arabic SadeedDiac-25), #623 (Hebrew hebrew-v4), #624 (Thai
-  thai-g2p-v4 vs v5); #610 resolved by PR #619 (audit comment added);
-  #611 resolved by PR #618.
+  #622 (Arabic SadeedDiac-25), #623 (Hebrew hebrew-v4); #610 resolved by
+  PR #619 (audit comment added); #611 resolved by PR #618; #624 resolved
+  by PR #626 (training-disjoint subset row).

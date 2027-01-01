@@ -149,7 +149,10 @@ overlap-free subset 2,427 rows = 75.61%); against the v1 lexicon train
 External thai-g2p-v4 against the shipped v5 corpus: 2,519 / 8,076 test
 (31.19%; overlap-free 5,557) and 3,115 / 10,055 validation (30.98%;
 overlap-free 6,940); the WO70 B9 15.92% / 15.41% figures were measured
-against the v1 lexicon train only — follow-up #624.
+against the v1 lexicon train only — #624 resolved by PR #626
+(training-disjoint rescore test 5,557 rows exact-match 33.80% / char CER
+28.85 / token PER 29.94; validation 6,940 rows 31.41% / 28.26% /
+29.04%).
 `docs/RESULTS.md` "Evaluation-integrity portfolio audit (2027-01-01)";
 #610 closed by PR #619 (disjoint 2,427-row split re-evaluated: baseline
 novel-word PER 0.2222 reproduced vs syllable-boundary arm 0.2186,
