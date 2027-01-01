@@ -51,3 +51,39 @@ interscript-train #141). Launch after the B3 arms free the a100s:
   in B3. Then stage 2 = train_oracle_student_hf.py adapted (O_INIT
   google/byt5-base; corpus mounts change) -> gate CER < 3.57 baseline,
   target CER < 3 (WO65 method: decorrelated teacher arms only).
+
+
+## Evaluation-integrity re-evaluation — urd-dia skeleton-disjoint subset (2027-01-01, #620)
+
+Portfolio overlap audit (#612) found the WO37 urd-dia held-out split
+(11,940 rows) shares 4,350 exact normalized-skeleton rows (36.43%) with
+`data-diacrit/train.jsonl` (573,130 rows); 7,590 rows (63.57%) are
+skeleton-disjoint (WO70 B9 section in `docs/RESULTS.md`). Re-scored the
+shipped vocalization models on the disjoint subset under the unchanged
+WO37 protocol (raw-char CER row-mean, greedy single-row):
+
+| model | full split | disjoint (7,590) | overlap only (4,350) |
+|---|---|---|---|
+| `urd-vocalized-1.0` (fp32 artifact) | 3.7730 | **3.6872** | 3.9226 |
+| `urd-vocalized-2.0` (run-096 reuse / int8 artifact) | 3.6406 / 3.6407 | **3.5409 / 3.5425** | 3.8146 / 3.8122 |
+| `urd-vocalized-2.1` (run-097 reuse / int8 artifact) | 3.6324 / 3.6275 | **3.5154 / 3.5087** | 3.8366 / 3.8348 |
+| `urd-vocalized-base-1.0` (fp16 artifact) | 3.5619 | **3.4175** | 3.8138 |
+| `urd-vocalized-int8static-1.0` (int8 artifact) | 3.8130 | **3.7427** | 3.9357 |
+| `multi-vocalized-base-1.0-ur` (run-098 reuse / int8 artifact) | 3.6044 / 3.6193 | **3.4491 / 3.4700** | 3.8754 / 3.8799 |
+
+Finding: the 36.43% skeleton overlap does NOT inflate the reported
+full-split CER — the disjoint subset scores lower (better) for every
+model because the hit rows are short word/subphrase items (4,346/4,350
+<20 letters, max 22) whose per-char CER is higher; the memorization
+signal appears in exact-row share (higher on hit rows), not in aggregate
+CER. Ranking unchanged: reuse multi < 2.1 < 2.0 on both splits; shipped
+artifacts disjoint base 3.4175 < multi 3.4700 < 2.1 3.5087 < 2.0 3.5425
+< 1.0 3.6872 < int8static 3.7427 (same order as full). The WO65
+target (CER < 3) is unchanged — no model is near it on either split.
+Skeleton-deduplicated retrain: not launched (no improvement lever; the
+disjoint subset is already out-of-training; decision is the owner's).
+Ledger: `docs/RESULTS.md` WO70 B9 section; issue #620; run dir
+`isx-training:/urd-dia-evaldisjoint/`; jobs
+`6b36fcc096fdc27e8a65580f` (split prep), `6b37011f8ed4b5948fa277f3`
+(artifact decode).
+

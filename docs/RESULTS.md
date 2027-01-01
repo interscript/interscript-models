@@ -4568,7 +4568,7 @@ Issue #612: counts-only train-vs-eval overlap audit across every `models.yaml` e
 | `fas-vocalized-base-1.0` (poetry baseline 0.3367) | Ganjoor poetry gate (3,497) vs crown train (445,869) | exact 5 / 3,497 (0.14%); windows 0 / 354 windows (0.00%), 0 rows (0.00%) | Clean | audit `fas-poetry-vs-crown-train` |
 | `fas-vocalized-poetry-1.0` (informational docs 0.199303) | clean docs (7,621) vs specialist train (215,067) | exact 0 / 7,621 (0.00%); windows 0 / 6,135 windows (0.00%), 0 rows (0.00%) | Clean | audit `fas-docs-clean-vs-poetry-train` |
 | `fas-vocalized-poetry-1.0` (ganjoor_val 0.037071) | Ganjoor held-out shard 7 (30,724) vs specialist train (215,067) | exact 32 / 30,724 (0.10%); windows 0 / 1,373 windows (0.00%), 0 rows (0.00%) | Clean; overlap-free 30,692 / 30,724 (99.90%) | audit `fas-ganjoor-val-vs-poetry-train`; WO99 |
-| `urd-vocalized-1.0`, `2.0`, `2.1`, `base-1.0`, `int8static-1.0`; `multi-vocalized-base-1.0` / `-ur` | urd-dia test (11,940) vs train (573,130) | exact 4,350 / 11,940 (36.43%) | **Material (>1% rows):** word-level exact overlap (4,346/4,350 hit rows <20 chars); skeleton-disjoint subset + re-score → #620. Overlap-free 7,590 / 11,940 (63.57%) | audit `urd-diac-test-vs-train`; corpora/urd-dia.yaml |
+| `urd-vocalized-1.0`, `2.0`, `2.1`, `base-1.0`, `int8static-1.0`; `multi-vocalized-base-1.0` / `-ur` | urd-dia test (11,940) vs train (573,130) | exact 4,350 / 11,940 (36.43%) | **Material / resolved:** word-level exact overlap (4,346/4,350 hit rows <20 chars); skeleton-disjoint subset + re-score → #620 resolved (7,590-row re-evaluation: disjoint CER is lower than full for every model because hit rows are short word/subphrase rows — reuse 2.0 3.541 / 2.1 3.515 / multi-ur 3.449; shipped-artifact rows and full table in the WO70 B9 section below). Overlap-free 7,590 / 11,940 (63.57%) | audit `urd-diac-test-vs-train`; WO70 B9 section |
 | `urd-ipa-1.0`; `urd-ipa-base-1.0` | urd-g2p-dict test (12,699) vs train (609,580) | exact 52 / 12,699 (0.41%) | Below 1% (52 short words, all <16 chars; 0 windows) | audit `urd-g2p-test-vs-train`; corpora/urd-g2p-dict.yaml |
 
 ### Detailed counts (machine audit)
@@ -4618,7 +4618,13 @@ not covered by an existing issue and are filed as follow-ups referencing
    overlap-free (63.57%). Word-level overlap (all hit rows <22 chars; no
    40-char windows exist at this row length). Affects
    `urd-vocalized-1.0`/`2.0`/`2.1`/`base-1.0`/`int8static-1.0` and the
-   ur fold of `multi-vocalized-base-1.0`.
+   ur fold of `multi-vocalized-base-1.0`. **Resolved:**
+   7,590-row skeleton-disjoint re-evaluation — disjoint raw-char CER
+   3.541 (`urd-vocalized-2.0`), 3.515 (`2.1`), 3.449
+   (`multi-vocalized-base-1.0-ur`) vs full-split 3.641 / 3.632 / 3.604;
+   the overlap does not inflate the reported CER (hit rows are short and
+   score worse: 3.815 / 3.837 / 3.875); shipped-artifact re-scores in
+   the WO70 B9 section below.
 2. **Persian G2P — HomoRich seed-42 own-split test (#621).** 2,252 /
    10,576 exact rows (21.29%; 2,120 / 10,441 unique graphemes); 927 /
    7,377 windows (12.57%), 699 rows (6.61%); 8,261 rows overlap-free
@@ -4745,10 +4751,7 @@ not covered by an existing issue and are filed as follow-ups referencing
   `39c11d6c156062a4029823666337636e6da292c6e405e2f76deb928a53d0e943`;
   `wo94-docs-instrument/docs-test-clean/manifest.json` sha256
   `3898b801088d87b3a556a2c80a96831862bdab7da2e787f3a6411f70d484dd2a`.
-- **Follow-ups:** #620 (Urdu urd-dia), #621 (Persian HomoRich),
-  #622 (Arabic SadeedDiac-25), #623 (Hebrew hebrew-v4); #610 resolved by
-  PR #619 (audit comment added); #611 resolved by PR #618; #624 resolved
-  by PR #626 (training-disjoint subset row).
+- **Follow-ups:** #620 resolved (7,590-row Urdu skeleton-disjoint re-evaluation, PR #631; WO70 B9 section below); #621 resolved (Persian grapheme-disjoint/overlap-free re-evaluation, PR #630); #623 resolved (Hebrew crown clean-subset rows, PR #629); #624 resolved (training-disjoint Thai row, PR #626); #610 resolved by PR #619 (audit comment added); #611 resolved by PR #618; #622 (Arabic SadeedDiac-25 window overlap) in progress.
 
 ## WO70 B9 — Hebrew crown eval overlap: clean crown-test subsets and clean-subset DER rows (issue #623) (2027-01-01)
 
@@ -5045,3 +5048,186 @@ rows skipped empty: 0.
   `tests/test_eval_persian_disjoint.py`. Model artifact: `fas-phonemic-1.0`
   fp32 zip sha256 `b53fd691…` (2,780,254,270 B, sha-verified on load).
   No corpus text in logs, PRs, issues, or docs; no LLM teachers; no RL.
+
+## WO70 B9 — Urdu urd-dia skeleton-disjoint re-evaluation of the shipped vocalization models (2027-01-01)
+
+Evaluation-integrity follow-up to the portfolio overlap audit (issue
+#612; PR #625; audit pair `urd-diac-test-vs-train`; issue #620): the
+pinned WO37 urd-dia held-out split `data-diacrit/test.jsonl` (11,940
+rows, sha256
+`6d822ae70a383e5547ee82e841a65e83fac81ae47ff320999b8e6b101b1790bb`) is
+not disjoint from `data-diacrit/train.jsonl` (573,130 rows, sha256
+`95736b0d19e57ada3ce435f28300b8a72a3fec6c761dfce34770ed9549331ee2`) on
+the visible input side: 4,350 / 11,940 rows (36.43%) are exact
+normalized-skeleton hits (4,260 / 11,825 unique keys; 115 duplicate-key
+rows). This section re-scores the affected shipped vocalization models on
+the skeleton-disjoint subset: the 7,590 / 11,940 rows (63.57%) whose
+normalized skeleton is absent from the training file.
+
+**Split** (`scripts/build_urd_disjoint_split.py`; data-prep job
+`6b36fcc096fdc27e8a65580f`, cpu-upgrade, wall 16 s; output directory
+`isx-training:/urd-dia-evaldisjoint/`). Normalization is imported
+unchanged from `scripts/portfolio_overlap_audit.py`
+(`normalize_row(strip='urd')`: strip U+064B–U+0652, NFC, collapse
+internal whitespace, trim) — the same key the audit counted, so the
+selected rows reproduce the audit's overlap-free count exactly: 11,940
+eval rows scanned, 0 skipped-empty, 0 empty targets, 4,350 hits
+(4,260 unique keys hit; 115 duplicate-key rows), 7,590 free. Hit rows
+are short word/subphrase rows: letter-length histogram 4,346 <20 / 4 in
+20–39 / 0 ≥40 (max 22); 0 rows reach the 40-char window rule (0 window
+hits, as in the audit). Retained lines are byte-identical source JSONL
+lines in source order: `urd-dia-test-disjoint.jsonl` (7,590 rows,
+511,118 B, sha256
+`8d9be946fba0690101442d2b3b42491dbd044f242e9c34228be2deb9366e00f0`);
+original eval-row indices in `urd-dia-test-disjoint.indices.json`
+(sha256
+`5a0080d8e527e224b8d2c40e972afef7be401579fc4ca8b71cbd101dfb0e03a4`);
+counts-only `manifest.json` sha256
+`f9457115965bcf23b047d1510975f71b4022ecad6a2e33d6a4716c98add8326a`.
+No corpus text in the manifest, verdicts, logs, or this section.
+
+**Protocol.** WO37 raw-char CER row-mean, unchanged: per-row
+`CER = lev(pred, gold) / max(1, len(gold))` on stripped `src`/`tgt`,
+greedy single-row decode (`num_beams=1`, MAXLEN 256). Two instruments:
+
+- **reuse** — the existing per-row CER progress files on the bucket
+  (`run-096-urd-diac-distill`, `run-097-urd-diac-gold`,
+  `run-098-multi-vocalized`): the exact training-eval decodes that
+  produced the published 0.03641 / 0.03632 / 0.03604 rows. The full-split
+  row-mean reproduces the recorded verdicts (computed 0.036406 /
+  0.036324 / 0.036044 vs recorded 0.03641 / 0.03632 / 0.03604, asserted
+  within 1e-5) and the same per-row scores are then restricted to the
+  7,590 disjoint indices.
+- **artifact** — the shipped IMF zip artifacts (filename / URL / sha256 /
+  size resolved from `models.yaml`; downloads sha- and size-verified)
+  decoded through the repo Python runtime
+  `interscript_ml.Model.translate` — the WO37 CPU ONNX single-row-greedy
+  runtime contract of run-056. Each artifact decodes the full
+  11,940-row test split; the pinned disjoint subset was verified
+  byte-identical to the corresponding full-test lines before decode and
+  is the same decode restricted to the pinned indices, so the full-split
+  column is also a reproduction check.
+
+### Reuse-instrument re-score (reported-metric protocol)
+
+Raw-char CER %, row-mean; `full` = 11,940 rows; `disjoint` = 7,590 rows;
+`overlap only` = the 4,350 excluded rows.
+
+| model | full split measured (published) | disjoint | overlap only | exact rows full / disjoint / overlap |
+|---|---|---|---|---|
+| `urd-vocalized-2.0` | 3.6406 (3.641) | **3.5409** | 3.8146 | 8,227 / 5,149 / 3,078 |
+| `urd-vocalized-2.1` | 3.6324 (3.632) | **3.5154** | 3.8366 | 8,240 / 5,172 / 3,068 |
+| `multi-vocalized-base-1.0-ur` (ur fold) | 3.6044 (3.604) | **3.4491** | 3.8754 | 8,250 / 5,197 / 3,053 |
+
+Per-row sources: `run-096-urd-diac-distill/eval_progress.jsonl` sha256
+`cb5117aad8656bff0c7221adb458d4023ddf79a7884ebe5d23f01e8456134de3`,
+`run-097-urd-diac-gold/eval_progress.jsonl` sha256
+`0d23084621b042460a18282e99869b583d8d116a60ee1d06ad7721faeb96ed60`,
+`run-098-multi-vocalized/eval_progress.jsonl` (ur rows) sha256
+`cfe0c18255036e50fe6d18ea4b9e7f09415d9997fb0759da806864312ea9e6b4`.
+
+### Shipped-artifact WO37 re-score
+
+All six artifacts matched their `models.yaml` sha256 and size; decode is
+single-row greedy through `interscript_ml.Model.translate` (WO37 CPU
+ONNX runtime contract; script `scripts/eval_urd_disjoint.py` sha256
+`b83b13ea13fa6919c9d4e576bdeb6da314bf0bf44cd83b7f2b80ba8698194a11`).
+The full-split column also reproduces the published full-split operand.
+
+| model (shipped artifact) | full split (11,940) | disjoint (7,590) | overlap only (4,350) | exact rows full / disjoint / overlap | published full-split row |
+|---|---|---|---|---|---|
+| `urd-vocalized-1.0` (fp32) | 3.7730 | **3.6872** | 3.9226 | 8,061 / 5,039 / 3,022 | 3.74 modal (corpus-level CER); WO37 run-056 3.77 (row-mean) reproduced |
+| `urd-vocalized-2.0` (int8-dynamic) | 3.6407 | **3.5425** | 3.8122 | 8,231 / 5,153 / 3,078 | 3.641 (training-eval checkpoint) |
+| `urd-vocalized-2.1` (int8-dynamic) | 3.6275 | **3.5087** | 3.8348 | 8,243 / 5,176 / 3,067 | 3.632 (training-eval checkpoint) |
+| `urd-vocalized-base-1.0` (fp16) | 3.5619 | **3.4175** | 3.8138 | 8,345 / 5,258 / 3,087 | 3.57 torch gate (reproduced 3.5619); WO51 parity slice 3.64 |
+| `urd-vocalized-int8static-1.0` (int8) | 3.8130 | **3.7427** | 3.9357 | 8,009 / 4,995 / 3,014 | 3.74 (inherited from 1.0; parity 0.0046 pp / 600 rows) |
+| `multi-vocalized-base-1.0-ur` (int8, r2) | 3.6193 | **3.4700** | 3.8799 | 8,232 / 5,183 / 3,049 | 3.604 (training-eval checkpoint) |
+
+**Artifact cross-check.** The shipped artifacts reproduce the published
+full-split rows within quantization / eval-protocol deltas:
+`urd-vocalized-2.0` 3.6407 vs the 3.641 training-eval checkpoint row
+(Δ 0.0003 pp), `urd-vocalized-2.1` 3.6275 vs 3.632 (Δ −0.0045 pp),
+`multi-vocalized-base-1.0-ur` 3.6193 vs 3.604 (Δ +0.0149 pp; int8
+parity 0.0348 pp / 600 rows), `urd-vocalized-base-1.0` 3.5619 vs the
+3.57 torch gate (Δ −0.0081 pp), and `urd-vocalized-1.0` fp32 3.7730
+reproducing the WO37 run-056 row-mean 0.0377 (full split 3.77; the
+published 3.74 is the rababa modal batch-eval corpus-level CER).
+`urd-vocalized-int8static-1.0` measures 3.8130 on the full split
+(+0.0398 pp over the fp32 1.0 artifact on the same decode; its 600-row
+parity gate was 0.0046 pp). The artifact disjoint subset agrees with the
+reuse-instrument disjoint subset for 2.0 / 2.1 / multi-ur within
+0.0209 pp (2.0 3.5425 vs 3.5409; 2.1 3.5087 vs 3.5154; multi-ur 3.4700
+vs 3.4491), and every artifact row shows the same direction: disjoint <
+full < overlap.
+
+### Findings
+
+- **The overlap does not inflate the reported full-split CER.** For the
+  three reuse-instrument models the disjoint-subset CER is lower
+  (better) than the full split: `urd-vocalized-2.0` 3.641 → 3.541
+  (−0.100 pp), `urd-vocalized-2.1` 3.632 → 3.515 (−0.117 pp),
+  `multi-vocalized-base-1.0-ur` 3.604 → 3.449 (−0.155 pp). The excluded
+  overlap rows score worse (3.815 / 3.837 / 3.875) because they are
+  short word/subphrase rows (4,346/4,350 <20 letters, max 22): one wrong
+  character on a 3–10-letter row is a large row CER. The row-mean
+  decomposition is exact: full = 0.6357 × disjoint + 0.3643 × overlap
+  (e.g. 2.0: 0.6357 × 3.5409 + 0.3643 × 3.8146 = 3.6406). The
+  shipped-artifact rows show the same direction (`urd-vocalized-1.0`
+  3.773 → 3.687, overlap 3.923; 2.0 3.641 → 3.543; 2.1 3.628 → 3.509;
+  base 3.562 → 3.418, overlap 3.814; int8static 3.813 → 3.743, overlap
+  3.936; multi-ur 3.619 → 3.470, overlap 3.880).
+- **The memorization signal is visible in exact-row share, not in
+  aggregate CER.** Hit rows decode exactly slightly more often than
+  disjoint rows (2.0 70.8% vs 67.8%; 2.1 70.5% vs 68.1%; multi-ur 70.2%
+  vs 68.5%; artifacts: 1.0 69.5% vs 66.4%, 2.0 70.8% vs 67.9%, 2.1
+  70.5% vs 68.2%, base-1.0 71.0% vs 69.3%, int8static 69.3% vs 65.8%,
+  multi-ur 70.1% vs 68.3%) — seen rows are easier to get fully right —
+  yet their per-char CER is higher because they are much shorter.
+- **Ranking unchanged.** On both full and disjoint splits
+  `multi-vocalized-base-1.0-ur` (3.449) < `urd-vocalized-2.1` (3.515)
+  < `urd-vocalized-2.0` (3.541); the shipped-artifact rows preserve the
+  same order: `urd-vocalized-base-1.0` (3.418) <
+  `multi-vocalized-base-1.0-ur` (3.470) < `urd-vocalized-2.1` (3.509) <
+  `urd-vocalized-2.0` (3.543) < `urd-vocalized-1.0` (3.687) <
+  `urd-vocalized-int8static-1.0` (3.743).
+- **Skeleton-deduplicated retrain — not warranted as an improvement
+  lever (owner decision; no retrain launched).** The disjoint subset is
+  already out-of-training for every model, so removing the 4,350 overlap
+  rows from `data-diacrit/train.jsonl` cannot change any disjoint-subset
+  prediction; its only effect would be to make those rows unseen in a
+  future model. Since the overlap rows currently score worse than the
+  disjoint rows, a deduplicated retrain's full-split number would land
+  near the disjoint-subset level (~3.45–3.69 here) — a measurement
+  correction, not a quality gain. If the owner wants an uncontaminated
+  full-split release candidate, the recipe is the existing lineage with
+  `data-diacrit/train.jsonl` minus the 4,350 skeleton-hit rows (568,780
+  rows), evaluated on the full split and this 7,590-row disjoint subset.
+- **Disposition.** The published full-split rows stand as measured with
+  a documented 36.43% skeleton-overlap caveat; the disjoint-subset rows
+  are the out-of-training measurements (all lower than their full-split
+  rows). Disjoint-subset metrics are added to `models.yaml` and the
+  model cards/metadata (`cer_disjoint` / `ur_cer_row_mean_disjoint`); no
+  model version or release changes. Issue #620 can be closed.
+- **Provenance.** Split job `6b36fcc096fdc27e8a65580f` (cpu-upgrade,
+  16 s running) and decode job `6b37011f8ed4b5948fa277f3`
+  (cpu-performance, 6637 s, 24 workers × 1 ORT thread);
+  earlier superseded jobs: timing smoke `6b36fd1b96fdc27e8a65585b`,
+  single-worker timing `6b37002896fdc27e8a655a98` (superseded), canceled
+  runs `6b36fd7e96fdc27e8a6558b1` (ORT thread-pool oversubscription) and
+  `6b36ff3c96fdc27e8a6559df` (progress-write stall; per-row files
+  resume). Outputs under `isx-training:/urd-dia-evaldisjoint/`:
+  `manifest.json` sha256 `f9457115…`, `urd-dia-test-disjoint.jsonl`
+  sha256 `8d9be946…`, indices sha256 `5a0080d8…`,
+  `verdict-<model>-disjoint-reuse.json` ×3,
+  `verdict-<model>-artifact.json` ×6, `rows-<model>-artifact.jsonl` ×6
+  (per-row `{i, cer}` numbers only). Code:
+  `scripts/build_urd_disjoint_split.py` sha256 `56fa54d4…`,
+  `scripts/eval_urd_disjoint.py` sha256 `b83b13ea…` (the reuse verdicts
+  were produced by the prep-job script build `46e7410e…` before the
+  thread/IO options were added), normalization
+  `scripts/portfolio_overlap_audit.py` sha256 `5238cbc9…`; tests
+  `tests/test_build_urd_disjoint_split.py`,
+  `tests/test_eval_urd_disjoint.py` (synthetic rows only); runtime
+  `interscript_ml.Model` gained an optional `intra_op_num_threads`
+  keyword (default unchanged). No corpus text in logs, PRs, issues, or
+  docs; no LLM teachers; no RL.

@@ -238,7 +238,8 @@ sha256 in RESULTS + `SHA256SUMS.txt`).
   (plus editorial recall) on a different split from our `urd-dia`
   (573,130/11,940 word/subphrase rows, humair025 dictionary IPA→haraqat
   weak labels). No acquisition attempted; `urd-vocalized-2.1` raw-char
-  CER 3.632 (11,940 rows) stays self-protocol. Owner follow-up: decide
+  CER 3.632 (11,940 rows; skeleton-disjoint subset 3.515, WO70 B9 #620)
+  stays self-protocol. Owner follow-up: decide
   whether to request the HF gate / seek rights clarification.
 - **Khmer (MekongPhon)**: licence gate tracked in #579 — no LICENSE file
   in `byu-matrix-lab/MekongPhon` (API licence empty; README no licence

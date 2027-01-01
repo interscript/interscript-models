@@ -20,11 +20,27 @@ lineage cleanliness were the levers, not training dynamics.
 | benchmark | value |
 |---|---|
 | full-split raw CER (11,940 rows, row-mean) | **3.641%** (gate 3.77; champion urd-vocalized-1.0 3.74) |
+| skeleton-disjoint raw CER (7,590 rows; 2027-01-01, #620) | **3.541%** run-096 protocol / **3.543%** shipped int8-dynamic artifact (full 3.641%; overlap 4,350 rows 3.815%) |
 | calibrated Clause 16(e), matched split (urdu-dev#23/#24/#25/#26) | **PASS** — AUC 0.4933 (dev 0.0067 ≤ 0.05), reference self-control 0.5 exact, success-rate 0.5267 ≤ 0.6 |
 | extraction / verbatim / WordNet probes | PASS (0 violations across all three) |
 | parity, int8-dynamic ONNX vs fp32 ONNX reference (single-row greedy, ORT CPU) | cer_delta **0.0062 pp** on 600 samples (int8 gate 2.0pp); argmax flips 0.171%, confident flips 0.105% |
 | frozen fixtures | conformance/urd-vocalized-2.0-vectors.json (600 vectors) + golden/urd-vocalized-2.0-int8-dynamic.jsonl |
 | eval slice | conformance/wo20/eval600/urd_eval_600.jsonl (sha256 `a06c8a2dcacec88bec0ad85b4e851a78c72429102e4051d2705b994c48108ca0`) |
+
+## Evaluation integrity (#620)
+
+The WO37 urd-dia test split (11,940 rows) shares 4,350 exact
+normalized-skeleton rows (36.43%) with the 573,130-row training file;
+7,590 rows (63.57%) are skeleton-disjoint. Re-scored on the disjoint
+subset under the unchanged WO37 protocol: **3.541%** from the run-096
+per-row training-eval scores (full split 3.641%; overlap rows 3.815%)
+and **3.543%** from the shipped int8-dynamic artifact decoded through
+the WO37 CPU runtime (`interscript_ml.Model`; full split 3.641%; overlap
+3.812%). The overlap does not inflate the full-split CER — the hit rows
+are short word/subphrase items with higher per-char error (exact-row
+share is higher on hit rows: 70.8% vs 67.8%). Full table:
+`docs/RESULTS.md` WO70 B9 section; split and verdicts:
+`isx-training:/urd-dia-evaldisjoint/`.
 
 ## Provenance
 

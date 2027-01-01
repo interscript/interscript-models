@@ -7,6 +7,12 @@ IMF v1 artifact; format spec: interscript/interscript-ml docs/imf-v1.md.
 - decoder: kv greedy (plain fallback included in the zip)
 - metrics: CER 3.74 on 11,940 held-out —
   rababa-urdu/docs/RESULTS.md#diacritization-urdu-text--text--haraqat
+- evaluation-integrity (#620): WO37 raw-char CER row-mean on the
+  skeleton-disjoint urd-dia subset (7,590 / 11,940 rows whose normalized
+  skeleton is absent from data-diacrit/train.jsonl; 4,350 overlap rows
+  excluded) **3.6872%**; shipped fp32 artifact WO37 decode full split
+  **3.7730%** (overlap rows 3.9226%). The overlap does not inflate the
+  full-split CER — see docs/RESULTS.md WO70 B9 section.
 - trained from: rababa-urdu modal_app_diacrit.py run-001
   (urdu-diacrit-checkpoints:/urdu_diacrit/run-001/best)
 - license: BSD-3-Clause
