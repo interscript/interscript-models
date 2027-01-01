@@ -4449,3 +4449,216 @@ greedy, num_beams=1, max_input_length=256, max_new_tokens=256; HF job
   tests `tests/test_build_thai_disjoint_split.py`,
   `tests/test_eval_thai_disjoint.py`. No corpus text in logs, PRs,
   issues, or docs; no LLM teachers; no RL.
+
+## Evaluation-integrity portfolio audit (2027-01-01)
+
+Issue #612: counts-only train-vs-eval overlap audit across every `models.yaml` entry whose reported metric names an evaluation split. All 43 `models.yaml` entries are mapped to an audited pair or a recorded gate (mapping asserted by `tests/test_portfolio_overlap_audit.py`). Audit script `scripts/portfolio_overlap_audit.py` (default portfolio manifest, 26 pairs; `--prepare-homorich` and `--prepare-thai-v4` reproduce the two prepared external splits from pinned files; synthetic tests `tests/test_portfolio_overlap_audit.py`, 18 tests, dummy strings only). HF job `rhtse/6b36f7678ed4b5948fa26bac` (cpu-upgrade; audit wall 414.9 s); output `hf://buckets/Interscript/isx-training/portfolio-overlap/audit.json` sha256 `463c8f53148f8f94a692265f8ae0de2548b8612603dbb649643561bda4dfeb89`, `audit-summary.txt` sha256 `9bb05a47163d1ac55d52111d649ada48d64859e0429c562242f6c89914f796b0`; script sha256 `5238cbc9381df2e4af06437e1e41c30923a167a0a83fdde7e818c27e75aee9de`. Counts and hashes only — no corpus text in this section or in the audit output.
+
+**Method.**
+- **Side:** the visible input (skeleton) side only — the memorization vector; targets are not matched.
+- **Mark sets** (pinned conventions, same as `scripts/sota_feas_lexicon_coverage.py` / WO92 / WO94): `ara` U+0610–061A, U+064B–065F, U+0670, U+06D6–06DC, U+06DF–06E8, U+06EA–06ED; `fas` U+064B–0652 + U+0670; `urd` U+064B–0652; `heb` crown niqqud marks incl. maqaf U+05BE (U+05C7/U+034F stay); `none` for Thai/Khmer.
+- **Exact-row overlap:** NFC + mark strip + whitespace-normalized exact input equality against the training rows (the WO94 holdout-law mechanism, with internal whitespace collapsed). `unique keys` = distinct normalized eval inputs.
+- **40-char window overlap:** 40-character windows at stride 20 over the normalized letter stream (non-letter/non-space runs become single spaces; the WO92 decontamination rule). Strings shorter than 40 characters have no windows and are covered by exact-row matching; word-level pairs (Thai lexicon, Khmer lexicon/transliteration) are audited by exact word match only. Per-row hit-window counts and first-hit train-file attribution are recorded in `audit.json`.
+- **Word overlap:** letter-stream whitespace tokens — eval token occurrences and unique types present in the training vocabulary. High by nature in natural-language text and not itself contamination; reported for context.
+- **Overlap-free rows:** line pairs — eval rows with neither an exact-row nor a 40-char window hit; word pairs — eval rows whose word is not in train.
+- **Already-audited model-specific splits are cited, not re-run:** Hebrew external Nakdimon (`heb-b9-overlap`), Persian SentenceBench (`wo70-b9-persian-sentencebench`), WO94 docs clean instrument. The Thai thai-g2p-v4 split is re-audited against the shipped model's actual v5 training corpus (the WO70 B9 audit used the v1 lexicon train). No model inference is performed.
+
+### Portfolio table
+
+| Model(s) | Eval split (rows) | Overlap count / rate | Subset effect or gate | Source |
+|---|---|---|---|---|
+| `ara-vocalized-1.0`; `ara-vocalized-small-1.0`/`-int8`; `small-2.0`/`-int8`; `small-2.1`/`-int8`/`-fp16`/`-int8static`; `layerdrop-1.0`/`-int8`/`-int4` | SadeedDiac-25 (1,200) vs r5-units train (600,000 units) | exact 0 / 1,200 (0.00%); windows 236 / 11,945 windows (1.98%), 63 rows (5.25%) | **Material (>1% rows):** window-decontaminated Sadeed subset + re-score → #622. Overlap-free 1,137 / 1,200 (94.75%) | audit `ara-sadeed-vs-r5`; WO101 lineage |
+| `ara-vocalized-2.0`/`-int8`; `ara-vocalized-plane-1.0`; `ara-vocalized-plane-large-1.0` | SadeedDiac-25 (1,200) vs r7 train (614,386 units) | exact 1 / 1,200 (0.08%); windows 937 / 11,945 windows (7.84%), 147 rows (12.25%) | **Material (>1% rows):** extra 84 rows / 701 windows first-hit `wikinews2014_gold.txt` (400 lines); `news.txt` 0 → #622. Overlap-free 1,053 / 1,200 (87.75%) | audit `ara-sadeed-vs-r7`; WO101 lineage |
+| `ara-vocalized-news-1.0`; `ara-diac-news-1.1` (withdrawn) | SadeedDiac-25 (1,200) vs qcri-wiki.jsonl (181,404 paragraphs) | exact 0 / 1,200 (0.00%); windows 0 / 11,945 windows (0.00%), 0 rows (0.00%) | Clean | audit `ara-sadeed-vs-news-silver` |
+| `ara-vocalized-1.0`; `ara-vocalized-2.0`/`-int8`; `plane-1.0`; `plane-large-1.0` | WikiNews-2024 multiref (356) vs r5 / r7 trains | exact 0 / 356 (0.00%) and 0 / 2,183 windows (0.00%) vs both r5 and r7 trains | Clean (OOD split); news-silver train: 1/356 exact (0.28%, 7-char row), 0 windows | audit `ara-wikinews-vs-r5`, `ara-wikinews-vs-r7`, `ara-wikinews-vs-news-silver` |
+| Hebrew crown models: `heb-vocalized-1.0`, `1.1`, `small-1.0`, `plane-1.0`/`2.0`/`3.0`, `int8static-1.1`; `multi-vocalized-base-1.0` (he fold) | hebrew-v4 test (1,864) vs train (50,433) | exact 46 / 1,864 (2.47%); windows 55 / 8,246 windows (0.67%), 38 rows (2.04%) | **Material (>1% exact rows):** 42/46 exact-hit rows <40 chars, 2 rows ≥80 (max 111); clean crown subset + re-score → #623. Overlap-free 1,784 / 1,864 (95.71%); external Nakdimon audit 0 hits | audit `heb-crown-test-vs-train`; `heb-b9-overlap` |
+| `tha-phonemic-1.0` | clean v1 test (3,210 words) vs v5 train (92,669) | exact 783 / 3,210 (24.39%) | **Known / resolved:** lexicon-first audit (fallback PER 0.2222 on 2,427 novel words; composite 0.1770); #610 closed by PR #619 (disjoint 2,427-row re-evaluation: baseline novel-word PER 0.2222 vs syllable arm 0.2186; composite 0.1741). vs v1 train 0/3,210 (clean) | audit `tha-cleanv1-vs-v5`; WO82 PR #606 |
+| `tha-phonemic-1.0` | clean v1 test (3,210 words) vs v1 lexicon train (28,644) | exact 0 / 3,210 (0.00%) | Clean (v1 split 0 overlap) | audit `tha-cleanv1-vs-v1train`; TODO.sota/67 |
+| `tha-phonemic-1.0` | thai-g2p-v4 test (8,076) / validation (10,055) vs shipped v5 train (92,669) | exact test 2,519 / 8,076 (31.19%); validation 3,115 / 10,055 (30.98%) | **Material:** shipped v6a trained on v5 (27,621/28,644 v1 words included), so overlap is 31.19% / 30.98% (not 15.92% / 15.41% vs v1 only); overlap-free 5,557 / 8,076 (68.81%) test, 6,940 / 10,055 (69.02%) validation → #624 | audit `tha-v4-test-vs-v5`, `tha-v4-val-vs-v5` |
+| `tha-phonemic-1.0` (WO70 B9 audit) | thai-g2p-v4 test (8,076) / validation (10,055) vs v1 lexicon train (28,644) | exact test 1,286 / 8,076 (15.92%); validation 1,549 / 10,055 (15.41%) | Reproduces WO70 B9 (overlap-stratified test exact-match 70.53% vs 37.58% unseen); v1-train-only lower bound | audit `tha-v4-test-vs-v1`, `tha-v4-val-vs-v1`; wo70-b9-thai-g2p-v4/overlap-audit.json |
+| `tha-phonemic-base-1.0`; `tha-phonemic-small-1.0`; `tha-phonemic-small-1.0-int4` | Kaikki test (1,219) | GATED | Train labels not staged: legacy 48,757 labels (`thai-ipa-expanded/train.jsonl`, secryst volume) absent from bucket/HF; eval committed at `benchmarks/thai-kaikki-g2p/test.jsonl` | audit gate; WO88 secryst migration |
+| `khm-phonemic-1.0` | multi-task test (997) vs train (18,953) | exact 0 / 997 (0.00%); windows 0 (all rows <40 chars) | Clean | audit `khm-multi-test-vs-train`; WO88 |
+| `khm-latn-1.0` | secryst test (895) vs train (16,120) | exact 0 / 895 (0.00%) | Clean | audit `khm-latn-test-vs-train`; corpora/khm-latn.yaml |
+| (context; lexicon arm not separately shipped) | khm-dict test (326) vs train (74,983) | exact 0 / 326 (0.00%) | Clean | audit `khm-lexicon-test-vs-train`; WO68 |
+| `fas-phonemic-1.0` | HomoRich seed-42 test (10,576) vs train (507,688) | exact 2,252 / 10,576 (21.29%); windows 927 / 7,377 windows (12.57%), 699 rows (6.61%) | **Material (>1% rows):** grapheme-disjoint subset + re-score → #621. Overlap-free 8,261 / 10,576 (78.11%) | audit `fas-homorich-test-vs-train`; split reproduced from pinned parquet |
+| `fas-phonemic-1.0` | SentenceBench (400) vs HomoRich train | 174 / 400 exact (43.50%); 186 / 227 windows; homograph 4 / 212 | **Known / resolved:** disjoint 226-row subset PER 3.3744 / homograph 83.6538 (174/208) vs Homo-GE2PE 4.3976 / 76.4423 (159/208); #611 closed by PR #618 | `wo70-b9-persian-sentencebench/overlap-audit.json` sha `39c11d6c…`; PR #618 |
+| `fas-vocalized-base-1.0` (historical 0.603% instrument) | docs test (9,288) vs crown train (445,869) | exact 1,668 / 9,288 (17.96%); windows 628 / 6,712 windows (9.36%), 482 rows (5.19%) | **Known / remediated:** WO94 manifest law (`.strip()` equality) = 1,667 collisions; the clean instrument (7,621 rows) is the metric of record; 482 window-hit rows (5.19%) | audit `fas-docs-test-vs-crown-train`; WO94 #496 manifest |
+| `fas-vocalized-base-1.0` (clean 0.6527% instrument) | clean docs (7,621) vs crown train (445,869) | exact 1 / 7,621 (0.01%); windows 51 / 6,135 windows (0.83%), 48 rows (0.63%) | Residual below 1% (48 rows = 0.63%); overlap-free 7,572 / 7,621 (99.36%) | audit `fas-docs-clean-vs-crown-train`; WO94 clean instrument #496 |
+| `fas-vocalized-poetry-1.0` | Ganjoor poetry gate (3,497) vs specialist train (215,067) | exact 1 / 3,497 (0.03%); windows 0 / 354 windows (0.00%), 0 rows (0.00%) | Clean | audit `fas-poetry-vs-poetry-train`; WO99 |
+| `fas-vocalized-base-1.0` (poetry baseline 0.3367) | Ganjoor poetry gate (3,497) vs crown train (445,869) | exact 5 / 3,497 (0.14%); windows 0 / 354 windows (0.00%), 0 rows (0.00%) | Clean | audit `fas-poetry-vs-crown-train` |
+| `fas-vocalized-poetry-1.0` (informational docs 0.199303) | clean docs (7,621) vs specialist train (215,067) | exact 0 / 7,621 (0.00%); windows 0 / 6,135 windows (0.00%), 0 rows (0.00%) | Clean | audit `fas-docs-clean-vs-poetry-train` |
+| `fas-vocalized-poetry-1.0` (ganjoor_val 0.037071) | Ganjoor held-out shard 7 (30,724) vs specialist train (215,067) | exact 32 / 30,724 (0.10%); windows 0 / 1,373 windows (0.00%), 0 rows (0.00%) | Clean; overlap-free 30,692 / 30,724 (99.90%) | audit `fas-ganjoor-val-vs-poetry-train`; WO99 |
+| `urd-vocalized-1.0`, `2.0`, `2.1`, `base-1.0`, `int8static-1.0`; `multi-vocalized-base-1.0` / `-ur` | urd-dia test (11,940) vs train (573,130) | exact 4,350 / 11,940 (36.43%) | **Material (>1% rows):** word-level exact overlap (4,346/4,350 hit rows <20 chars); skeleton-disjoint subset + re-score → #620. Overlap-free 7,590 / 11,940 (63.57%) | audit `urd-diac-test-vs-train`; corpora/urd-dia.yaml |
+| `urd-ipa-1.0`; `urd-ipa-base-1.0` | urd-g2p-dict test (12,699) vs train (609,580) | exact 52 / 12,699 (0.41%) | Below 1% (52 short words, all <16 chars; 0 windows) | audit `urd-g2p-test-vs-train`; corpora/urd-g2p-dict.yaml |
+
+### Detailed counts (machine audit)
+
+`exact` = exact-row hits / eval rows; `unique` = unique eval keys hit / unique eval keys; `windows` = 40-char stride-20 hit windows / eval windows; `win rows` = eval rows with ≥1 window hit; `word types` / `word tokens` = eval types / token occurrences found in train. Word-level pairs have no windows (n/a). `overlap-free` = rows with neither exact-row nor window hit (word pairs: word not in train).
+
+| Pair | Eval rows | Exact rows (%) | Unique keys hit / keys | Windows hit / eval (%) | Win rows (%) | Word types hit / types | Word tokens hit / tokens | Overlap-free rows (%) |
+|---|---|---|---|---|---|---|---|---|
+| `ara-sadeed-vs-r5` | 1,200 | 0 (0.00%) | 0 / 1,197 | 236 / 11,945 (1.98%) | 63 (5.25%) | 14,782 / 17,158 | 48,714 / 51,786 | 1,137 (94.75%) |
+| `ara-sadeed-vs-r7` | 1,200 | 1 (0.08%) | 1 / 1,197 | 937 / 11,945 (7.84%) | 147 (12.25%) | 16,085 / 17,158 | 50,509 / 51,786 | 1,053 (87.75%) |
+| `ara-wikinews-vs-r5` | 356 | 0 (0.00%) | 0 / 356 | 0 / 2,183 (0.00%) | 0 (0.00%) | 3,200 / 4,002 | 7,930 / 9,106 | 356 (100.00%) |
+| `ara-wikinews-vs-r7` | 356 | 0 (0.00%) | 0 / 356 | 0 / 2,183 (0.00%) | 0 (0.00%) | 3,798 / 4,002 | 8,845 / 9,106 | 356 (100.00%) |
+| `ara-sadeed-vs-news-silver` | 1,200 | 0 (0.00%) | 0 / 1,197 | 0 / 11,945 (0.00%) | 0 (0.00%) | 13,665 / 17,158 | 47,640 / 51,786 | 1,200 (100.00%) |
+| `ara-wikinews-vs-news-silver` | 356 | 1 (0.28%) | 1 / 356 | 0 / 2,183 (0.00%) | 0 (0.00%) | 3,791 / 4,002 | 8,849 / 9,106 | 355 (99.72%) |
+| `heb-crown-test-vs-train` | 1,864 | 46 (2.47%) | 45 / 1,863 | 55 / 8,246 (0.67%) | 38 (2.04%) | 10,674 / 15,074 | 37,079 / 41,877 | 1,784 (95.71%) |
+| `tha-cleanv1-vs-v5` | 3,210 | 783 (24.39%) | 783 / 3,210 | n/a | n/a | 1,308 / 2,514 | 4,762 / 6,280 | 2,427 (75.61%) |
+| `tha-cleanv1-vs-v1train` | 3,210 | 0 (0.00%) | 0 / 3,210 | n/a | n/a | 753 / 2,514 | 4,025 / 6,280 | 3,210 (100.00%) |
+| `tha-kaikki-vs-legacy` | 1219 | GATED | — | — | — | — | — | — |
+| `tha-v4-test-vs-v5` | 8,076 | 2,519 (31.19%) | 2,519 / 8,076 | n/a | n/a | 3,423 / 5,963 | 17,490 / 20,439 | 5,557 (68.81%) |
+| `tha-v4-val-vs-v5` | 10,055 | 3,115 (30.98%) | 3,115 / 10,055 | n/a | n/a | 4,126 / 7,445 | 20,893 / 24,792 | 6,940 (69.02%) |
+| `tha-v4-test-vs-v1` | 8,076 | 1,286 (15.92%) | 1,286 / 8,076 | n/a | n/a | 2,215 / 5,963 | 15,639 / 20,439 | 6,790 (84.08%) |
+| `tha-v4-val-vs-v1` | 10,055 | 1,549 (15.41%) | 1,549 / 10,055 | n/a | n/a | 2,628 / 7,445 | 18,620 / 24,792 | 8,506 (84.59%) |
+| `khm-multi-test-vs-train` | 997 | 0 (0.00%) | 0 / 997 | 0 / 0 (0.00%) | 0 (0.00%) | 378 / 436 | 4,036 / 4,096 | 997 (100.00%) |
+| `khm-latn-test-vs-train` | 895 | 0 (0.00%) | 0 / 895 | n/a | n/a | 377 / 436 | 2,734 / 2,794 | 895 (100.00%) |
+| `khm-lexicon-test-vs-train` | 326 | 0 (0.00%) | 0 / 326 | n/a | n/a | 149 / 152 | 926 / 929 | 326 (100.00%) |
+| `fas-homorich-test-vs-train` | 10,576 | 2,252 (21.29%) | 2,120 / 10,441 | 927 / 7,377 (12.57%) | 699 (6.61%) | 10,230 / 10,579 | 96,548 / 96,900 | 8,261 (78.11%) |
+| `fas-docs-test-vs-crown-train` | 9,288 | 1,668 (17.96%) | 1,588 / 9,205 | 628 / 6,712 (9.36%) | 482 (5.19%) | 9,296 / 9,604 | 85,641 / 85,950 | 7,572 (81.52%) |
+| `fas-docs-clean-vs-crown-train` | 7,621 | 1 (0.01%) | 1 / 7,618 | 51 / 6,135 (0.83%) | 48 (0.63%) | 7,680 / 7,988 | 74,439 / 74,748 | 7,572 (99.36%) |
+| `fas-poetry-vs-crown-train` | 3,497 | 5 (0.14%) | 5 / 3,423 | 0 / 354 (0.00%) | 0 (0.00%) | 3,767 / 7,784 | 16,699 / 22,215 | 3,492 (99.86%) |
+| `fas-poetry-vs-poetry-train` | 3,497 | 1 (0.03%) | 1 / 3,423 | 0 / 354 (0.00%) | 0 (0.00%) | 6,405 / 7,784 | 20,731 / 22,215 | 3,496 (99.97%) |
+| `fas-docs-clean-vs-poetry-train` | 7,621 | 0 (0.00%) | 0 / 7,618 | 0 / 6,135 (0.00%) | 0 (0.00%) | 5,312 / 7,988 | 67,690 / 74,748 | 7,621 (100.00%) |
+| `fas-ganjoor-val-vs-poetry-train` | 30,724 | 32 (0.10%) | 31 / 30,709 | 0 / 1,373 (0.00%) | 0 (0.00%) | 16,689 / 21,773 | 203,007 / 208,783 | 30,692 (99.90%) |
+| `urd-diac-test-vs-train` | 11,940 | 4,350 (36.43%) | 4,260 / 11,825 | 0 / 0 (0.00%) | 0 (0.00%) | 8,200 / 11,217 | 16,752 / 19,788 | 7,590 (63.57%) |
+| `urd-g2p-test-vs-train` | 12,699 | 52 (0.41%) | 52 / 12,699 | 0 / 3 (0.00%) | 0 (0.00%) | 6,554 / 9,106 | 37,788 / 40,348 | 12,647 (99.59%) |
+
+
+### Material overlaps (>1%) and follow-ups
+
+Five material overlaps (>1% of eval rows or >1% of eval windows) were
+not covered by an existing issue and are filed as follow-ups referencing
+#612; the previously known overlaps with existing issues are cited.
+
+**New (filed):**
+
+1. **Urdu vocalized — urd-dia held-out split (#620).** 4,350 / 11,940
+   exact rows (36.43%; 4,260 / 11,825 unique skeletons); 7,590 rows
+   overlap-free (63.57%). Word-level overlap (all hit rows <22 chars; no
+   40-char windows exist at this row length). Affects
+   `urd-vocalized-1.0`/`2.0`/`2.1`/`base-1.0`/`int8static-1.0` and the
+   ur fold of `multi-vocalized-base-1.0`.
+2. **Persian G2P — HomoRich seed-42 own-split test (#621).** 2,252 /
+   10,576 exact rows (21.29%; 2,120 / 10,441 unique graphemes); 927 /
+   7,377 windows (12.57%), 699 rows (6.61%); 8,261 rows overlap-free
+   (78.11%). Affects `fas-phonemic-1.0`'s `cer` 1.6% own-split row (the
+   SentenceBench external caveat is separate: #611, PR #618).
+3. **Arabic diacritization — SadeedDiac-25 40-char windows (#622).**
+   vs r5-units train: 236 / 11,945 windows (1.98%), 63 rows (5.25%)
+   (`domain.txt` 32 rows / 37 windows, `replay.txt` 31 / 199); vs r7
+   train: 937 / 11,945 (7.84%), 147 rows (12.25%), 43 rows with ≥10 hit
+   windows (max 20). The r7 increase over r5 (84 rows / 701 windows) is
+   attributed entirely to `wikinews2014_gold.txt` (400 lines; 701 of its
+   4,148 windows occur in SadeedDiac-25); `news.txt` has 0 overlap.
+   Affects the SadeedDiac-25 DER rows of the r5-text models (5.25% row
+   window overlap) and the r7 teacher/plane models (12.25%).
+   WikiNews-2024 OOD and the news specialist are clean.
+4. **Hebrew diacritization — hebrew-v4 crown test (#623).** 46 / 1,864
+   exact rows (2.47%; 45 unique keys), 55 / 8,246 windows (0.67%), 38
+   rows (2.04%); hit-row length 20 <20, 22 20–39, 2 40–79, 2 ≥80 (max
+   111); 1,784 rows overlap-free (95.71%). Affects all crown-protocol
+   Hebrew rows. The external Nakdimon audit remains 0 hits.
+5. **Thai external — thai-g2p-v4 vs the shipped v5 corpus (#624).**
+   2,519 / 8,076 test (31.19%) and 3,115 / 10,055 validation (30.98%)
+   words are in the shipped v6a training corpus
+   (`tha-phonemic-v5-train`, 92,669 rows; 27,621 of the 28,644 v1 words
+   included). The WO70 B9 figures (1,286/8,076 = 15.92%;
+   1,549/10,055 = 15.41%) were measured against the v1 lexicon train
+   only and are a lower bound. Overlap-free: 5,557 test / 6,940
+   validation words.
+
+**Already known (existing issues, cited):**
+
+- **Thai clean-v1 test vs v5 train lexicon — 783 / 3,210 (24.39%).**
+  Reproduced exactly; against the v1 lexicon train 0 / 3,210. WO82
+  lexicon-first audit: fallback PER 0.2222 on the 2,427 novel rows,
+  composite 0.1770. Resolved in #610 (closed by PR #619): the disjoint
+  2,427-row split re-scored — baseline novel-word PER 0.2222 (reproduced)
+  vs syllable-boundary arm 0.2186, composite 0.1741.
+- **Persian G2P SentenceBench — 174 / 400 (43.50%).** B9 audit: 174/400
+  in the seed-42 train split (homograph 4/212), 180/400 in full
+  HomoRich; 186/227 SentenceBench windows. Resolved in #611 (closed by
+  PR #618): 226-row training-disjoint subset PER 3.3744 / homograph
+  83.6538 (174/208) vs reproduced Homo-GE2PE 4.3976 / 76.4423
+  (159/208); full-set ordering unchanged.
+- **Persian vocalized docs test (9,288) — 1,668 / 9,288 (17.96%) exact
+  rows** by this audit's whitespace-normalized key (WO94 manifest law
+  `.strip()` equality: 1,667); 628 / 6,712 windows (9.36%), 482 rows
+  (5.19%). Remediated in WO94 (#496): the clean instrument (7,621 rows)
+  is the metric of record (`docs_cer_row_mean_clean` 0.6527) and retains
+  1 exact row (0.01%) and 48 window-hit rows (0.63%; 51 / 6,135 windows
+  = 0.83%) — below the 1% threshold.
+
+### Clean pairs and below-threshold residuals
+
+- **Khmer:** khm-multi 0 / 997 exact, 0 windows (all rows <40 chars);
+  khm-latn 0 / 895 exact; khm lexicon holdout 0 / 326 exact.
+- **Thai clean v1 vs v1 lexicon train:** 0 / 3,210 exact.
+- **Persian poetry:** poetry gate vs specialist train 1 / 3,497
+  (0.03%), 0 windows; vs crown train 5 / 3,497 (0.14%), 0 windows;
+  clean docs vs specialist train 0 / 7,621, 0 windows; Ganjoor held-out
+  shard 7 32 / 30,724 (0.10%), 0 windows.
+- **Arabic WikiNews-2024 OOD:** 0 windows vs r5, r7 and qcri-wiki
+  trains; news specialist exact 1 / 356 (0.28%, 7-char row).
+- **Arabic Sadeed vs qcri-wiki (news specialist):** 0 exact, 0 windows.
+- **Urdu G2P:** 52 / 12,699 (0.41%, all <16 chars), 0 windows.
+- **Hebrew external Nakdimon vs hebrew-v4:** 0 window hits in train
+  (50,433 rows) and in-house test (1,864 rows) over 5,488 test windows
+  (`heb-b9-overlap/overlap.json` sha256 `e46a766d…`); the weak-pretrain
+  corpus `he-knesset-v6-weak` was pre-decontaminated with the same
+  40-char window rule vs `hebrew-v4/test.jsonl` (`contam_dropped` 1 in
+  its manifest).
+
+### Gates
+
+- **Thai legacy (Kaikki) models — `tha-phonemic-base-1.0`,
+  `tha-phonemic-small-1.0`, `tha-phonemic-small-1.0-int4`:** the eval
+  set is committed (`benchmarks/thai-kaikki-g2p/test.jsonl`, 1,219
+  rows), but the 48,757 beam-4 teacher labels over Kaikki + epitran
+  Wikipedia (`thai-ipa-expanded/train.jsonl`, legacy secryst volume) are
+  not staged on the `isx-training` bucket (recursive listing 2027-01-01:
+  no kaikki/epitran/thai-ipa files) or any accessible HF repo. Overlap
+  cannot be computed until the legacy labels are recovered.
+- All other 40 `models.yaml` entries are covered by the 25 computed
+  pairs; the mapping (model id → pair) is in
+  `scripts/portfolio_overlap_audit.py` and guarded by
+  `tests/test_portfolio_overlap_audit.py`.
+
+### Provenance
+
+- **Jobs:** final audit `rhtse/6b36f7678ed4b5948fa26bac` (cpu-upgrade;
+  audit wall 414.9 s; `audit.json` wall_s 414.9); earlier iterations
+  `rhtse/6b36f0288ed4b5948fa255a4`, `rhtse/6b36f2228ed4b5948fa2591a`
+  (superseded); diagnostic `rhtse/6b36f67996fdc27e8a654f47` (gold/news
+  vs SadeedDiac-25: 400-line gold 701 windows / 84 rows, news 0;
+  4,148 gold windows) and `rhtse/6b36f6bf96fdc27e8a654fb4` (v1 train
+  27,621/28,644 words inside v5; thai-g2p-v4 test 1,286 v1 / 2,519 v5;
+  validation 1,549 / 3,115).
+- **Outputs:** `hf://buckets/Interscript/isx-training/portfolio-overlap/audit.json`
+  sha256 `463c8f53148f8f94a692265f8ae0de2548b8612603dbb649643561bda4dfeb89`
+  and `audit-summary.txt` sha256
+  `9bb05a47163d1ac55d52111d649ada48d64859e0429c562242f6c89914f796b0`
+  (counts, rates, per-file input paths/sizes/sha256, first-hit
+  attribution; no corpus text).
+- **Code:** `scripts/portfolio_overlap_audit.py` sha256
+  `5238cbc9381df2e4af06437e1e41c30923a167a0a83fdde7e818c27e75aee9de`;
+  tests `tests/test_portfolio_overlap_audit.py` (18 synthetic tests, no
+  corpus text).
+- **Prepared external splits:** HomoRich seed-42 split reproduced from
+  the pinned parquet (sha256 `6003df3d…`, 528,875 rows -> 528,840 pairs;
+  sizes 507,688 / 10,576 / 10,576); thai-g2p-v4 test/validation word
+  lists from the pinned parquet splits (sha256 `9b61ee35…` /
+  `c66f5208…`, revision `a85c204f…`).
+- **Cited pre-existing audits:** `heb-b9-overlap/overlap.json` sha256
+  `e46a766d9a58de2acb6343c210bf1b00093158a9d0e664d0d39cb34d7c884244`;
+  `wo70-b9-thai-g2p-v4/overlap-audit.json` sha256
+  `f26656a17a414eb90516666679d6945c1a7d13b5792628cdc63db6ceae3e7bc4`;
+  `wo70-b9-persian-sentencebench/overlap-audit.json` sha256
+  `39c11d6c156062a4029823666337636e6da292c6e405e2f76deb928a53d0e943`;
+  `wo94-docs-instrument/docs-test-clean/manifest.json` sha256
+  `3898b801088d87b3a556a2c80a96831862bdab7da2e787f3a6411f70d484dd2a`.
+- **Follow-ups:** #620 (Urdu urd-dia), #621 (Persian HomoRich),
+  #622 (Arabic SadeedDiac-25), #623 (Hebrew hebrew-v4), #624 (Thai
+  thai-g2p-v4 vs v5); #610 resolved by PR #619 (audit comment added);
+  #611 resolved by PR #618.
