@@ -94,3 +94,22 @@ probe, WO36 convention audit, pinned probe slice".
 - **Gate:** owner accepts HF terms on the eval repos + approves the
   corrected-convention execution WO (8-14 GPU-h class; $500 ≈ 1,786
   labeling audio-hours at $0.28/h). Issue #643 stays open.
+
+## Crown gold-supply training — owner go (issue #642, 2027-01-01)
+
+Owner approval ("approve all") accepted CC BY-SA 4.0 share-alike /
+attribution for training the crown lineage on `heb-wikisource-mined`
+and approved ~8–14 GPU-h for the fine-tune + WO48 gates. Corpus
+registered in `corpora/heb-wikisource-mined.yaml`; the pre-registered
+recipe + gates (crown-protocol DER ≤ 8.18 AND g2p-chain nCER < 0.2393;
+unmodified protocols, single-row greedy; combined mined + hebrew-v4
+replay) are in `TODO.sota/48-heb-wikisource-mining.md`. Run
+`run-102-heb-wikisource-sft` (trainer `interscript-train`
+`train_hebrew_wikisource_sft_hf.py`); preflight audit CPU job
+`6b3743e18ed4b5948fa2c648` (pins + empty contamination checks).
+**Verdict (2027-01-01): PASS** — crown-protocol DER **6.1214%** (gate <= 8.18;
+−0.4865pp vs crown plane-3.0 6.6078) and phonikud g2p-chain CER **0.1078**
+(gate < 0.2393). Candidate staged at `isx-training:/wo48c-rc/` (RC lane id
+`heb-vocalized-plane-wo48c`; NO release/tag/version). Details:
+`docs/RESULTS.md` "WO48c — crown gold SFT on he-wikisource-mined +
+hebrew-v4 replay".

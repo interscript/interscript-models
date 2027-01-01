@@ -59,3 +59,78 @@ tests).
    < 0.2393.
 No `corpora/*.yaml` entry yet — register only after the owner's licence
 decision. `docs/RESULTS.md` "WO48b — he-wikisource dump mining probe".
+
+## Crown training on he-wikisource-mined — owner go (2027-01-01) — PRE-REGISTRATION (before dispatch)
+
+Owner approval (issue #642, 2027-01-01, "approve all"): CC BY-SA 4.0
+share-alike/attribution consequences for training weights on this corpus
+accepted (attribution = per-row title + pageid + revid via page history
++ dataset card; derived weights carry the copyleft dependency note — the
+WO94 Ganjoor/tashkeela lane), and ~8–14 GPU-h approved for the crown
+fine-tune and the WO48 gates. Corpus registered:
+`corpora/heb-wikisource-mined.yaml` (sha-pinned; `CC-BY-SA-4.0` +
+`license_review` owner-approved record). No release/tag/version —
+publication is owner-held.
+
+Pre-registration (fixed before any training dispatch; trainer
+`interscript-train` `train_hebrew_wikisource_sft_hf.py`; run
+`run-102-heb-wikisource-sft`):
+
+- **Init:** `/ckpt/run-094-heb-gold-sft/best/model.pt` — the crown
+  `heb-vocalized-plane-3.0` torch source. Inventory inherited
+  byte-identical from run-093 (`labels.sha` `edd595d96d09`, 180 classes;
+  no vocabulary change).
+- **Data:** combined gold = `heb-wikisource-mined` (469,816 rows, 8
+  shards, manifest sha256 `6d8f3c46…`, SHA256SUMS sha256 `a7f42390…`) +
+  `hebrew-v4` train (50,433 rows, sha256 `3b71166c…`) — the
+  register-forgetting replay guard of the WO48 recipe. Combined target
+  list shuffled (seed 42); last 2,000 held out for loss-only val (crown
+  pattern); 4 epochs over the rest. Rows dropped in-job (counted): the
+  1450-byte cap, and mined units whose target carries a nikud cluster
+  outside the inherited 180-class inventory (dropped — never mapped to a
+  wrong label).
+- **Recipe (crown gold recipe verbatim):** ByT5-base, AdamW lr 1e-4,
+  wd 0.01, cosine, warmup 500, clip 1.0, bf16 autocast + fp32 CE,
+  micro-bs 8 × accum 2, K=3 mask-predict, 1400-byte units.
+- **In-job integrity (preflight; standalone CPU job
+  `6b3743e18ed4b5948fa2c648`, `preflight.json` sha256 `17fd8b6e…`):**
+  pins verified — crown train/test sha256, corpus manifest + SHA256SUMS
+  + 8/8 shard sha256, gt.tsv sha256 `b7cd3db9…`, inventory digest, code
+  module pins (`nikud_ipa.py` `17a1d9b4…`, `hebrew_stress.py`
+  `1abb12be…`, `heb_g2p_bench.py` `08ba846e…`, `nakdimon.py`
+  `320590f8…`). Held-out contamination checks KEPT and empty: merged
+  visible-input index of `hebrew-v4/test.jsonl` (1,863 exact keys /
+  8,246 windows) + pinned Nakdimon gold (110 docs / 11 sources, commit
+  `66ec5b6`, MIT, manifest `b2219703…`; 1,741 keys / 5,507 windows) =
+  3,604 exact keys / 13,753 windows (the WO48b record); 0 exact + 0
+  window hits among the 469,816 mined rows (post-drop residual 0).
+  Pre-dispatch audit: 439,737 mined units kept (5,203 dropped 1450-byte
+  cap; 24,876 dropped unknown-class; 72 exact-src overlaps with
+  hebrew-v4 train recorded informational, not dropped); hebrew-v4 50,303
+  gold units; combined 490,040 → train 488,040 (val 2,000); 30,502
+  steps/epoch, **122,008 steps over 4 epochs** (~8–12 GPU-h).
+- **Gate (owner-approved in #642; unmodified protocols, single-row
+  greedy):**
+  1. Crown protocol on `hebrew-v4/test.jsonl` (1,864 rows; greedy K=3
+     mask-predict, 1400-byte gold windows, original-separator stitching,
+     `seq2seq_der` — the run-094 eval of record): **DER ≤ 8.18%**.
+  2. phonikud/heb-g2p-benchmark (250 sentences, gt.tsv sha256
+     `b7cd3db9…`; WO05/WO07 scoring): plane → `nikud_to_ipa(stress=True)`
+     (interscript-py origin/main modules) → benchmark adapter
+     (chi/ts/e) → **CER < 0.2393** (the WO05 documented chain baseline).
+  Reported alongside (informational): the chain without the stress
+  layer, and the init checkpoint (run-094 best) through the identical
+  torch chain as control; current crown reference is plane-3.0 DER
+  6.6078 / chain 0.1073 (stress) / 0.1950 (no stress).
+- **Verdict / disposition:** PASS = both gates pass → stage candidate
+  export/conformance only (no release/tag/version — owner-stated later).
+  FAIL → recorded negative, crown stays shipped. Kill: non-finite loss
+  > 50 skips → ABORT.
+- **Execution:** HF Jobs a100-large, detached, `--timeout 4h` windows;
+  step-5000 full checkpoints (rolling keep-2) + epoch checkpoints +
+  exact-step pause checkpoint; graceful pause at `HEB_TIME_BUDGET_S`
+  12600 s (3.5 h) per window; resume from the latest step checkpoint
+  until 122,008 steps, then the in-job eval. Artifacts:
+  `isx-training:/run-102-heb-wikisource-sft/` (`preflight.json`,
+  `inventory.json`, `step-*`/`epoch-*`/`best/`, `verdict.json`,
+  `provenance.json`, `EVAL_DONE`).

@@ -1,0 +1,58 @@
+id: heb-wikisource-mined
+task: diacritization
+sources:
+  # WO48b he-wikisource database-dump mining (issue #635, PR #639):
+  # he.wikisource.org raw wikitext preserves niqqud inline; mined offline
+  # by scripts/mine_heb_wikisource_dump.py (sentence unit, min_letters 20,
+  # voc_frac 0.55, min_heb_frac 0.5; cantillation dropped from targets;
+  # src = crown 18-char HEB_MARKS strip; deduped; decontaminated vs the
+  # crown test and pinned Nakdimon gold — 1,498 drops, 0.26% of
+  # threshold-passing candidates).
+  # License: CC BY-SA 4.0 (Wikimedia site rightsinfo; share-alike — the
+  # derived corpus inherits CC BY-SA 4.0 and weights trained on it carry
+  # the copyleft dependency note, the tashkeela/Ganjoor lane).
+  # Attribution: per row title + pageid + revid -> page history, plus this
+  # registration and the model card attribution section.
+  # Owner approval: issue #642 (2027-01-01, "approve all") — CC BY-SA 4.0
+  # share-alike/attribution consequences accepted for crown training;
+  # GPU for the WO48 crown fine-tune and gates approved.
+  - kind: bucket
+    id: Interscript/isx-training/heb-wikisource-mined
+    revision: "20261201"
+    license: CC-BY-SA-4.0
+    license_review:
+      status: owner-approved
+      date: "2027-01-01"
+      note: >-
+        issue #642 owner go: CC BY-SA 4.0 share-alike/attribution accepted
+        for crown training; attribution = per-row title + pageid + revid
+        (page history) + dataset card; derived weights carry the copyleft
+        dependency note
+    provenance: >-
+      https://dumps.wikimedia.org/hewikisource/20261201/hewikisource-20261201-pages-articles.xml.bz2
+      (snapshot 2026-12-01; 470,131,076 B; sha1
+      eba4d4c32f4cc1a87ecd2d63ff19add65305aa94, sha256
+      1ecea077e61127889c7e8a8a6bcb93dc7df0e7f48cd875969a16d211e40104e9,
+      md5 7c002db7ca6f1671883479e33d958dde); mined 2027-01-01 (HF jobs
+      6b372c9196fdc27e8a6586a8 probe, 6b37306c8ed4b5948fa2afbd mine,
+      6b3733d88ed4b5948fa2b3e3 verify); rows carry src, tgt, title,
+      pageid, revid
+splits:
+  # The 8 contiguous source-order shards; the train sha256 pins the
+  # SHA256SUMS.txt sidecar, which covers all 8 shards + manifest.json
+  # individually (the heb-knesset-weak / fas-ganjoor pattern). Manifest
+  # sha256 6d8f3c4697cc5c5662154cf00140a601e7712e19a29c61ce17b33484b80a3a7a;
+  # 469,816 rows / 30,053,872 letters.
+  train:
+    path: heb-wikisource-mined-00000-of-00008.jsonl … heb-wikisource-mined-00007-of-00008.jsonl (8 shards; pins in SHA256SUMS.txt)
+    rows: 469816
+    sha256: a7f423903ac379506c5b301eea21672617a212ecd700a4a25992694249911323 # sha256 of SHA256SUMS.txt (all 8 shards + manifest)
+  # STRUCTURAL KEY ONLY — this corpus has no held-out eval split: all 8
+  # shards are training supply. The quality eval is hebrew-v4@v1#test
+  # (the crown benchmark, 1,864 human-verified rows; see
+  # recipes/heb-diac.yaml). Recorded to satisfy the registry's two-split
+  # contract without implying a fake eval set.
+  test:
+    path: heb-wikisource-mined-00007-of-00008.jsonl
+    rows: 58727
+    sha256: 84077cf5f60f5eb7951508c9f8bd116e767bc4d544721eb15be1ca241e97fea6
