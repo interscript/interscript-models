@@ -341,6 +341,22 @@ def skeleton_report(pairs: list[tuple[nakdimon.GoldDoc, str]]) -> dict:
     }
 
 
+def aligned_subset_report(pairs: list[tuple[nakdimon.GoldDoc, str]]) -> dict:
+    """Metrics on the skeleton-preserving documents only (macro over sources)."""
+    aligned = [
+        (doc, pred)
+        for doc, pred in pairs
+        if skeleton_stats(pred, nakdimon.strip_marks(doc.text.strip()))["preserved"]
+    ]
+    if not aligned:
+        return {"docs": 0, "sources": 0, "metrics": None}
+    return {
+        "docs": len(aligned),
+        "sources": len({doc.source for doc, _ in aligned}),
+        "metrics": {k: round(v * 100, 4) for k, v in score_pairs(aligned).items()},
+    }
+
+
 def write_predictions(path: Path, pairs: list[tuple[nakdimon.GoldDoc, str]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as fh:
@@ -466,20 +482,7 @@ def main(argv: list[str] | None = None) -> int:
         }
 
     if report["docs_altered"]:
-        aligned = [
-            (doc, pred)
-            for doc, pred in pairs
-            if skeleton_stats(pred, nakdimon.strip_marks(doc.text.strip()))["preserved"]
-        ]
-        if aligned:
-            aligned_metrics = score_pairs(aligned)
-            provenance["aligned_subset"] = {
-                "docs": len(aligned),
-                "sources": len({doc.source for doc, _ in aligned}),
-                "metrics": {k: round(v * 100, 4) for k, v in aligned_metrics.items()},
-            }
-        else:
-            provenance["aligned_subset"] = {"docs": 0, "sources": 0, "metrics": None}
+        provenance["aligned_subset"] = aligned_subset_report(pairs)
 
     prov_path = args.provenance
     if prov_path is not None:
