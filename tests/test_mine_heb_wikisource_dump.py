@@ -145,6 +145,20 @@ def test_clean_wikitext_drops_parser_functions_and_handles_headings() -> None:
     assert cleaned == "הָאַרְיֵה\nפריט\nשורה"
 
 
+def test_clean_wikitext_content_named_args_and_drop_templates() -> None:
+    wt = (
+        "{{צ|סוג=psuq2|תוכן=שָׁלוֹם}} ו{{דקדוק|מילה=בְּ/רֵאשִׁית|יסוד=b/7225}}"
+        "{{דקדוק|מילה=וְ/הָ/אָרֶץ|יסוד=c/d/776}}"
+        "{{הערה|הערת שוליים מְנֻקֶּדֶת}}"
+        "{{מקור|מקור מְנֻקָּד}}"
+        "{{רפרן|רֶפְרֵן|הזחה=2}}"
+        "{{כותרת|1=שָׁלוֹם}}"
+    )
+    cleaned = M.clean_wikitext(wt)
+    assert cleaned == "שָׁלוֹם ובְּרֵאשִׁיתוְהָאָרֶץ רֶפְרֵןשָׁלוֹם"
+    assert "הערת" not in cleaned and "מקור" not in cleaned
+
+
 def test_split_sentences_period_and_sof_pasuq() -> None:
     line = "בָּרָא אֱלֹהִים. וַיֹּאמֶר אֱלֹהִים׃ יְהִי אוֹר?"
     assert M.split_sentences(line) == [
@@ -442,3 +456,19 @@ def test_probe_sweep_counts_contamination(tmp_path: Path) -> None:
     assert canon["raw"] == 1
     assert canon["contam_exact"] == 1
     assert canon["kept"] == 0
+
+
+def test_probe_sample_is_deterministic_reservoir(tmp_path: Path) -> None:
+    sentences = " ".join(_dense_sentence(seed=s) for s in range(12))
+    dump = _write_dump(
+        tmp_path / "dump.xml.bz2",
+        [{"title": "עמוד", "ns": 0, "text": sentences}],
+    )
+    shas = []
+    for name in ("a", "b"):
+        out = tmp_path / name
+        report = M.probe_sweep(dump, [], [], [], out, sample_rows=5)
+        assert report["canonical"]["kept"] == 12
+        assert report["sample"]["rows"] == 5
+        shas.append(report["sample"]["sha256"])
+    assert shas[0] == shas[1]

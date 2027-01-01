@@ -23,11 +23,16 @@ Pipeline (single streaming pass, in-job; corpora never touch the laptop):
   3. Wikitext -> text (`clean_wikitext`): comments, ``<noinclude>``
      blocks, refs and tables dropped; ``<br>`` and the Hebrew line-break
      template ``{{ש}}`` become newlines; templates are flattened ONLY
-     when the call carries pointed text (keep their positional argument
-     values — e.g. ``{{מ:אות-ג|בְּ}}`` is the verse's first letter, and
-     ``{{נוסח|main|named=variant}}`` keeps the main reading); unpointed
-     metadata templates (``{{מ:פסוק|...}}``, navigation, layout) are
-     dropped; ``[[a|b]]`` -> b; headings unmarked; entities unescaped.
+     when the call carries pointed text: positional values (incl. numeric
+     ``N=`` keys) and content named args (``תוכן`` / ``מילה``; the
+     morphology template's ``מילה=בְּ/רֵאשִׁית`` loses its morpheme
+     slashes) are kept — e.g. ``{{מ:אות-ג|בְּ}}`` is the verse's first
+     letter, ``{{נוסח|main|2=variant}}`` keeps only the main reading, and
+     ``{{צ|סוג=...|תוכן=...}}`` keeps the quote; unpointed metadata
+     templates (``{{מ:פסוק|...}}``, navigation, layout) are dropped, as
+     are citation/footnote templates (``{{הערה}}``, ``{{מקור}}``) even
+     when pointed; ``[[a|b]]`` -> b; category/file links dropped;
+     headings unmarked; entities unescaped.
   4. Drop cantillation (U+0591-U+05AF, te'amim) from the target — the
      crown test (Nakdimon-derived) carries zero cantillation — and derive
      ``src`` by the crown skeleton strip (the 18-char ``HEB_MARKS`` set
@@ -57,10 +62,12 @@ JSONL shards/sample files, never printed):
 
   probe  threshold sweep (min letters x voc-frac), template/suffix
          diagnostics, eval calibration, canonical-threshold yield +
-         contamination counts, optional N-row sample file for spot-check.
+         contamination counts, and a seeded uniform reservoir sample of
+         N rows for spot-check.
   mine   apply chosen thresholds; write contiguous source-order shards,
          manifest.json (counts + provenance + license), SHA256SUMS.txt
-         and DONE.
+         and DONE. ``--skip-suffixes`` excludes title suffixes such as
+         ``תרשים טעמים`` (cantillation-diagram pages).
 
 Usage (HF Job; hebrew-v4 dataset mounted at /data-hebrew, bucket at
 /ckpt; Nakdimon gold fetched in-job to /tmp/nakdimon-gold):
@@ -84,6 +91,7 @@ import bz2
 import hashlib
 import html
 import json
+import random
 import re
 import sys
 import time
@@ -114,8 +122,9 @@ DUMP_URL = (
 DUMP_SIZE = 470131076
 DUMP_SHA1 = "eba4d4c32f4cc1a87ecd2d63ff19add65305aa94"
 DUMP_MD5 = "7c002db7ca6f1671883479e33d958dde"
-# sha256 of the fetched bytes (recorded by the probe pass; pinned after).
-DUMP_SHA256 = ""
+# sha256 of the fetched bytes (recorded by the 2027-01-01 probe job
+# rhtse/6b3727e98ed4b5948fa2a703; pinned here so `mine` verifies it).
+DUMP_SHA256 = "1ecea077e61127889c7e8a8a6bcb93dc7df0e7f48cd875969a16d211e40104e9"
 DUMP_LAST_MODIFIED = "Tue, 01 Dec 2026 20:18:34 GMT"
 LICENSE = "CC BY-SA 4.0"
 LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
@@ -242,28 +251,65 @@ def pointed_stream(text: str) -> str:
 
 # --- Wikitext cleaning -------------------------------------------------------
 
+# Named template arguments that carry visible CONTENT (kept when the template
+# call is pointed): {{צ|סוג=...|תוכן=<quote>}} and {{דקדוק|מילה=<word>|...}}
+# (the morphology template on /רכיבים pages; "/" marks morpheme boundaries in
+# its OSHB notation and is not rendered).
+_NAMED_CONTENT_ARGS = frozenset({"תוכן", "מילה"})
+# Citation / footnote templates: dropped whole even when they carry pointed
+# text (a footnote is not part of the running verse/prayer text).
+_DROP_TEMPLATES = frozenset(
+    {
+        "הערה",
+        "הערות שוליים",
+        "הערות שוליים2",
+        "הערת שוליים",
+        "מקור",
+        "ref",
+        "Ref",
+    }
+)
 
-def _is_named_arg(arg: str) -> bool:
+
+def _is_drop_template(name: str) -> bool:
+    return name in _DROP_TEMPLATES or name.startswith("הערה/") or name.startswith("הערות שוליים/")
+
+
+def _content_arg(arg: str, template: str) -> str | None:
+    """Return an argument's visible content value, or None to drop it.
+
+    Plain positional arguments are kept. MediaWiki numeric keys (``1=...``)
+    are positional except in ``נוסח`` (where ``2=`` holds variant-reading
+    notes). Other named arguments are dropped unless the key is a content
+    argument (``תוכן`` / ``מילה``).
+    """
     idx = arg.find("=")
-    if idx <= 0:
-        return False
-    key = arg[:idx].strip()
-    return 0 < len(key) <= 12 and " " not in key and "\n" not in key
+    key = arg[:idx].strip() if idx > 0 else ""
+    is_named = idx > 0 and 0 < len(key) <= 12 and " " not in key and "\n" not in key
+    if not is_named:
+        return arg.strip() or None
+    if key.isdigit() and template != "נוסח":
+        return arg[idx + 1 :].strip() or None
+    if key in _NAMED_CONTENT_ARGS:
+        value = arg[idx + 1 :].strip()
+        if key == "מילה":
+            value = value.replace("/", "")
+        return value or None
+    return None
 
 
 def _template_replacement(inner: str, diag: dict | None = None) -> str:
     """Flatten one brace-free template call.
 
-    Pointed calls keep their positional argument values (and drop named
-    arguments — layout params and variant-reading notes such as the
-    ``נוסח`` template's ``2=``/``ל=``); unpointed calls are dropped (they
-    are metadata: verse numbers, navigation, headings, layout). Parser
-    functions (``#...``) are always dropped.
+    Pointed calls keep their positional argument values (and any content
+    named argument); unpointed calls are dropped (they are metadata: verse
+    numbers, navigation, headings, layout); parser functions (``#...``) and
+    citation/footnote templates are always dropped.
     """
     name = inner.split("|", 1)[0].strip()
     if diag is not None:
         diag["templates_seen"][name[:40]] += 1
-    if name.startswith("#"):
+    if name.startswith("#") or _is_drop_template(name):
         return " "
     pointed = any(c in _POINTED_ANY for c in inner)
     if not pointed:
@@ -272,11 +318,9 @@ def _template_replacement(inner: str, diag: dict | None = None) -> str:
         diag["templates_kept"][name[:40]] += 1
     kept = []
     for arg in inner.split("|")[1:]:
-        if _is_named_arg(arg):
-            continue
-        arg = arg.strip()
-        if arg:
-            kept.append(arg)
+        value = _content_arg(arg, name)
+        if value:
+            kept.append(value)
     return " ".join(kept) if kept else " "
 
 
@@ -671,8 +715,9 @@ def probe_sweep(
     canon_seen: set[bytes] = set()
     canon_suffix: Counter = Counter()
     canon_dup_suffix: Counter = Counter()
+    # {sample reservoir: seeded, uniform over dump order}
+    rng = random.Random(635)
     sample: list[dict] = []
-    sample_pages: set[str] = set()
     leftover_examples = 0
     t0 = time.time()
     pages_seen = 0
@@ -737,17 +782,20 @@ def probe_sweep(
                 canon["kept_letters"] += letters
                 canon_suffix[title_suffix(page["title"])] += 1
                 kept_in_page += 1
-                if len(sample) < sample_rows and page["pageid"] not in sample_pages:
-                    sample_pages.add(page["pageid"])
-                    sample.append(
-                        {
-                            "title": page["title"],
-                            "pageid": page["pageid"],
-                            "revid": page["revid"],
-                            "src": src,
-                            "tgt": tgt,
-                        }
-                    )
+                if sample_rows > 0:
+                    entry = {
+                        "title": page["title"],
+                        "pageid": page["pageid"],
+                        "revid": page["revid"],
+                        "src": src,
+                        "tgt": tgt,
+                    }
+                    if canon["kept"] <= sample_rows:
+                        sample.append(entry)
+                    else:
+                        j = rng.randrange(canon["kept"])
+                        if j < sample_rows:
+                            sample[j] = entry
         if kept_in_page:
             suffix_pages[title_suffix(page["title"])] += 1
             suffix_rows[title_suffix(page["title"])] += kept_in_page
