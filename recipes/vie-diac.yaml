@@ -25,4 +25,5 @@ gates:
   parity: {mode: single-row, agree_min: 0.98, three_way: true}
 negative_results:
   - LLM teachers hallucinate diacritics — banned for diacritization labels (standing law)
+  - "int8-dynamic export arm: CER-neutral (+0.03pp on the 600-row parity slice) but 37/600 rows not row-exact vs the torch reference (agreement 0.9383 < 0.98) — candidate arm is the fp32 zip; int8-dynamic stays a negative for this lineage"
   - the dictionary baseline (train most-frequent token map) scores row-mean CER 0.0536 by the intake protocol (0.0389 case-sensitive; card reports 0.911 word acc) — any candidate must beat it

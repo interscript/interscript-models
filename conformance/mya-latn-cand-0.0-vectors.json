@@ -1,0 +1,79 @@
+{
+ "model": "mya-latn-cand-0.0",
+ "decode": {
+  "mode": "single-row-greedy",
+  "maxlen": 512
+ },
+ "source_slice": {
+  "file": "isx-training:/run-103-mya-latn/test.jsonl (first 642 rows)",
+  "test_sha256": "cb0faa0694d56894157d444e96c1d3e61bcce65509b24984571fb4cfd471b45d",
+  "rows": 642,
+  "lang": "mya"
+ },
+ "candidate": {
+  "zip_file": "mya-latn-cand-0.0-int8.zip",
+  "zip_sha256": "6a9410b9dd028a963c33b328a54b1c6ed0260e93ca26ebc165c6ea0bfa1ceeb3"
+ },
+ "vectors": [
+  {
+   "src": "မနက်ဖြန် အစည်းအဝေးကို လူအယောက် နှစ်ဆယ် တက်ရောက်ဖို့ ရှိပါတယ်။",
+   "out": "manetpyan azi-awego lu-ayauk hnitsè tetyaukpo shibadè.",
+   "lang": "mya"
+  },
+  {
+   "src": "ရွှေတိဂုံစေတီတော်ကို တစ်နေ့ကို ဘုရားဖူး ထောင်နဲ့ချီ လာကြပါတယ်။",
+   "out": "shwedigônzedidawko titnego buyabu taungnègyi lagyabadè.",
+   "lang": "mya"
+  },
+  {
+   "src": "လမ်းထိပ်က ဆိုင်မှာ မုန့်ဟင်းခါး တစ်ပွဲ ငါးရာပဲ ပေးရတယ်။",
+   "out": "landeikka sainghma mônhin-ga titpwè ngayabè peyadè.",
+   "lang": "mya"
+  },
+  {
+   "src": "သကြား တစ်ထုပ်ကို ငါးရာကျပ် အတိအကျ ကျပါတယ်။",
+   "out": "thagya tittôkko ngayagyat adi-agya kyabadè.",
+   "lang": "mya"
+  },
+  {
+   "src": "ဒီနေ့ ဈေးထဲမှာ ငါးသလောက် တစ်ကောင်ကို တစ်သောင်းခွဲတဲ့။",
+   "out": "dine zedèhma ngathalauk titkaunggo titthaunggwèdè.",
+   "lang": "mya"
+  },
+  {
+   "src": "နွား ငါးကောင်ကို လယ်တောထဲမှာ လွှတ်ထားလိုက်ပါ။",
+   "out": "nwa ngagaunggo lèdawtèhma hluttalaikpa.",
+   "lang": "mya"
+  },
+  {
+   "src": "သတင်းစာ တစ်စောင်ကို ငါးရာကျပ် ပေးရပါတယ်။",
+   "out": "thadinza titsaunggo ngayagyat peyabadè.",
+   "lang": "mya"
+  },
+  {
+   "src": "မုန့် ငါးထုပ်ကို ကလေးတွေကို ဝေပေးလိုက်ပါ။",
+   "out": "môn ngadôkko kaledwego webelaikpa.",
+   "lang": "mya"
+  },
+  {
+   "src": "တစ်နေ့ကို ငါးကြိမ်လောက် ဘုရားရှိခိုးတတ်တယ်။",
+   "out": "titnego ngagyeinlauk buyashigodattè.",
+   "lang": "mya"
+  },
+  {
+   "src": "တံခါး တစ်ချပ်ကို ဖွင့်ထားပေးပါဦး။",
+   "out": "tan-ga titchatko pwindabeba-u.",
+   "lang": "mya"
+  },
+  {
+   "src": "မင်းဆီမှာ ခဲတံ တစ်ချောင်း ရှိလား။",
+   "out": "minzihma kèdan titchaung shila.",
+   "lang": "mya"
+  },
+  {
+   "src": "အသား တစ်ပိဿာကို တစ်သောင်းခွဲနဲ့ ဝယ်ခဲ့တာ။",
+   "out": "atha titpiththago titthaunggwènè wègèda.",
+   "lang": "mya"
+  }
+ ]
+}

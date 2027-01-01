@@ -1,0 +1,79 @@
+{
+ "model": "mlt-phonemic-cand-0.0",
+ "decode": {
+  "mode": "single-row-greedy",
+  "maxlen": 512
+ },
+ "source_slice": {
+  "file": "isx-training:/run-104-mlt-g2p/test.jsonl (first 600 rows)",
+  "test_sha256": "e9b2be76c9018cf5465b2f3ec0a8158f6179e78c61148a1774381440a6d122c2",
+  "rows": 600,
+  "lang": "mlt"
+ },
+ "candidate": {
+  "zip_file": "mlt-phonemic-cand-0.0-int8.zip",
+  "zip_sha256": "7dfecbd60cc5bfa40ad6331237ac361261f27fc08473b2ed2ad5b8517432953e"
+ },
+ "vectors": [
+  {
+   "src": "Abdilla",
+   "out": "/abˈdɪl.la/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Abraham",
+   "out": "/abˈraːm/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Afgan",
+   "out": "/afˈɡaːn/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Akkwarju",
+   "out": "/akˈkwaːr.ju/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Alġerija",
+   "out": "/al.d͡ʒɛˈriː.ja/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Angolan",
+   "out": "/an.ɡɔˈlaːn/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Arċier",
+   "out": "/arˈt͡ʃɪːr/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Asja",
+   "out": "/ˈaːs.ja/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Baħrejn",
+   "out": "/baħˈrɛjn/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Birgu",
+   "out": "/ˈbɪr.ɡu/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Brażilja",
+   "out": "/braˈzɪl.ja/",
+   "lang": "mlt"
+  },
+  {
+   "src": "Bulgaru",
+   "out": "/bulˈɡaː.ru/",
+   "lang": "mlt"
+  }
+ ]
+}
