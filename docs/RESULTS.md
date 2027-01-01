@@ -6851,3 +6851,122 @@ bucket `isx-training/run-092-khm-latn-clean/` (`B7_CLEAN_VERDICT.json`,
 `eval-dirtyctl/verdict.json`, `train-log.txt`, epoch checkpoints),
 `isx-training/run-092b-khm-latn-dirtyctl/` (`train-log.txt`, epoch
 checkpoints).
+
+## WO48c — crown gold SFT on he-wikisource-mined + hebrew-v4 replay: DER 6.1214% (crown −0.4864pp), WO48 gate PASSED; candidate staged (2027-01-01, issue #642)
+
+Owner approval (issue #642, 2027-01-01, "approve all") accepted the
+CC BY-SA 4.0 share-alike/attribution consequences for training the crown
+lineage on the he-wikisource dump corpus (attribution = per-row
+title + pageid + revid via page history + dataset card; derived weights
+carry the copyleft dependency note) and approved ~8–14 GPU-h for the
+crown fine-tune and the WO48 gates. Corpus registered
+(`corpora/heb-wikisource-mined.yaml`); pre-registration committed before
+dispatch (`TODO.sota/48-heb-wikisource-mining.md`, models PR #645). The
+fine-tune (`run-102-heb-wikisource-sft`; trainer `interscript-train`
+`train_hebrew_wikisource_sft_hf.py`, PR #158 + eval-path fix PR #160)
+**clears both owner-approved gates**:
+
+| gate (unmodified protocol, single-row greedy) | candidate | gate | verdict |
+|---|---|---|---|
+| crown-protocol DER (`hebrew-v4/test.jsonl`, 1,864 rows; run-094 protocol) | **6.1214%** | ≤ 8.18% | PASS |
+| phonikud/heb-g2p-benchmark chain CER (250 sentences; plane → `nikud_to_ipa(stress=True)` → adapter) | **0.1078** | < 0.2393 | PASS |
+
+- **Crown comparison.** vs the shipped crown `heb-vocalized-plane-3.0`
+  (run-094, 6.6078%) the candidate is **−0.4864pp** DER; vs the WO48 gate
+  baseline `heb-vocalized-plane-2.0` (8.18%) −2.06pp. On the chain the
+  candidate reads 0.1078 vs plane-3.0's 0.1073 (+0.0005, flat; both far
+  under the 0.2393 WO05 documented chain baseline). Candidate chain
+  detail: stress CER 0.1078 / no-stress CER 0.1942 / stress-stripped CER
+  0.0866 / WER 0.4525 (plane-3.0 WO07: 0.1073 / 0.1950 / 0.0872 / 0.4762).
+  **Harness control:** the init checkpoint (run-094 best) through the
+  identical torch chain reads CER 0.1073 (stress) / 0.1952 (no stress),
+  WER 0.4783 — reproducing the WO07 plane-3.0 shipped-artifact rows
+  (0.1073 / 0.1950 / 0.4762) within 0.0002, so the chain harness is the
+  protocol of record.
+- **Data.** `heb-wikisource-mined` (8 shards, 469,816 rows, manifest sha
+  `6d8f3c46…`, SHA256SUMS `a7f42390…`, CC BY-SA 4.0) + `hebrew-v4` train
+  (50,433 rows, sha `3b71166c…`, the register-forgetting replay guard).
+  Pre-dispatch preflight (CPU job `6b3743e18ed4b5948fa2c648`; its
+  `preflight.json` sha `17fd8b6e…`; the run-dir file is rewritten by each
+  job — final eval-window copy `16c0c672…`): pins verified (crown
+  train/test, corpus manifest + SHA256SUMS + 8/8 shards, gt.tsv
+  `b7cd3db9…`, inventory digest `edd595d96d09`, code module pins). The
+  held-out contamination checks are kept and **empty**: the merged
+  visible-input index (crown test 1,863 exact keys / 8,246 windows +
+  pinned Nakdimon gold 110 docs / 11 sources, commit `66ec5b6`, MIT,
+  1,741 keys / 5,507 windows = 3,604 exact keys / 13,753 windows,
+  reproducing the WO48b record) has **0 exact + 0 window hits** among the
+  469,816 mined rows (post-drop residual 0). Unit funnel: **439,737
+  mined units kept** (5,203 dropped 1450-byte cap; 24,876 dropped
+  unknown-class — a nikud cluster outside the inherited 180-class
+  inventory, never mapped to a wrong label; 72 exact-src overlaps with
+  hebrew-v4 train recorded informational, not dropped) + 50,303 hebrew-v4
+  gold units = 490,040 combined; seed-42 shuffle, last 2,000 held out for
+  loss-only val → 488,040 train units; 30,502 steps/epoch × 4 epochs =
+  **122,008 steps**.
+- **Recipe.** Init `run-094-heb-gold-sft/best/model.pt` (crown
+  plane-3.0 torch source; inventory inherited byte-identical, no vocab
+  change). Crown gold recipe verbatim: ByT5-base, AdamW lr 1e-4, wd 0.01,
+  cosine, warmup 500, clip 1.0, bf16 autocast + fp32 CE, micro-bs 8 ×
+  accum 2, K=3 mask-predict, 1400-byte units, 4 epochs.
+- **Verdict: PASS.** Candidate export + parity + conformance **staged**
+  (below) — **no release, no index entry, no tag, no version number**;
+  publication and version selection are owner decisions.
+- **Execution / provenance.** HF Jobs a100-large, detached, `--timeout 4h`
+  windows; graceful pause at 3.5 h + resume from the latest step
+  checkpoint: window 1 `6b37448b8ed4b5948fa2c713` (steps 0 → 46,548),
+  window 2 `6b37767f8ed4b5948fa30094` (→ 93,069), window 3
+  `6b37a88696fdc27e8a662c56` (→ 122,008; the three windows ran trainer
+  sha `468dd78c…` — after the final step saved, the post-training
+  metadata write crashed on a `KeyError` in the verdict/provenance
+  counters, training state intact), eval-only resume
+  `6b37c96396fdc27e8a6688dd` (360 s; fixed trainer sha `80ce1ce0…`,
+  `interscript-train` PR #160) → `verdict.json`, `provenance.json`,
+  `best/model.pt`, `EVAL_DONE`. ~10.9 GPU-h total (3 × ~3.6 h training
+  windows + 6 min eval + 36 min export). Artifacts:
+  `isx-training:/run-102-heb-wikisource-sft/` (`preflight.json`,
+  `inventory.json`, `step-*` rolling keep-2 + `epoch-030502` /
+  `epoch-077050` + `best/`, eval progress, `verdict.json` sha256
+  `95d9429a…`, `provenance.json` sha256 `b825678c…`, `EVAL_DONE`); first
+  diagnostic preflight job `6b3743b196fdc27e8a659c03` failed at 34 s on an
+  inventory-decode bug (`read_text` on bytes), fixed.
+
+**Candidate staging (RC lane `heb-vocalized-plane-wo48c`, NOT released).**
+Export job `rhtse/6b37cb1596fdc27e8a668c60` (a100-large, 2,166 s;
+`interscript-train` `wo48c_export_rc_hf.py`, PR #161) over
+`run-102-heb-wikisource-sft/best/model.pt` (sha256 `cfa32bbf…`) on the
+committed 600-row eval600 slice (sha `993581cc…`): torch fp32 reference
+decode; fp32 ONNX export; int8-dynamic (crown shipped mode) and
+int8-static (WO92 recipe) arms; parity under the classification gate law
+#459 (DER delta vs the fp32 ONNX reference, 600 samples, gate ≤ 0.25pp);
+the unmodified `benchmarks/heb_g2p_bench.py <zip>` on the candidate zip.
+
+| arm | DER delta vs fp32 ONNX (pp) | gate ≤ 0.25pp | mean CER delta (pp) | flips | slice DER (pp) |
+|---|---|---|---|---|---|
+| int8-dynamic (crown mode) | **+0.0197** | **PASS** | 0.3201 | 170/600 = 28.33% | 7.0875 → 7.1072 |
+| int8-static (WO92 recipe) | +0.5658 | FAIL | 0.8139 | 268/600 = 44.67% | 7.0875 → 7.6532 |
+
+- Candidate zip: `heb-vocalized-plane-wo48c-int8dynamic.zip`
+  (416,041,372 B, sha256
+  `7c3cd5cd963150aa41cea456b7f54b3de01ddcb678c3d852957498d02eb8a2ae`;
+  onnx member sha `f44f6555…`, classes sha `0c94a937…`). The static arm
+  misses the DER-delta gate and is **not** staged as a zip. (fp32-ONNX vs
+  torch bf16 sanity: 52/600 flips, informational; WO92 plane-3.0 was
+  66/600.)
+- Artifact-level chain bench (unmodified `benchmarks/heb_g2p_bench.py
+  <zip>`): `--stress` WER 0.4528 / CER **0.1079** / cer_no_stress 0.0869
+  / word_exact 0.5406 / stress-position match 0.8579 / stress accuracy
+  on phone-exact words 0.9207; no-stress CER 0.1945. The exported zip
+  reproduces the torch-chain gate reading (0.1078) within 0.0001 CER.
+- Golden (600 rows `{"input","output"}`, sha `e94d53a5…`) committed as
+  `golden/heb-vocalized-plane-wo48c-int8dynamic-golden.jsonl`; RC round
+  record `conformance/wo48c/manifest.json`; full RC artifact set +
+  SHA256SUMS at `isx-training:/wo48c-rc/` (`verdict.json` sha
+  `7a00880f…`, `parity-report.json` sha `91469d16…`, conformance vectors
+  `conformance-vectors-int8dynamic.json`).
+- **Publish boundary CLOSED:** no models.yaml ship entry, no index bump,
+  no release, no tag, no version number (`heb-vocalized-plane-wo48c` is
+  an RC lane id only; `heb-vocalized-plane-3.0` carries a note). Owner
+  decisions queued: ship version + release, the CC BY-SA 4.0 share-alike
+  dependency note + attribution on the card, and whether the candidate
+  supersedes `heb-vocalized-plane-3.0` as the Hebrew crown.

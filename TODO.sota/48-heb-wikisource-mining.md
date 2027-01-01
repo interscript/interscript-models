@@ -93,7 +93,9 @@ Pre-registration (fixed before any training dispatch; trainer
   wd 0.01, cosine, warmup 500, clip 1.0, bf16 autocast + fp32 CE,
   micro-bs 8 × accum 2, K=3 mask-predict, 1400-byte units.
 - **In-job integrity (preflight; standalone CPU job
-  `6b3743e18ed4b5948fa2c648`, `preflight.json` sha256 `17fd8b6e…`):**
+  `6b3743e18ed4b5948fa2c648`, pre-dispatch `preflight.json` sha256
+  `17fd8b6e…`; the run-dir file is rewritten by each job's preflight —
+  final eval-window copy sha256 `16c0c672…`):**
   pins verified — crown train/test sha256, corpus manifest + SHA256SUMS
   + 8/8 shard sha256, gt.tsv sha256 `b7cd3db9…`, inventory digest, code
   module pins (`nikud_ipa.py` `17a1d9b4…`, `hebrew_stress.py`
@@ -134,3 +136,50 @@ Pre-registration (fixed before any training dispatch; trainer
   `isx-training:/run-102-heb-wikisource-sft/` (`preflight.json`,
   `inventory.json`, `step-*`/`epoch-*`/`best/`, `verdict.json`,
   `provenance.json`, `EVAL_DONE`).
+
+
+## Result (2027-01-01): WO48 gate PASSED — crown DER 6.1214% (−0.49pp vs plane-3.0), chain CER 0.1078; candidate STAGED (no release)
+
+`run-102-heb-wikisource-sft` (HF Jobs a100-large; trainer
+`interscript-train` `train_hebrew_wikisource_sft_hf.py`, PR #158 +
+eval-path fix PR #160; export job `wo48c_export_rc_hf.py`, PR #161):
+
+- **Gate PASS:** crown-protocol DER **6.1214%** (gate ≤ 8.18; crown
+  `heb-vocalized-plane-3.0` 6.6078 → **−0.4864pp**) AND phonikud
+  heb-g2p-benchmark chain CER **0.1078** (gate < 0.2393; plane-3.0
+  0.1073; no-stress chain CER 0.1942 vs WO05 baseline 0.2393, plane-3.0
+  0.1950; WER 0.4525). Init-model control through the identical torch
+  harness: CER 0.1073 (stress) / 0.1952 (no stress) — reproduces the
+  WO07 plane-3.0 shipped-artifact rows (0.1073 / 0.1950).
+- **Preflight (all windows):** pins OK; held-out contamination checks
+  **empty** (merged index 3,604 exact keys / 13,753 windows = the WO48b
+  record; 0 exact + 0 window hits among 469,816 mined rows). Unit funnel:
+  439,737 mined units kept (5,203 dropped 1450-byte cap; 24,876 dropped
+  unknown-class) + 50,303 hebrew-v4 gold units = 490,040 → train 488,040
+  (val 2,000); 122,008 steps over 4 epochs; ~10.9 GPU-h total.
+- **Candidate staged (RC lane `heb-vocalized-plane-wo48c`):** export
+  job `6b37cb1596fdc27e8a668c60` (2,166 s) — int8-dynamic parity PASS
+  (DER delta **+0.0197pp** ≤ 0.25pp on 600 samples; CER delta 0.3201pp,
+  170/600 flips informational); int8-static FAIL (+0.5658pp, not staged).
+  Zip `heb-vocalized-plane-wo48c-int8dynamic.zip` sha256
+  `7c3cd5cd963150aa41cea456b7f54b3de01ddcb678c3d852957498d02eb8a2ae`
+  (416,041,372 B); artifact-level unmodified `heb_g2p_bench.py` CER
+  **0.1079** (`--stress`) / 0.1945 (no stress). Golden committed
+  (`golden/heb-vocalized-plane-wo48c-int8dynamic-golden.jsonl`),
+  `conformance/wo48c/manifest.json`, RC artifacts
+  `isx-training:/wo48c-rc/` + SHA256SUMS.
+- **NO release/tag/version** — publish boundary closed; owner decisions:
+  ship version + release, CC BY-SA 4.0 share-alike dependency note on the
+  card (attribution he.wikisource.org snapshot 2026-12-01, per-row
+  title+pageid+revid), crown supersession.
+- **Provenance:** jobs `6b3743e18ed4b5948fa2c648` (preflight CPU),
+  `6b37448b8ed4b5948fa2c713` (w1, steps 0→46,548),
+  `6b37767f8ed4b5948fa30094` (w2, →93,069),
+  `6b37a88696fdc27e8a662c56` (w3, →122,008; post-training metadata
+  KeyError after the final checkpoint — state intact),
+  `6b37c96396fdc27e8a6688dd` (eval-only resume, 360 s),
+  `6b37cb1596fdc27e8a668c60` (export); run-dir `verdict.json` sha256
+  `95d9429a…`, `provenance.json` sha256 `b825678c…`; `wo48c-rc/verdict.json`
+  sha256 `7a00880f…`, `parity-report.json` sha256 `91469d16…`;
+  `docs/RESULTS.md` "WO48c — crown gold SFT on he-wikisource-mined +
+  hebrew-v4 replay".

@@ -108,7 +108,7 @@ replay) are in `TODO.sota/48-heb-wikisource-mining.md`. Run
 `train_hebrew_wikisource_sft_hf.py`); preflight audit CPU job
 `6b3743e18ed4b5948fa2c648` (pins + empty contamination checks).
 **Verdict (2027-01-01): PASS** — crown-protocol DER **6.1214%** (gate <= 8.18;
-−0.4865pp vs crown plane-3.0 6.6078) and phonikud g2p-chain CER **0.1078**
+−0.4864pp vs crown plane-3.0 6.6078) and phonikud g2p-chain CER **0.1078**
 (gate < 0.2393). Candidate staged at `isx-training:/wo48c-rc/` (RC lane id
 `heb-vocalized-plane-wo48c`; NO release/tag/version). Details:
 `docs/RESULTS.md` "WO48c — crown gold SFT on he-wikisource-mined +
