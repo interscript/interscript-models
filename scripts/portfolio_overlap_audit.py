@@ -124,6 +124,21 @@ HOMORICH_SEED = 42
 HOMORICH_VAL_FRAC = 0.02
 HOMORICH_TEST_FRAC = 0.02
 
+THAI_V4_DATASET_REPO = "https://huggingface.co/datasets/pythainlp/thai-g2p-v4-dataset"
+THAI_V4_REVISION = "a85c204f8893ee58d1d33b2ca708fd3be6476a74"
+THAI_V4_SPLITS = {
+    "test": (
+        "data/test-00000-of-00001.parquet",
+        "9b61ee354b6203ade616e8b362a1463cf8e4e963b3dddafd3f2aa8e07d05af2a",
+        8076,
+    ),
+    "validation": (
+        "data/validation-00000-of-00001.parquet",
+        "c66f52083262a38da9ea4ef282477e3458280dd4d103766e2724540a5c6b1684",
+        10055,
+    ),
+}
+
 
 # ---------------------------------------------------------------------------
 # Normalization helpers
@@ -388,6 +403,57 @@ def prepare_homorich(parquet: Path, out_dir: Path) -> dict:
         "val_frac": HOMORICH_VAL_FRAC,
         "test_frac": HOMORICH_TEST_FRAC,
     }
+
+
+def write_word_jsonl(words: list, dest: Path) -> int:
+    """Write non-empty words as {"word": ...} JSONL rows; returns row count."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with dest.open("w", encoding="utf-8") as fh:
+        for word in words:
+            if word is None:
+                continue
+            text = str(word)
+            if not text.strip():
+                continue
+            fh.write(json.dumps({"word": text}, ensure_ascii=False) + "\n")
+            count += 1
+    return count
+
+
+def prepare_thai_v4(out_dir: Path) -> dict:
+    """Fetch the pinned PyThaiNLP thai-g2p-v4 test/validation words."""
+    import urllib.request
+
+    meta: dict = {
+        "dataset_repo": THAI_V4_DATASET_REPO,
+        "revision": THAI_V4_REVISION,
+        "splits": {},
+    }
+    for name, (relpath, expected_sha, expected_rows) in THAI_V4_SPLITS.items():
+        dest = out_dir / f"{name}.parquet"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.exists() or sha256_file(dest) != expected_sha:
+            url = f"{THAI_V4_DATASET_REPO}/resolve/{THAI_V4_REVISION}/{relpath}"
+            with urllib.request.urlopen(url) as response, dest.open("wb") as fh:
+                while chunk := response.read(1 << 20):
+                    fh.write(chunk)
+        got = sha256_file(dest)
+        if got != expected_sha:
+            raise SystemExit(f"thai-g2p-v4 {name} sha256 mismatch: {got}")
+        import pyarrow.parquet as pq
+
+        table = pq.read_table(dest)
+        words = table.column("word").to_pylist()
+        if len(words) != expected_rows:
+            raise SystemExit(f"thai-g2p-v4 {name} rows {len(words)} != {expected_rows}")
+        rows = write_word_jsonl(words, out_dir / f"{name}.jsonl")
+        meta["splits"][name] = {
+            "parquet_sha256": got,
+            "rows": rows,
+            "jsonl": str(out_dir / f"{name}.jsonl"),
+        }
+    return meta
 
 
 # ---------------------------------------------------------------------------
@@ -796,6 +862,7 @@ HEB = "/data-hebrew"
 RAB = "/data-rababa"
 CK = "/ckpt"
 HOMORICH_DIR = "/tmp/portfolio-homorich"
+THAI_V4_DIR = "/tmp/portfolio-thai-v4"
 REPO = Path(__file__).resolve().parent.parent
 
 THAI_LEGACY_GATE = (
@@ -862,6 +929,10 @@ _TRAIN_THAI_V1 = [
         "src_field": "word",
         "tgt_field": "phonemic",
     }
+]
+_EVAL_THAI_V4_TEST = [{"path": f"{THAI_V4_DIR}/test.jsonl", "format": "jsonl", "src_field": "word"}]
+_EVAL_THAI_V4_VAL = [
+    {"path": f"{THAI_V4_DIR}/validation.jsonl", "format": "jsonl", "src_field": "word"}
 ]
 _TRAIN_FAS_CROWN = [{"path": f"{CK}/run-076-fas-diac-retrain/train.jsonl", "format": "jsonl"}]
 _EVAL_FAS_DOCS = [{"path": f"{CK}/run-076-fas-diac-retrain/test.jsonl", "format": "jsonl"}]
@@ -1072,6 +1143,64 @@ DEFAULT_PORTFOLIO = {
             "source": (
                 "docs/RESULTS.md tha-g2p-base-1.0 / tha-g2p-small-1.0 (Kaikki 1,219 held-out)"
             ),
+        },
+        {
+            "id": "tha-v4-test-vs-v5",
+            "family": (
+                "Thai phonemic G2P — external thai-g2p-v4 test (8,076) vs shipped v5 corpus"
+            ),
+            "models": ["tha-phonemic-1.0"],
+            "eval_label": "thai-g2p-v4 test words (8,076 rows)",
+            "eval": _EVAL_THAI_V4_TEST,
+            "train": _TRAIN_THAI_V5,
+            "unit": "word",
+            "strip": "none",
+            "source": (
+                "WO70 B9 audit measured 1,286/8,076 (15.92%) against the v1 lexicon train "
+                "(28,644 rows); the shipped tha-phonemic-1.0 (run-080-thai-lex-v6a) trained "
+                "on the v5 corpus (92,669 rows; 27,621 of the 28,644 v1 words included), "
+                "so the overlap against the actual training corpus is audited here"
+            ),
+        },
+        {
+            "id": "tha-v4-val-vs-v5",
+            "family": (
+                "Thai phonemic G2P — external thai-g2p-v4 validation (10,055) vs shipped v5 corpus"
+            ),
+            "models": ["tha-phonemic-1.0"],
+            "eval_label": "thai-g2p-v4 validation words (10,055 rows)",
+            "eval": _EVAL_THAI_V4_VAL,
+            "train": _TRAIN_THAI_V5,
+            "unit": "word",
+            "strip": "none",
+            "source": (
+                "WO70 B9 audit measured 1,549/10,055 (15.41%) against the v1 lexicon train; "
+                "shipped v6a trained on the v5 corpus (92,669 rows) — audited here"
+            ),
+        },
+        {
+            "id": "tha-v4-test-vs-v1",
+            "family": ("Thai phonemic G2P — external thai-g2p-v4 test (8,076) vs v1 lexicon train"),
+            "models": [],
+            "eval_label": "thai-g2p-v4 test words (8,076 rows)",
+            "eval": _EVAL_THAI_V4_TEST,
+            "train": _TRAIN_THAI_V1,
+            "unit": "word",
+            "strip": "none",
+            "source": "reproduces the WO70 B9 overlap audit (15.92% test; PR #609)",
+        },
+        {
+            "id": "tha-v4-val-vs-v1",
+            "family": (
+                "Thai phonemic G2P — external thai-g2p-v4 validation (10,055) vs v1 lexicon train"
+            ),
+            "models": [],
+            "eval_label": "thai-g2p-v4 validation words (10,055 rows)",
+            "eval": _EVAL_THAI_V4_VAL,
+            "train": _TRAIN_THAI_V1,
+            "unit": "word",
+            "strip": "none",
+            "source": "reproduces the WO70 B9 overlap audit (15.41% validation; PR #609)",
         },
         # ---- Khmer -----------------------------------------------------
         {
@@ -1302,17 +1431,26 @@ def main(argv: list[str] | None = None) -> int:
         "--prepare-homorich", action="store_true", help="reproduce the HomoRich seed-42 split"
     )
     parser.add_argument(
+        "--prepare-thai-v4", action="store_true", help="fetch the pinned thai-g2p-v4 splits"
+    )
+    parser.add_argument(
         "--parquet", type=Path, help="HomoRich parquet path (for --prepare-homorich)"
     )
-    parser.add_argument("--out-dir", type=Path, default=Path(HOMORICH_DIR))
+    parser.add_argument("--out-dir", type=Path, help="output dir for --prepare-*")
+    parser.add_argument("--thai-v4-dir", type=Path, default=Path(THAI_V4_DIR))
     args = parser.parse_args(argv)
 
     if args.prepare_homorich:
         parquet = args.parquet
         if parquet is None:
             raise SystemExit("--prepare-homorich requires --parquet")
-        meta = prepare_homorich(parquet, args.out_dir)
+        meta = prepare_homorich(parquet, args.out_dir or Path(HOMORICH_DIR))
         print("HOMORICH_PREPARE " + json.dumps(meta, ensure_ascii=False), flush=True)
+        return 0
+
+    if args.prepare_thai_v4:
+        meta = prepare_thai_v4(args.out_dir or args.thai_v4_dir)
+        print("THAI_V4_PREPARE " + json.dumps(meta, ensure_ascii=False), flush=True)
         return 0
 
     if args.default:

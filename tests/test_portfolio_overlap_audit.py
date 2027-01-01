@@ -314,6 +314,14 @@ def test_default_manifest_strip_sets_valid() -> None:
         assert pair["unit"] in ("line", "word")
 
 
+def test_write_word_jsonl_skips_empty_and_null(tmp_path: Path) -> None:
+    dest = tmp_path / "words.jsonl"
+    n = audit.write_word_jsonl(["aa", None, "", "  ", "bb"], dest)
+    assert n == 2
+    rows = [json.loads(line) for line in dest.read_text(encoding="utf-8").splitlines()]
+    assert rows == [{"word": "aa"}, {"word": "bb"}]
+
+
 def test_inspect_spec_reports_keys_only(tmp_path: Path) -> None:
     jl = tmp_path / "a.jsonl"
     _write_jsonl(jl, [{"src": "secretvalue", "tgt": "other"}])
