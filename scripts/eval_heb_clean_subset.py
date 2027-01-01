@@ -26,8 +26,10 @@ Two subcommands:
           undotted skeleton, <=1400-byte word-boundary windows, K-pass
           greedy via interscript.ml.plane.PlaneModel, original-separator
           stitching, seq2seq_der), then score full + clean subsets.
-          Reproduces the reported full-set rows (heb-vocalized-plane-1.0
-          12.48; heb-vocalized-plane-2.0 8.18).
+          Full-set re-measure: heb-vocalized-plane-2.0 8.1966 (reported
+          8.18); heb-vocalized-plane-1.0 12.4232 (reported 12.48; the
+          gold-window trainer plan gives 12.5192) — deltas in the int8
+          K-pass ORT drift band (WO18).
 
 Both subcommands share the crown ``seq2seq_der`` metric of record
 (copied verbatim from interscript-train src/rababa/evaluate.py via

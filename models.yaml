@@ -278,9 +278,26 @@ models:
     - name: der_greedy
       value: 29.0
       source: rababa/docs/RESULTS.md#hebrew-diacritization
+      note: >-
+        legacy 5,095-example combined Nakdimon/Sefaria/distilled eval split
+        (not the crown hebrew-v4 test split); the split overlaps hebrew-v4
+        train: 1,502/5,095 exact rows (29.48%); no saved greedy predictions —
+        clean-split row gated; issue #623
     - name: der_beam4
       value: 17.46
       source: rababa/docs/RESULTS.md#hebrew-diacritization
+      note: >-
+        legacy 5,095-example split (overlaps hebrew-v4 train: 1,502/5,095
+        exact rows = 29.48%; issue #623)
+    - name: der_beam4_clean
+      value: 22.72
+      protocol: >-
+        beam=4 on the overlap-free subset of the legacy 5,095-example split
+        (3,521 rows: no exact-row or 40-char window hit against
+        hebrew-v4/train.jsonl); from the saved s43 beam-4 prediction cache
+        (cached-run generation config drift +0.04pp: full split 17.4993 vs
+        reported 17.46); clean-exact 22.4773 (3,593 rows); issue #623
+      source: interscript/interscript-models docs/RESULTS.md#wo70-b9--hebrew-crown-eval-overlap-clean-crown-test-subsets-and-clean-subset-der-rows-issue-623-2027-01-01
     parity:
       samples: 600
       cer_delta: 0.0
@@ -373,9 +390,17 @@ models:
     - name: der_teacher_greedy
       value: 24.79
       source: interscript/interscript-models docs/RESULTS.md#heb-diac-small-1.0
+      note: >-
+        measured on nakdimon/test-imf.jsonl (1,864 rows, sha256 b6c6ded9...),
+        not the crown hebrew-v4 test split; that split overlaps hebrew-v4
+        train: 46/1,864 exact rows (2.47%), 39 window-hit rows; overlap-free
+        1,783 rows; no saved predictions — clean-split row gated; issue #623
     - name: der_student_greedy
       value: 30.37
       source: interscript/interscript-models docs/RESULTS.md#heb-diac-small-1.0
+      note: >-
+        same nakdimon/test-imf.jsonl split (overlaps hebrew-v4 train: 46/1,864
+        exact rows; overlap-free 1,783; issue #623)
     parity:
       samples: 1864
       cer_delta: 0.0
@@ -453,9 +478,25 @@ models:
     - name: der_greedy
       value: 16.44
       source: rababa/docs/RESULTS.md#hebrew-diacritization
+      note: >-
+        legacy 5,095-example combined Nakdimon/Sefaria/distilled eval split
+        (not the crown hebrew-v4 test split); the split overlaps hebrew-v4
+        train: 1,502/5,095 exact rows (29.48%); issue #623
     - name: der_beam4
       value: 16.43
       source: rababa/docs/RESULTS.md#hebrew-diacritization
+      note: >-
+        legacy 5,095-example split (overlaps hebrew-v4 train: 1,502/5,095
+        exact rows = 29.48%; issue #623)
+    - name: der_greedy_clean
+      value: 21.4513
+      protocol: >-
+        greedy decode, seq2seq_der, corpus-level, on the overlap-free subset
+        of the legacy 5,095-example split (3,521 rows: no exact-row or 40-char
+        window hit against hebrew-v4/train.jsonl); from the saved per-row s46
+        greedy progress (full split 16.4376); clean-exact 21.2137 (3,593
+        rows); issue #623
+      source: interscript/interscript-models docs/RESULTS.md#wo70-b9--hebrew-crown-eval-overlap-clean-crown-test-subsets-and-clean-subset-der-rows-issue-623-2027-01-01
     parity:
       samples: 500
       cer_delta: 0.0
@@ -840,6 +881,15 @@ models:
     - name: der_total_greedy
       value: 12.48
       source: interscript/interscript-models docs/RESULTS.md#run-021-heb-plane--1248-nakdimon-der-the-plane-family-generalizes-seq2seq-student-beaten-at-396pp-2026-10-07
+    - name: der_total_greedy_clean
+      value: 12.5464
+      protocol: >-
+        crown plane artifact protocol (run-021) on the overlap-free hebrew-v4
+        test subset (1,784 rows: no exact-row hit and no 40-char stride-20
+        window hit against hebrew-v4/train.jsonl; 80 rows excluded); exact-free
+        1,818-row subset 12.4573; full split 12.4232 measured here (reported
+        12.48; gold-window replay clean 12.6449); issue #623
+      source: interscript/interscript-models docs/RESULTS.md#wo70-b9--hebrew-crown-eval-overlap-clean-crown-test-subsets-and-clean-subset-der-rows-issue-623-2027-01-01
     license: BSD-3-Clause
   heb-vocalized-plane-2.0:
     task: diacritization
@@ -856,6 +906,15 @@ models:
     - name: der_total_greedy
       value: 8.18
       source: interscript/interscript-models docs/RESULTS.md#run-022-heb-plane-base--818-der-at-the-artifact-level-gate-cleared-hebrew--430pp-2026-10-07
+    - name: der_total_greedy_clean
+      value: 8.3225
+      protocol: >-
+        crown plane artifact protocol (run-021) on the overlap-free hebrew-v4
+        test subset (1,784 rows: no exact-row hit and no 40-char stride-20
+        window hit against hebrew-v4/train.jsonl; 80 rows excluded); exact-free
+        1,818-row subset 8.2276; full split 8.1966 measured here (reported
+        8.18); trainer in-job run-022 clean 8.4443; issue #623
+      source: interscript/interscript-models docs/RESULTS.md#wo70-b9--hebrew-crown-eval-overlap-clean-crown-test-subsets-and-clean-subset-der-rows-issue-623-2027-01-01
     license: BSD-3-Clause
   heb-vocalized-plane-3.0:
     task: diacritization
@@ -875,6 +934,14 @@ models:
     - name: der_crown_baseline
       value: 8.18
       source: interscript/interscript-models docs/RESULTS.md#run-022-heb-plane-base--818-der-at-the-artifact-level-gate-cleared-hebrew--430pp-2026-10-07
+    - name: der_total_greedy_clean
+      value: 6.7185
+      protocol: >-
+        crown plane protocol (trainer eval, run-094) on the overlap-free
+        hebrew-v4 test subset (1,784 rows: no exact-row hit and no 40-char
+        stride-20 window hit against hebrew-v4/train.jsonl; 80 rows excluded);
+        exact-free 1,818-row subset 6.6362; full split 6.6078; issue #623
+      source: interscript/interscript-models docs/RESULTS.md#wo70-b9--hebrew-crown-eval-overlap-clean-crown-test-subsets-and-clean-subset-der-rows-issue-623-2027-01-01
     parity:
       samples: 600
       der_delta: 0.0549
@@ -995,6 +1062,11 @@ models:
       - {name: der_greedy, value: 16.44, source: rababa/docs/RESULTS.md#hebrew-diacritization}
       - {name: der_beam4, value: 16.43, source: rababa/docs/RESULTS.md#hebrew-diacritization}
     parity: {samples: 600, cer_delta: 0.4796}
+    note: >-
+      int8-static artifact of the heb-vocalized-1.1 weights; metrics inherited
+      from heb-vocalized-1.1 (no separate full-set eval — 600-row parity block
+      only). Its eval split (legacy 5,095-example combined split) overlaps
+      hebrew-v4 train: 1,502/5,095 exact rows (29.48%); issue #623
     license: BSD-3-Clause
   multi-vocalized-base-1.0-ur:
     task: diacritization
@@ -1020,6 +1092,7 @@ models:
     metrics:
       - {name: ur_cer_row_mean, value: 0.03604, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
       - {name: he_der_corpus, value: 5.3075, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
+      - {name: he_der_corpus_clean, value: 5.4206, protocol: 'crown IMF protocol on the overlap-free hebrew-v4 test subset (1,784 rows; 80 rows excluded: no exact-row or 40-char window hit against hebrew-v4/train.jsonl; exact-free 1,818-row subset 5.3364; full split 5.3075; issue #623)', source: 'interscript/interscript-models docs/RESULTS.md#wo70-b9--hebrew-crown-eval-overlap-clean-crown-test-subsets-and-clean-subset-der-rows-issue-623-2027-01-01'}
     parity: {samples: 600, cer_delta: 2.9621, cer_delta_limit_pp: 3.5}
     license: BSD-3-Clause
   fas-vocalized-poetry-1.0:

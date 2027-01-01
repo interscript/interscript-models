@@ -4749,3 +4749,188 @@ not covered by an existing issue and are filed as follow-ups referencing
   #622 (Arabic SadeedDiac-25), #623 (Hebrew hebrew-v4); #610 resolved by
   PR #619 (audit comment added); #611 resolved by PR #618; #624 resolved
   by PR #626 (training-disjoint subset row).
+
+## WO70 B9 — Hebrew crown eval overlap: clean crown-test subsets and clean-subset DER rows (issue #623) (2027-01-01)
+
+Evaluation-integrity follow-up to the #612 portfolio audit (pair
+`heb-crown-test-vs-train`): the crown-protocol Hebrew eval split
+`hebrew-v4/test.jsonl` (1,864 rows, sha256 `77e9b5dc…`) is not disjoint
+from `hebrew-v4/train.jsonl` (50,433 rows, sha256 `3b71166c…`) on the
+visible skeleton side. This record reproduces the counts-only scan,
+pins two overlap-free crown-test subsets on the bucket, and re-scores
+the crown-protocol models on them under the unchanged protocol of
+record. Counts and sha256 only — no corpus text.
+
+**Overlap scan (reproduces the #612 audit counts exactly).**
+`scripts/build_heb_eval_clean_subset.py` (normalization verbatim from
+`scripts/portfolio_overlap_audit.py`: NFC + 18-char Hebrew crown mark
+strip incl. maqaf U+05BE + whitespace collapse on the visible `src`
+side; 40-char windows at stride 20 over the letter stream, rows under
+40 chars have no windows):
+
+- exact normalized-row hits **46 / 1,864 (2.47%)** — 45 / 1,863 unique
+  keys hit (1 duplicate key in the eval split); hit-row normalized
+  letter length 20 <20, 22 20–39, 2 40–79, 2 ≥80 (max 111 — row 1351
+  len 80, row 1750 len 111; row indices are 0-based positions in
+  `test.jsonl`);
+- 40-char windows **55 / 8,246 (0.67%)** across **38 rows (2.04%)**
+  (hit windows per row: 28×1, 5×2, 3×3, 2×4; max 4);
+- 4 rows hit on both exact-row and window; excluded union 80 rows;
+- **overlap-free 1,784 / 1,864 (95.71%)**; **exact-free 1,818 / 1,864
+  (97.53%)**;
+- first-hit attribution: `train.jsonl` only (single train file; the
+  hebrew-v4 assembly stores no per-row source labels, so the source
+  path of each duplicated row is not recorded in the split).
+
+**Clean subsets pinned** (`hf://buckets/Interscript/isx-training/heb-eval-623/`):
+
+- `hebrew-v4-clean-exact.jsonl` — 1,818 rows (the 46 exact-hit rows
+  excluded; verbatim source lines), sha256 `e4abea27…`;
+- `hebrew-v4-clean.jsonl` — **1,784 rows** (the 80 rows with any exact
+  or 40-char window hit excluded; the #623 primary subset), sha256
+  `0d343b3d…`;
+- `manifest.json` — counts-only manifest (hit-row indices, aligned
+  letter-length / hit-window-count lists, histograms, input and subset
+  sha256s), sha256 `c72d87cc…`;
+- `legacy-eval-overlap.json` — sha256 `5453bca9…` (legacy splits, below).
+
+**Clean-subset re-score (unchanged protocols; predictions sliced by row
+index).** `scripts/eval_heb_clean_subset.py saved` derives the rows from
+the saved full-set predictions (each source must reproduce its reported
+DER before slicing); the `plane` subcommand runs the shipped plane
+artifacts under the run-021 / WO04 artifact-level crown protocol
+(`benchmarks/heb_plane_eval.py`: undotted skeleton, ≤1400-byte
+word-boundary windows — 1,892 windows — K-pass greedy via
+`interscript.ml.plane.PlaneModel`, original-separator stitching,
+`seq2seq_der`; single process, default ORT threads, onnxruntime
+≥1.23,<1.24).
+
+| model | protocol of record | full (1,864) | clean-exact (1,818) | clean (1,784) | Δ clean−full | excluded rows DER |
+|---|---|---|---|---|---|---|
+| `heb-vocalized-plane-3.0` | crown plane trainer eval (run-094 saved preds; reproduces 6.6078) | **6.6078** | 6.6362 | **6.7185** | +0.1107 | 46 exact 1.4622 (1,231 pos); 34 window-only 2.5206 (4,364 pos) |
+| `multi-vocalized-base-1.0` he fold | crown IMF protocol (WO95 run-098 saved preds; reproduces 5.3075) | **5.3075** | 5.3364 | **5.4206** | +0.1131 | 46 exact 0.0812; 34 window-only 1.1228 |
+| `heb-vocalized-plane-2.0` | crown plane artifact (run-021; measured 8.1966, reported 8.18) | 8.1966 | 8.2276 | **8.3225** | +0.1259 | 46 exact 2.5995; 34 window-only 3.4830 |
+| `heb-vocalized-plane-1.0` | crown plane artifact (run-021; measured 12.4232, reported 12.48) | 12.4232 | 12.4573 | **12.5464** | +0.1232 | 46 exact 6.2551; 34 window-only 7.9973 |
+
+Supplementary rows (same subsets; other windowing / trainer variant):
+
+| model | variant | full | clean-exact | clean | Δ clean−full |
+|---|---|---|---|---|---|
+| `heb-vocalized-plane-2.0` | trainer in-job (run-022 saved preds, bf16) | 8.3137 | 8.3453 | 8.4443 | +0.1306 |
+| `heb-vocalized-plane-3.0` | shipped artifact (skeleton-window plan) | 6.4215 | 6.4489 | 6.5279 | +0.1064 |
+| `heb-vocalized-plane-1.0` | gold-window replay (trainer plan, 1,975 windows) | 12.5192 | 12.5538 | 12.6449 | +0.1257 |
+
+- **The crown plane protocol has two window plans.** The trainer eval
+  (run-022/run-094) splits the GOLD text into 1400-byte windows and
+  skeletonizes each window (**1,975 windows**); the artifact eval
+  (`benchmarks/heb_plane_eval.py`, run-021) splits the SKELETON
+  (**1,892 windows**). The run-094 saved predictions reproduce 6.6078
+  exactly under the trainer plan, and the run-022 saved predictions
+  reproduce 8.3137 (the in-job verdict); the artifact plan scores
+  0.10–0.19pp lower across the three planes (plane-1.0 −0.096,
+  plane-2.0 −0.117, plane-3.0 −0.186).
+- **Artifact-run reproduction deltas.** The reported plane-2.0 8.18
+  re-measures at 8.1966 (+0.017pp); the reported plane-1.0 12.48
+  re-measures at 12.4232 (artifact plan, −0.057pp) or 12.5192
+  (gold-window replay, +0.039pp) — neither reproduces 12.48 exactly.
+  The drift is in the band of the int8 K-pass ORT-version flips
+  documented at WO18; the numbers above carry the pinned
+  onnxruntime ≥1.23,<1.24 environment and the shipped zip sha256s
+  `dd9ae811…` (1.0), `9c8f0432…` (2.0), `d6833fc7…` (3.0).
+- **Ordering unchanged; the overlap carried the easy mass.** The 46
+  exact-hit rows score 0.0812 (`multi-vocalized-base-1.0`) / 1.4622
+  (`heb-vocalized-plane-3.0`) / 2.5995 (`heb-vocalized-plane-2.0`) /
+  6.2551 (`heb-vocalized-plane-1.0`) DER against their gold — far
+  below the clean rows — while the clean rows carry the real error
+  mass. Excluding the 80 overlap rows moves the crown rows by
+  +0.11 to +0.13pp; the clean subsets are the same row indices for
+  every model (defined on the visible `src` side).
+
+**The four legacy models named in #623 are not measured on the crown
+split.** `models.yaml` records their metrics on older Nakdimon-derived
+eval splits, not `hebrew-v4/test.jsonl` (the #612 audit mapped them to
+the crown pair by model family). Audited here against
+`hebrew-v4/train.jsonl` with the same scan (counts only):
+
+| model(s) | reported metric | eval split of record (sha256) | rows | exact hits | window rows | overlap-free |
+|---|---|---|---|---|---|---|
+| `heb-vocalized-1.0`, `-1.1`, `-int8static-1.1` | der_greedy 29.0 / 16.44 / 16.44; der_beam4 17.46 / 16.43 / 16.43 | legacy 5,095-example split (Nakdimon + Sefaria + distilled test concatenation, `2 ≤ len(undiacritized) ≤ 512` filter; `63a7a1e1…`) | 5,095 | **1,502 (29.48%)** | 1,442 (28.30%) | 3,521 (69.10%) |
+| `heb-vocalized-small-1.0` | der_teacher_greedy 24.79; der_student_greedy 30.37 | `nakdimon/test-imf.jsonl` (`b6c6ded9…`) | 1,864 | 46 (2.47%) | 39 (2.09%) | 1,783 (95.65%) |
+
+- **The 5,095-example split overlap is driven by its distilled
+  section.** By source section (eval order Nakdimon / Sefaria /
+  distilled): filtered rows 1,797 / 1,797 / 1,501; exact hits 46 / 47 /
+  **1,409** — 93.9% of the distilled test section is in hebrew-v4
+  train. All 45 distinct crown exact-hit keys (46 rows) and all 38
+  crown window-hit keys are present in the 5,095 split (45 / 37 of 38
+  in test-imf).
+- **Derived row — `heb-vocalized-1.1` (s46 greedy, protocol of record).**
+  From the saved per-row greedy progress over the 5,095-example split
+  (`inputs/s46-greedy-progress.jsonl`, sha256 `53440c7e…`, Modal
+  `rababa-checkpoints:/rababa_hebrew/run-s46-phonikud-plus/greedy_progress.jsonl`;
+  reproduces `der_greedy` 16.4376): full **16.4376** (5,095 rows,
+  496,940 positions) → clean-exact **21.2137** (3,593 rows) →
+  overlap-free **21.4513** (3,521 rows); the excluded exact rows
+  (1,502) score 5.0581, the 72 window-only rows 12.4034.
+- **Derived row — `heb-vocalized-1.0` (s43, informational beam-4).** The
+  s43 beam-4 prediction cache (`inputs/s43-beam4-predcache.jsonl`,
+  sha256 `7777d0b0…`, Modal `hebrew-pred-cache/s43.jsonl`, 5,095 rows)
+  scores full 17.4993 (reported `der_beam4` 17.46; the cached-run
+  generation config drifts +0.04pp — the v4 and s44 caches show the
+  same offset) → clean-exact 22.4773 (3,593 rows) → overlap-free 22.72
+  (3,521 rows); excluded exact rows 5.6387. No greedy predictions were
+  cached, so the `der_greedy` 29.0 clean row is not derivable.
+- **Gated.** No saved per-row predictions exist for the
+  `heb-vocalized-small-1.0` teacher/student rows or
+  `heb-vocalized-int8static-1.1` (2026-11 eval runs kept aggregates
+  only) → their clean-split rows are gated on a re-run; no inference
+  was launched in this pass.
+
+**Deduplicated-corpus arm.** Not warranted as an improvement lever for
+the crown family: removing the 46 exact-hit / 80 window-hit rows from
+the next `hebrew-v4` train build cannot change any clean-subset
+prediction by construction; it would only make the full 1,864-row
+crown split unseen for a future model, producing an honest standalone
+row near the clean level. Recipe recorded (drop the excluded row
+indices from `train.jsonl` at build time; the row indices are in
+`manifest.json`). No training launched; no model re-trained; no
+release.
+
+**Provenance.** Jobs: build/scan + saved re-score
+`rhtse/6b3700fa96fdc27e8a655b33` (cpu-upgrade, 21 s; earlier iterations
+`rhtse/6b36fdb28ed4b5948fa27519`, `rhtse/6b36ff8696fdc27e8a655a0c`
+— superseded); plane artifacts plain run-021 protocol
+`rhtse/6b3704738ed4b5948fa27af8` (plane-1.0, 534 s),
+`rhtse/6b37047496fdc27e8a655db8` (plane-2.0, 1,388 s),
+`rhtse/6b37047596fdc27e8a655dba` (plane-3.0, 1,489 s), gold-window
+replay `rhtse/6b3706f28ed4b5948fa280ee` (plane-1.0, 598 s); all
+cpu-xl; superseded/cancelled: the 12-worker fork variant
+`rhtse/6b36fe9296fdc27e8a655971`, `rhtse/6b36febf8ed4b5948fa27616`,
+`rhtse/6b36fec396fdc27e8a655993` (26 min without output — forked
+ORT sessions thrash; single-process probe: 1.3 s for 3 windows).
+Outputs `hf://buckets/Interscript/isx-training/heb-eval-623/`:
+`manifest.json` sha256
+`c72d87cc9a8204bbaaec841390576a6f153090c3919f5729b0eb39087a673e60`,
+`hebrew-v4-clean-exact.jsonl` sha256
+`e4abea27056493a18ec3f2d62f6acb52c83de9e91a1259e039c622e68d36c18b`,
+`hebrew-v4-clean.jsonl` sha256
+`0d343b3d6f46c3a6d4b3333d4aacdc33d16ab221bb9d3b30d2b80c90334934d1`,
+`legacy-eval-overlap.json` sha256
+`5453bca9be8666333ba58ce1b0bfd99023b2c08c0be9fea209c59978347391fc`,
+`rescore-saved.json` sha256
+`aced3442f133e85607150c3826f81d847b0b9af54b4c05a26576aec05b761cc7`,
+`rescore-plane-1.0.json` sha256 `0df91cac…` (preds `e8ea6a31…`),
+`rescore-plane-2.0.json` sha256 `6a4602bf…` (preds `7b00132d…`),
+`rescore-plane-3.0.json` sha256 `75608d44…` (preds `98baedf9…`),
+`rescore-plane-1.0-goldwindow.json` sha256 `0a407a1d…` (preds
+`05a2fe6e…`). Inputs staged under `.../inputs/`:
+`nakdimon-combined-test.txt` `63a7a1e1…`, `nakdimon-test-imf.jsonl`
+`b6c6ded9…`, `s46-greedy-progress.jsonl` `53440c7e…`,
+`s43-beam4-predcache.jsonl` `7777d0b0…`. Code:
+`scripts/build_heb_eval_clean_subset.py`,
+`scripts/eval_heb_clean_subset.py`; tests
+`tests/test_build_heb_eval_clean_subset.py`,
+`tests/test_eval_heb_clean_subset.py` (20 synthetic tests, no corpus
+text). Cited: #612 audit pair `heb-crown-test-vs-train` (`audit.json`
+sha256 `463c8f53…`); external Nakdimon audit `heb-b9-overlap` 0 window
+hits remains.
