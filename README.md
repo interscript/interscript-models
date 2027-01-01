@@ -33,13 +33,17 @@ This repo owns three things and nothing else:
 | Piece | Where |
 |---|---|
 | Benchmark | [Misraj/SadeedDiac-25](https://huggingface.co/datasets/Misraj/SadeedDiac-25) (auto-fetched) |
-| Protocol CLI | `pip install interscript-ml-tools[sadeed]` ([PyPI](https://pypi.org/project/interscript-ml-tools/)) |
+| Protocol CLI | `pip install interscript-ml-tools[sadeed]` (also `[nakdimon]`, `[milim]`, `[sentencebench]`, `[thai-g2p-v4]`; [PyPI](https://pypi.org/project/interscript-ml-tools/)) — [docs/protocols.md](docs/protocols.md) |
 | Python runtime | [`runtime/`](runtime/) in this repo — the reference loader (PyPI distribution pending publisher registration) |
 | Raw predictions, every frontier run | Release [`frontier-predictions-v1`](https://github.com/interscript/interscript-models/releases/tag/frontier-predictions-v1) |
 | Teachers + provenance labels | Release [`teachers-arabic-v1`](https://github.com/interscript/interscript-models/releases/tag/teachers-arabic-v1) |
 | Student artifacts | `models.yaml` (index-v12) — sha256-verified in every runtime |
 
     interscript-sadeed-eval score --preds <file> --data Misraj/SadeedDiac-25
+    interscript-nakdimon-eval --kind plane --score-only --preds preds.jsonl
+    interscript-milim-bench --kind plane --score-only --preds preds.tsv
+    interscript-sentencebench-eval --score-only --preds preds.jsonl
+    interscript-tha-g2p-v4-eval --score-only --preds preds.jsonl --split test
 
 The measurement ledger — every verdict with confidence intervals,
 corrections, and provenance hashes — is [docs/RESULTS.md](docs/RESULTS.md).
