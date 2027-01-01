@@ -415,7 +415,7 @@ def pred_cache_subset_effect(
             f"pred cache rows {len(entries)} != legacy split rows {len(legacy_texts)}"
         )
     rows: list[tuple[float, int]] = []
-    for entry, gold in zip(entries, legacy_texts):
+    for entry, gold in zip(entries, legacy_texts, strict=True):
         d, n = seq2seq_der(str(entry["pred"]).strip(), gold)
         rows.append((d * n, n))
     exact = set(scan["exact"]["row_indices"])
@@ -481,7 +481,10 @@ def main(argv: list[str] | None = None) -> int:
     train_bytes = train_path.stat().st_size
     _rows, raw_lines, test_src = read_jsonl_field(test_path, "src")
     _trows, _traw, train_src = read_jsonl_field(train_path, "src")
-    log(f"test rows={len(test_src)} sha={test_sha[:12]} train rows={len(train_src)} sha={train_sha[:12]}")
+    log(
+        f"test rows={len(test_src)} sha={test_sha[:12]} "
+        f"train rows={len(train_src)} sha={train_sha[:12]}"
+    )
 
     if not args.no_expect:
         if test_sha != TEST_SHA256:

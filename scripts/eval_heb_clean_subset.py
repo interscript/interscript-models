@@ -281,7 +281,7 @@ def score_plan(
         )
     out: list[tuple[float, int]] = []
     k = 0
-    for tgt, ws in zip(targets, plans):
+    for tgt, ws in zip(targets, plans, strict=True):
         row_preds = preds[k : k + len(ws)]
         k += len(ws)
         pred = stitch_row(row_preds, tgt)
@@ -347,15 +347,22 @@ def metrics_for(rows: list[tuple[float, int]], manifest: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def _jsonl(path: Path) -> list[dict]:
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+
 def read_predictions(path: Path, fmt: str) -> list[str]:
+    rows = _jsonl(path)
     if fmt == "progress":
-        rows = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
         by_i = {int(r["i"]): r["pred"] for r in rows}
         if len(by_i) != len(rows) or sorted(by_i) != list(range(len(rows))):
             raise SystemExit("progress file indices are not 0..n-1 unique")
         return [by_i[i] for i in range(len(rows))]
     if fmt == "run098":
-        rows = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
         he = [r for r in rows if r.get("lang") == "he"]
         by_i = {int(r["i"]): r["pred"] for r in he}
         if len(by_i) != len(he) or sorted(by_i) != list(range(len(he))):
@@ -369,7 +376,7 @@ def load_test_targets(data_dir: Path) -> list[str]:
     got = sha256_file(path)
     if got != TEST_SHA256:
         raise SystemExit(f"test.jsonl sha256 mismatch: {got}")
-    rows = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = _jsonl(path)
     if len(rows) != TEST_ROWS:
         raise SystemExit(f"test.jsonl rows {len(rows)} != {TEST_ROWS}")
     return [str(r["tgt"]).strip() for r in rows]
