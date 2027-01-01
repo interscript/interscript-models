@@ -19,6 +19,13 @@ metrics:
   value: 0.03604
   protocol: WO37 protocol (row-mean raw-char CER, 11,940 rows, data-diacrit test)
   source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)
+- name: ur_cer_row_mean_disjoint
+  value: 0.034491
+  protocol: WO37 protocol (row-mean raw-char CER), skeleton-disjoint urd-dia subset
+    (7,590/11,940 rows; 4,350 overlap rows excluded), single-row greedy; run-098
+    per-row training-eval (full 0.036044, overlap 0.038754); shipped ur-fold int8
+    artifact WO37 decode 0.034700 (full 0.036193); WO70 B9/#620
+  source: interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01
 - name: he_der_corpus
   value: 5.3075
   protocol: crown protocol (greedy, seq2seq_der, 1,864 rows / 4,094 windows, hebrew-v4

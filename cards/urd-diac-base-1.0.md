@@ -22,6 +22,17 @@ full 573,130-pair urdu-diacrit corpus. IMF v1 **fp16**.
 CER **3.57** (urd-diac-1.0 small tier: 3.77 baseline) — gate PASSED.
 Word accuracy 69.8%.
 
+Evaluation-integrity re-evaluation (#620): the WO37 urd-dia test split
+(11,940 rows) shares 4,350 exact normalized-skeleton rows (36.43%) with
+the 573,130-row training file; 7,590 rows (63.57%) are skeleton-disjoint.
+Re-scored on the disjoint subset under the unchanged WO37 protocol
+(shipped fp16 artifact, WO37 CPU runtime decode): **3.417%**
+(full 11,940-row split 3.562%, reproducing the 3.57 torch gate;
+overlap rows 4,350 rows 3.814%). The overlap does not inflate the full-split CER — the
+hit rows are short word/subphrase items with higher per-char error (see
+`docs/RESULTS.md` WO70 B9 section; verdicts
+`isx-training:/urd-dia-evaldisjoint/`).
+
 ## Artifact parity (WO51 contract)
 
 Single-row greedy decode, the runtime's actual decode mode: ONNX

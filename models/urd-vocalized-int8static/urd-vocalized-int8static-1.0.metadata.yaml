@@ -15,6 +15,12 @@ metrics:
   protocol: greedy decode; 11,940 held-out; labels derived IPA->haraqat (deterministic
     conversion, 597K pairs); ByT5-small, 2 epochs
   source: rababa-urdu/docs/RESULTS.md#diacritization-urdu-text--text--haraqat
+- name: cer_disjoint
+  value: 3.7427
+  protocol: WO37 raw-char CER row-mean, skeleton-disjoint urd-dia subset (7,590/11,940
+    rows; 4,350 overlap rows excluded), single-row greedy; shipped int8 artifact WO37
+    runtime decode (full 3.8130, overlap 3.9357); WO70 B9/#620
+  source: interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01
 parity:
   samples: 600
   cer_delta: 0.0046

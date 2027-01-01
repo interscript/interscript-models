@@ -15,6 +15,12 @@ metrics:
   source: interscript/interscript-models docs/RESULTS.md#run-066-urd-diac-base-gate-pass-and-artifact-parity-2026-10-19
   protocol: greedy decode, full 11940-row test split, row-mean CER (WO51 single-row
     artifact contract)
+- name: cer_disjoint
+  value: 3.4175
+  protocol: WO37 raw-char CER row-mean, skeleton-disjoint urd-dia subset (7,590/11,940
+    rows; 4,350 overlap rows excluded), single-row greedy; shipped fp16 artifact WO37
+    runtime decode (full 3.5619, overlap 3.8138); WO70 B9/#620
+  source: interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01
 sha256:
   encoder.onnx: ac2ccda95bdfeea5536a81099a3f70241b44b05a8d6bfb05f59ec21c086ff88e
   decoder.onnx: 13a140f8a85794fc93537b88c77493483d414aad1c5d53316a5e4c86dd930c10

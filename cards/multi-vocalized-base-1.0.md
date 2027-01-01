@@ -16,6 +16,7 @@ language champions with no interference signal on either side.
 | benchmark | value |
 |---|---|
 | Urdu raw-char CER, row-mean (WO37 protocol, 11,940 rows) | **3.604%** (gate 3.77; champions urd-vocalized-2.1 3.632, urd-vocalized-2.0 3.641) |
+| skeleton-disjoint Urdu raw-char CER (7,590 rows; 2027-01-01, #620) | **3.449%** run-098 protocol / **3.470%** shipped ur-fold int8 artifact (full 3.604% published / 3.619% artifact; overlap 4,350 rows 3.875% / 3.880%) |
 | Hebrew corpus-level DER, crown window protocol (1,864 rows / 4,094 windows) | **5.3075%** (gate 6.6078; crown heb-vocalized-plane-3.0 6.6078) |
 | interference (>2% relative degradation, either language) | none — both flags false |
 | calibrated Clause 16(e), matched split (urdu-16e-run-098-multi-vocalized-calibrated-matchedsplit) | **PASS** — calibrated AUC 0.5002 (dev 0.0002 ≤ 0.05), reference self-control 0.5 exact, success-rate 0.53 (≤ 0.6), 300 held-in / 300 held-out |
@@ -25,6 +26,23 @@ language champions with no interference signal on either side.
 | parity, Hebrew fold: gate v2 (crown window protocol) | defect gate: teacher-forced single-step top-1 agreement torch vs fp32 ONNX **0.995207** over 17,108 positions (100 stratified windows of 1,293; bar 0.99); quality gate: int8 stitched CER vs gold **6.7019 pp** ≤ 7.2398 (torch reference 3.7398 + 3.5); flips 0.158% informational, sanity flips 0; the 3.5 pp limit is recorded in the artifact (`parity.cer_delta_limit_pp`) |
 | frozen fixtures | conformance/multi-vocalized-base-1.0-vectors.json (600 ur rows + 1,293 he windows, gate v2 of record) |
 | eval slices | conformance/wo20/eval600/urd_eval_600.jsonl, heb_eval_600.jsonl |
+
+## Evaluation integrity (#620)
+
+The WO37 urd-dia test split (11,940 rows) shares 4,350 exact
+normalized-skeleton rows (36.43%) with the 573,130-row training file;
+7,590 rows (63.57%) are skeleton-disjoint. Re-scored on the disjoint
+subset under the unchanged WO37 protocol: **3.449%** from the run-098
+per-row training-eval scores (full split 3.604%; overlap rows 3.875%)
+and **3.470%** from the shipped ur-fold int8 artifact decoded
+through the WO37 CPU runtime (full split 3.619%; overlap
+3.880%). The overlap does not inflate the full-split CER — the
+hit rows are short word/subphrase items with higher per-char error
+(exact-row share is higher on hit rows: 70.2% vs 68.5%). The he-fold
+entry carries the same joint-checkpoint ur-fold metric; the ur-fold
+artifact is `multi-vocalized-base-1.0-ur-int8-r2.zip`. Full table:
+`docs/RESULTS.md` WO70 B9 section; verdicts:
+`isx-training:/urd-dia-evaldisjoint/`.
 
 The Hebrew comparison keeps metric, test split, stitch and aggregation
 identical but is not an architecture-controlled trial: the previous crown is

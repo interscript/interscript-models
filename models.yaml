@@ -210,6 +210,15 @@ models:
     - name: cer
       value: 3.74
       source: rababa-urdu/docs/RESULTS.md#diacritization-urdu-text--text--haraqat
+    - name: cer_disjoint
+      value: 3.6872
+      protocol: >-
+        WO37 raw-char CER row-mean on the skeleton-disjoint urd-dia subset:
+        7,590 / 11,940 rows whose normalized skeleton is absent from
+        data-diacrit/train.jsonl (4,350 overlap rows excluded), greedy
+        single-row; shipped fp32 artifact WO37 runtime decode (full 11,940
+        rows 3.7730, overlap 4,350 rows 3.9226); WO70 B9/#620
+      source: interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01
     parity:
       samples: 11940
       cer_delta: 0.0
@@ -232,6 +241,16 @@ models:
       value: 3.641
       protocol: greedy decode; 11,940 held-out; full-split raw CER, WO37 protocol (gate 0.0377, champion urd-vocalized-1.0 3.74); ByT5-small clean-room distill student (run-096), 3 epochs
       source: interscript/interscript-models docs/RESULTS.md#run-096-urd-vocalized-20-quality-gate-pass-and-clean-room-clause-16e-2026-11-24
+    - name: cer_disjoint
+      value: 3.5409
+      protocol: >-
+        WO37 raw-char CER row-mean on the skeleton-disjoint urd-dia subset:
+        7,590 / 11,940 rows whose normalized skeleton is absent from
+        data-diacrit/train.jsonl (4,350 overlap rows excluded), greedy
+        single-row; run-096 per-row training-eval scores (full split 3.6406,
+        overlap 3.8146); shipped int8-dynamic artifact WO37 decode 3.5425
+        (full 3.6407); WO70 B9/#620
+      source: interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01
     parity:
       samples: 600
       cer_delta: 0.0062
@@ -254,6 +273,16 @@ models:
       value: 3.632
       protocol: greedy decode; 11,940 held-out; full-split raw CER, WO37 protocol (gate 0.0377, champion urd-vocalized-1.0 3.74, distilled urd-vocalized-2.0 3.641); ByT5-small direct-gold student (run-097), 3 epochs
       source: interscript/interscript-models docs/RESULTS.md#run-097-urd-vocalized-21-direct-gold-quality-gate-pass-and-calibrated-clause-16e-2026-11-25
+    - name: cer_disjoint
+      value: 3.5154
+      protocol: >-
+        WO37 raw-char CER row-mean on the skeleton-disjoint urd-dia subset:
+        7,590 / 11,940 rows whose normalized skeleton is absent from
+        data-diacrit/train.jsonl (4,350 overlap rows excluded), greedy
+        single-row; run-097 per-row training-eval scores (full split 3.6324,
+        overlap 3.8366); shipped int8-dynamic artifact WO37 decode 3.5087
+        (full 3.6275); WO70 B9/#620
+      source: interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01
     parity:
       samples: 600
       cer_delta: 0.0671
@@ -1040,6 +1069,16 @@ models:
     - name: cer
       value: 3.57
       source: interscript/interscript-models docs/RESULTS.md#run-066-urd-diac-base-gate-pass-and-artifact-parity-2026-10-19
+    - name: cer_disjoint
+      value: 3.4175
+      protocol: >-
+        WO37 raw-char CER row-mean on the skeleton-disjoint urd-dia subset:
+        7,590 / 11,940 rows whose normalized skeleton is absent from
+        data-diacrit/train.jsonl (4,350 overlap rows excluded), greedy
+        single-row; shipped fp16 artifact WO37 runtime decode (full 11,940
+        rows 3.5619, overlap 4,350 rows 3.8138); published 3.57 is the
+        run-066 torch gate (reproduced 3.5619); WO70 B9/#620
+      source: interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01
     parity:
       samples: 500
       cer_delta: 0.07
@@ -1070,6 +1109,7 @@ models:
     size: 509376958
     metrics:
       - {name: cer, value: 3.74, source: rababa-urdu/docs/RESULTS.md#diacritization-urdu-text--text--haraqat}
+      - {name: cer_disjoint, value: 3.7427, protocol: "WO37 raw-char CER row-mean on the skeleton-disjoint urd-dia subset (7,590/11,940 rows; 4,350 overlap rows excluded), greedy single-row; shipped int8 artifact WO37 runtime decode (full 3.8130, overlap 3.9357); WO70 B9/#620", source: "interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01"}
     parity: {samples: 600, cer_delta: 0.0046}
     license: BSD-3-Clause
   heb-vocalized-int8static-1.1:
@@ -1100,6 +1140,17 @@ models:
     size: 1770872863
     metrics:
       - {name: ur_cer_row_mean, value: 0.03604, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
+      - name: ur_cer_row_mean_disjoint
+        value: 0.034491
+        protocol: >-
+          WO37 protocol (row-mean raw-char CER) on the skeleton-disjoint
+          urd-dia subset: 7,590 / 11,940 rows whose normalized skeleton is
+          absent from data-diacrit/train.jsonl (4,350 overlap rows excluded),
+          greedy single-row; run-098 per-row training-eval scores (full split
+          0.036044, overlap 0.038754); shipped ur-fold int8 artifact WO37
+          decode 0.034700 (full 0.036193); the he-fold entry
+          carries the same joint-checkpoint ur-fold metric; WO70 B9/#620
+        source: interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01
       - {name: he_der_corpus, value: 5.3075, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
     parity: {samples: 600, cer_delta: 0.0348}
     license: BSD-3-Clause
@@ -1113,6 +1164,17 @@ models:
     size: 1770872877
     metrics:
       - {name: ur_cer_row_mean, value: 0.03604, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
+      - name: ur_cer_row_mean_disjoint
+        value: 0.034491
+        protocol: >-
+          WO37 protocol (row-mean raw-char CER) on the skeleton-disjoint
+          urd-dia subset: 7,590 / 11,940 rows whose normalized skeleton is
+          absent from data-diacrit/train.jsonl (4,350 overlap rows excluded),
+          greedy single-row; run-098 per-row training-eval scores (full split
+          0.036044, overlap 0.038754); shipped ur-fold int8 artifact WO37
+          decode 0.034700 (full 0.036193); this he-fold entry
+          carries the same joint-checkpoint ur-fold metric; WO70 B9/#620
+        source: interscript/interscript-models docs/RESULTS.md#wo70-b9-urdu-urd-dia-skeleton-disjoint-re-evaluation-of-the-shipped-vocalization-models-2027-01-01
       - {name: he_der_corpus, value: 5.3075, source: isx-training:/run-098-multi-vocalized/verdict.json (WO95 ledger models#495)}
       - {name: he_der_corpus_clean, value: 5.4206, protocol: 'crown IMF protocol on the overlap-free hebrew-v4 test subset (1,784 rows; 80 rows excluded: no exact-row or 40-char window hit against hebrew-v4/train.jsonl; exact-free 1,818-row subset 5.3364; full split 5.3075; issue #623)', source: 'interscript/interscript-models docs/RESULTS.md#wo70-b9--hebrew-crown-eval-overlap-clean-crown-test-subsets-and-clean-subset-der-rows-issue-623-2027-01-01'}
     parity: {samples: 600, cer_delta: 2.9621, cer_delta_limit_pp: 3.5}
