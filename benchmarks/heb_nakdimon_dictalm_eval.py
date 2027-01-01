@@ -348,7 +348,7 @@ def main(argv: list[str] | None = None) -> int:
         "prompt": {
             "system": "model chat template default",
             "instruction": PROMPT_INSTRUCTION,
-            "template": PROMPT_INSTRUCTION + "\\n\\n<chunk>",
+            "template": PROMPT_INSTRUCTION + "\n\n<chunk>",
             "tokenization": "tokenizer.apply_chat_template(add_generation_prompt=True)",
         },
         "decoding": {
