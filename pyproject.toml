@@ -44,6 +44,15 @@ sadeed = [
   "pyarrow>=14.0",
   "huggingface_hub>=0.23",
 ]
+# WO70 B9 external-protocol extras. Scoring needs only the base dependencies
+# (numpy/pyyaml); the extras name the protocol a user wants — the
+# thai-g2p-v4 scorer reads its pinned parquet splits through pyarrow.
+nakdimon = []
+milim = []
+sentencebench = []
+thai-g2p-v4 = [
+  "pyarrow>=15.0",
+]
 dev = [
   "pytest>=8.0",
   "pytest-cov>=5.0",
@@ -54,11 +63,15 @@ dev = [
 [project.scripts]
 interscript-ml = "imf.cli:main"
 interscript-sadeed-eval = "sadeedbench.cli:main"
+interscript-nakdimon-eval = "interscript_ml_tools.runners.nakdimon_eval:main"
+interscript-milim-bench = "interscript_ml_tools.runners.milim_bench:main"
+interscript-sentencebench-eval = "interscript_ml_tools.runners.sentencebench_eval:main"
+interscript-tha-g2p-v4-eval = "interscript_ml_tools.runners.thai_g2p_v4_eval:main"
 isxml = "pipeline.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["imf*", "sadeedbench*", "pipeline*"]
+include = ["imf*", "sadeedbench*", "pipeline*", "interscript_ml_tools*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

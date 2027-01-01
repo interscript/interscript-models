@@ -1,6 +1,6 @@
 # WO70 — B9: external-benchmark certification
 
-Status: IN_PROGRESS (SadeedDiac protocol shipped as interscript-ml-tools; Hebrew Nakdimon + MILIM, Persian SentenceBench and Thai thai-g2p-v4 protocols shipped; Urdu/Khmer at public-availability gates; protocol-package consolidation pending)
+Status: IN_PROGRESS (SadeedDiac protocol shipped as interscript-ml-tools; Hebrew Nakdimon + MILIM, Persian SentenceBench and Thai thai-g2p-v4 protocols shipped and consolidated into interscript-ml-tools extras + console entry points, issue #633, docs/protocols.md; Urdu/Khmer at public-availability gates)
 Goal: no self-graded SOTA claims — every headline reconciles to an
 external leaderboard/protocol package.
 Method: per language, pin the external protocol (Arabic: SadeedDiac +
@@ -250,6 +250,15 @@ sha256 in RESULTS + `SHA256SUMS.txt`).
 
 Remaining B9 rows: none unblocked — Thai and Persian are measured;
 Khmer and Urdu are at recorded public-availability/licence gates
-(MekongPhon #579; Zabar Mini HF approval + Ali & Hussain rights). Open
-follow-up: protocol-package consolidation into `interscript-ml-tools`
-(owner-scheduled).
+(MekongPhon #579; Zabar Mini HF approval + Ali & Hussain rights).
+
+Protocol-package consolidation — DONE 2027-01-01 (issue #633): the five
+protocol harnesses ship under `interscript_ml_tools.harness`
+(`nakdimon`, `milim`, `sentencebench`, `thai_g2p_v4`, `sadeed`) and the
+four evaluation runners under `interscript_ml_tools.runners` with console
+entry points `interscript-nakdimon-eval`, `interscript-milim-bench`,
+`interscript-sentencebench-eval`, `interscript-tha-g2p-v4-eval`
+(`interscript-sadeed-eval` unchanged) and extras `nakdimon`, `milim`,
+`sentencebench`, `thai-g2p-v4`, `sadeed`; commands and pinned dataset
+revisions are listed in `docs/protocols.md`. Repository `harness.*`
+imports and `benchmarks/*.py` eval paths remain as compatibility shims.
