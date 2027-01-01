@@ -75,6 +75,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -184,7 +185,9 @@ def remove_nikkud(text: str) -> str:
     return _MODEL_NIKKUD_RE.sub("", text)
 
 
-def plan_document(doc: nakdimon.GoldDoc, budget: int = DICTABERT_WINDOW_CHARS) -> tuple[str, list[tuple[int, int]]]:
+def plan_document(
+    doc: nakdimon.GoldDoc, budget: int = DICTABERT_WINDOW_CHARS
+) -> tuple[str, list[tuple[int, int]]]:
     """Return (input skeleton, word-boundary window spans) for one gold doc."""
     text = doc.text.strip()
     skeleton = nakdimon.strip_marks(text)
@@ -255,10 +258,8 @@ def load_dictabert(model_dir: Path):
     import torch
     from transformers import AutoModel, AutoTokenizer
 
-    try:
+    with contextlib.suppress(Exception):
         torch.set_num_threads(int(os.environ.get("TORCH_THREADS", os.cpu_count() or 1)))
-    except Exception:  # pragma: no cover - best effort
-        pass
     tokenizer = AutoTokenizer.from_pretrained(str(model_dir))
     model = AutoModel.from_pretrained(str(model_dir), trust_remote_code=True)
     model.eval()

@@ -251,7 +251,11 @@ def test_write_predictions_roundtrip(tmp_path: Path) -> None:
 
     import json
 
-    rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in out.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     assert rows == [
         {"source": "src", "name": "0.txt", "text": text},
         {"source": "src", "name": "1.txt", "text": BET + LAMED},

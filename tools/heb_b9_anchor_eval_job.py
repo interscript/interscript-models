@@ -12,7 +12,8 @@ Dispatched on HF Jobs (cpu-xl, detached):
     hf jobs run --flavor cpu-xl -d --timeout 4h --secrets HF_TOKEN \\
       -v hf://buckets/Interscript/isx-training:/ckpt:rw \\
       python:3.12 bash -c 'set -euo pipefail; mkdir -p /repo; \\
-        curl -sSL https://github.com/interscript/interscript-models/archive/refs/heads/<branch>.tar.gz \\
+        curl -sSL \\
+          https://github.com/interscript/interscript-models/archive/refs/heads/<branch>.tar.gz \\
           | tar -xz -C /repo --strip-components=1; \\
         pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.5.1; \\
         pip install -q "transformers==4.46.3" "numpy>=1.26" "pyyaml>=6.0" \\
@@ -77,8 +78,9 @@ if str(REPO / "src") not in sys.path:
 if str(REPO / "benchmarks") not in sys.path:
     sys.path.insert(0, str(REPO / "benchmarks"))
 
-import harness.nakdimon as nakdimon  # noqa: E402
 import heb_nakdimon_anchor_eval as anchor_eval  # noqa: E402
+
+import harness.nakdimon as nakdimon  # noqa: E402
 
 
 def log(*args) -> None:
@@ -130,8 +132,16 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
 
-    anchors = [a.strip() for a in os.environ.get("ANCHORS", "dictabert-menaked").split(",") if a.strip()]
-    variants = [v.strip() for v in os.environ.get("VARIANTS", "keep-matres,card-default").split(",") if v.strip()]
+    anchors = [
+        a.strip()
+        for a in os.environ.get("ANCHORS", "dictabert-menaked").split(",")
+        if a.strip()
+    ]
+    variants = [
+        v.strip()
+        for v in os.environ.get("VARIANTS", "keep-matres,card-default").split(",")
+        if v.strip()
+    ]
     limit = int(os.environ.get("LIMIT", "0") or "0")
 
     gold_dir = WORK / "nakdimon-gold"

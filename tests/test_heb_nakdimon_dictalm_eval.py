@@ -18,8 +18,8 @@ for extra in (REPO / "src", REPO / "benchmarks"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
-import heb_nakdimon_dictalm_eval as D  # noqa: E402
 import heb_nakdimon_anchor_eval as A  # noqa: E402
+import heb_nakdimon_dictalm_eval as D  # noqa: E402
 
 import harness.nakdimon as N  # noqa: E402
 
@@ -135,9 +135,9 @@ def test_chunk_spans_roundtrip_through_stitch() -> None:
     chunks = [text[s:e] for s, e in spans]
     assert A.stitch(text, spans, chunks) == text
     # spans are ordered, non-overlapping, and separated only by whitespace
-    for (s1, e1), (s2, e2) in zip(spans, spans[1:]):
-        assert e1 <= s2
-        assert text[e1:s2].isspace()
+    for (_, e1), (next_start, _) in zip(spans, spans[1:], strict=False):
+        assert e1 <= next_start
+        assert text[e1:next_start].isspace()
 
 
 # --- document planning -------------------------------------------------------

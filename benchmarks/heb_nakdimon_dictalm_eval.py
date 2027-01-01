@@ -55,7 +55,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import sys
 import time
@@ -66,8 +65,9 @@ for extra in (REPO / "src", REPO / "benchmarks"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
-import harness.nakdimon as nakdimon  # noqa: E402
 import heb_nakdimon_anchor_eval as anchor_eval  # noqa: E402
+
+import harness.nakdimon as nakdimon  # noqa: E402
 
 # --- pinned anchor -----------------------------------------------------------
 
@@ -152,10 +152,9 @@ def chunk_spans(text: str, budget: int = DICTALM_CHUNK_CHARS) -> list[tuple[int,
     if not words:
         return []
     ends: list[int] = []
-    for i, (start, end) in enumerate(words):
-        if text[end - 1] in _SENTENCE_END:
-            ends.append(i)
-        elif i + 1 < len(words) and "\n" in text[end : words[i + 1][0]]:
+    for i, (_, end) in enumerate(words):
+        gap = text[end : words[i + 1][0]] if i + 1 < len(words) else ""
+        if text[end - 1] in _SENTENCE_END or "\n" in gap:
             ends.append(i)
     if not ends or ends[-1] != len(words) - 1:
         ends.append(len(words) - 1)
@@ -293,7 +292,9 @@ def predict_documents(
         "chunk_chars_total": sum(len(c) for c in all_chunks),
         "generated_tokens": generated_tokens,
         "empty_responses": sum(1 for _raw, clean in cleaned if not clean),
-        "responses_with_leading_trailing_ws": sum(1 for raw, clean in cleaned if raw != raw.strip()),
+        "responses_with_leading_trailing_ws": sum(
+            1 for raw, clean in cleaned if raw != raw.strip()
+        ),
         "responses_fence_stripped": sum(
             1 for raw, clean in cleaned if clean != raw.strip()
         ),

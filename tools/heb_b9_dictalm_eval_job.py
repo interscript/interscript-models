@@ -12,7 +12,8 @@ Dispatched on HF Jobs (a10g-small, detached):
     hf jobs run --flavor a10g-small -d --timeout 4h --secrets HF_TOKEN \\
       -v hf://buckets/Interscript/isx-training:/ckpt:rw \\
       python:3.12 bash -c 'set -euo pipefail; mkdir -p /repo; \\
-        curl -sSL https://github.com/interscript/interscript-models/archive/refs/heads/<branch>.tar.gz \\
+        curl -sSL \\
+          https://github.com/interscript/interscript-models/archive/refs/heads/<branch>.tar.gz \\
           | tar -xz -C /repo --strip-components=1; \\
         pip install -q --index-url https://download.pytorch.org/whl/cu124 torch==2.5.1; \\
         pip install -q "transformers==4.55.4" "jinja2>=3.1" "numpy>=1.26" "pyyaml>=6.0" \\
@@ -62,8 +63,9 @@ if str(REPO / "src") not in sys.path:
 if str(REPO / "benchmarks") not in sys.path:
     sys.path.insert(0, str(REPO / "benchmarks"))
 
-import harness.nakdimon as nakdimon  # noqa: E402
 import heb_nakdimon_dictalm_eval as dictalm_eval  # noqa: E402
+
+import harness.nakdimon as nakdimon  # noqa: E402
 
 ANCHOR_KEY = "dictalm-3.0-1.7b-instruct"
 STEM = "dictalm-3.0-1.7b-instruct"
