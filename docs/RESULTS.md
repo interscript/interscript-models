@@ -4751,7 +4751,7 @@ not covered by an existing issue and are filed as follow-ups referencing
   `39c11d6c156062a4029823666337636e6da292c6e405e2f76deb928a53d0e943`;
   `wo94-docs-instrument/docs-test-clean/manifest.json` sha256
   `3898b801088d87b3a556a2c80a96831862bdab7da2e787f3a6411f70d484dd2a`.
-- **Follow-ups:** #620 resolved by PR #631 (7,590-row Urdu skeleton-disjoint re-evaluation, PR #631; WO70 B9 section below); #621 resolved (Persian grapheme-disjoint/overlap-free re-evaluation, PR #630); #623 resolved (Hebrew crown clean-subset rows, PR #629); #624 resolved (training-disjoint Thai row, PR #626); #610 resolved by PR #619 (audit comment added); #611 resolved by PR #618; #622 (Arabic SadeedDiac-25 window overlap) in progress.
+- **Follow-ups:** #620 resolved by PR #631 (7,590-row Urdu skeleton-disjoint re-evaluation; WO70 B9 section below); #621 resolved (Persian grapheme-disjoint/overlap-free re-evaluation, PR #630); #623 resolved (Hebrew crown clean-subset rows, PR #629); #624 resolved (training-disjoint Thai row, PR #626); #610 resolved by PR #619 (audit comment added); #611 resolved by PR #618; #622 (Arabic SadeedDiac-25 window overlap) in progress.
 
 ## WO70 B9 — Hebrew crown eval overlap: clean crown-test subsets and clean-subset DER rows (issue #623) (2027-01-01)
 
