@@ -171,3 +171,29 @@ def test_main_writes_subset_files_and_counts_only_manifest(tmp_path: Path) -> No
     assert json.loads(clean_lines[0])["src"] == free_row
     # counts-only manifest must not carry corpus source text
     assert free_row not in (out_dir / "manifest.json").read_text(encoding="utf-8")
+
+
+def test_pred_cache_subset_effect_scores_and_slices(tmp_path: Path) -> None:
+    exact = _letter_run("h", 25)
+    window_row = _letter_run("i", 60)
+    free_row = _letter_run("j", 50)
+    eval_texts = [exact, window_row, free_row]
+    train_texts = [exact, window_row[:40]]
+    scan = bhc.scan_overlap(eval_texts, train_texts)
+    cache = tmp_path / "cache.jsonl"
+    cache.write_text(
+        "".join(
+            json.dumps({"pred": p}, ensure_ascii=False) + "\n"
+            for p in (exact, window_row, "")  # last row predicted empty -> all wrong
+        ),
+        encoding="utf-8",
+    )
+    out = bhc.pred_cache_subset_effect(cache, eval_texts, scan)
+    assert out["full"]["rows"] == 3
+    assert out["full"]["positions"] == 25 + 60 + 50
+    assert out["full"]["der_pct"] == round(100.0 * 50 / 135, 4)
+    assert out["clean_exact"]["rows"] == 2
+    assert out["clean_exact"]["der_pct"] == round(100.0 * 50 / 110, 4)
+    assert out["overlap_free"]["rows"] == 1
+    assert out["overlap_free"]["der_pct"] == 100.0
+    assert out["excluded_exact_rows"]["der_pct"] == 0.0

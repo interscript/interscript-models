@@ -122,6 +122,17 @@ S46_PROGRESS = {
     "sha256": "53440c7ea6ee9ab1c908f8b046813d0768f3a654a99500b7f153735e18fc0f04",
     "rows": 5095,
 }
+# s43 (heb-vocalized-1.0) beam-4 prediction cache over the same 5,095-example
+# split (Modal volume rababa-datasets:/hebrew-pred-cache/s43.jsonl; the
+# analyze_hebrew_errors.py run). Informational: the reported der_beam4 is
+# 17.46 and the cached run's generation config drifts +0.04pp (the v4 and
+# s44 caches show the same offset); no greedy predictions were cached, so
+# the der_greedy (29.0) clean row is not derivable.
+S43_CACHE = {
+    "file": "s43-beam4-predcache.jsonl",
+    "sha256": "7777d0b0301322e232f40cebef9f52199d0167d5fc31c0b61ca932666139bd12",
+    "rows": 5095,
+}
 
 # Counts the issue #612 portfolio audit recorded for
 # `heb-crown-test-vs-train` (audit.json sha256 463c8f53...); asserted so a
@@ -383,6 +394,63 @@ def s46_subset_effect(
     }
 
 
+def pred_cache_subset_effect(
+    cache_path: Path, legacy_texts: list[str], scan: dict
+) -> dict:
+    """Informational beam-4 clean-subset row from a saved prediction cache.
+
+    ``cache_path`` is a JSONL of {"pred": ...} in the legacy split's eval
+    order; the predictions are scored with the crown ``seq2seq_der``
+    against the split's gold lines (``legacy_texts``).
+    """
+    from eval_heb_clean_subset import seq2seq_der  # sibling script, pinned metric
+
+    entries = [
+        json.loads(line)
+        for line in cache_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    if len(entries) != len(legacy_texts):
+        raise SystemExit(
+            f"pred cache rows {len(entries)} != legacy split rows {len(legacy_texts)}"
+        )
+    rows: list[tuple[float, int]] = []
+    for entry, gold in zip(entries, legacy_texts):
+        d, n = seq2seq_der(str(entry["pred"]).strip(), gold)
+        rows.append((d * n, n))
+    exact = set(scan["exact"]["row_indices"])
+    window = set(scan["window"]["row_indices"])
+    free = set(scan["overlap_free_row_indices"])
+    exact_free = set(scan["clean_exact_row_indices"])
+
+    def agg(indices: set[int]) -> dict:
+        wrong = 0.0
+        positions = 0
+        for i in sorted(indices):
+            w, n = rows[i]
+            wrong += w
+            positions += n
+        return {
+            "rows": len(indices),
+            "positions": positions,
+            "der_pct": round(100.0 * wrong / positions, 4) if positions else None,
+        }
+
+    all_rows = set(range(len(entries)))
+    return {
+        "model": "heb-vocalized-1.0",
+        "metric": "der_beam4 (beam=4 cached predictions; seq2seq_der, corpus-level; informational)",
+        "full": agg(all_rows),
+        "excluded_exact_rows": agg(exact),
+        "excluded_window_only_rows": agg(window - exact),
+        "clean_exact": agg(exact_free),
+        "overlap_free": agg(free),
+        "rows_exact_hit": len(exact),
+        "rows_window_hit": len(window),
+        "rows_both": len(exact & window),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=Path("/data-hebrew"))
@@ -561,6 +629,7 @@ def main(argv: list[str] | None = None) -> int:
     # ---- legacy eval splits (counts only) ------------------------------
     if args.legacy_dir is not None and args.legacy_dir.is_dir():
         legacy_out: dict = {"splits": {}}
+        legacy_scans: dict[str, tuple[list[str], dict]] = {}
         crown_exact_keys = {
             normalize_row(test_src[i])[0] for i in scan["exact"]["row_indices"]
         }
@@ -582,6 +651,7 @@ def main(argv: list[str] | None = None) -> int:
             elif len(texts) != spec["rows"]:
                 raise SystemExit(f"{name} rows {len(texts)} != {spec['rows']}")
             lscan = scan_overlap(texts, train_src)
+            legacy_scans[name] = (texts, lscan)
             keys = {normalize_row(t)[0] for t in texts}
             legacy_out["splits"][name] = {
                 "file": spec["file"],
@@ -623,8 +693,18 @@ def main(argv: list[str] | None = None) -> int:
             got_sha = sha256_file(s46_path)
             if got_sha != S46_PROGRESS["sha256"]:
                 raise SystemExit(f"s46 progress sha256 mismatch: {got_sha}")
-            legacy_texts = legacy_eval_texts(LEGACY_SPLITS["legacy-5095"], args.legacy_dir / LEGACY_SPLITS["legacy-5095"]["file"])
-            lscan = scan_overlap(legacy_texts, train_src)
+            legacy_texts, lscan = legacy_scans.get(
+                "legacy-5095",
+                (
+                    legacy_eval_texts(
+                        LEGACY_SPLITS["legacy-5095"],
+                        args.legacy_dir / LEGACY_SPLITS["legacy-5095"]["file"],
+                    ),
+                    None,
+                ),
+            )
+            if lscan is None:
+                lscan = scan_overlap(legacy_texts, train_src)
             legacy_out["s46_greedy_subset_effect"] = s46_subset_effect(
                 s46_path, legacy_texts, lscan
             )
@@ -636,6 +716,35 @@ def main(argv: list[str] | None = None) -> int:
                 legacy_out["s46_greedy_subset_effect"]["clean_exact"]["der_pct"],
                 "overlap-free",
                 legacy_out["s46_greedy_subset_effect"]["overlap_free"]["der_pct"],
+            )
+        s43_path = args.legacy_dir / S43_CACHE["file"]
+        if s43_path.exists():
+            got_sha = sha256_file(s43_path)
+            if got_sha != S43_CACHE["sha256"]:
+                raise SystemExit(f"s43 cache sha256 mismatch: {got_sha}")
+            legacy_texts, lscan = legacy_scans.get(
+                "legacy-5095",
+                (
+                    legacy_eval_texts(
+                        LEGACY_SPLITS["legacy-5095"],
+                        args.legacy_dir / LEGACY_SPLITS["legacy-5095"]["file"],
+                    ),
+                    None,
+                ),
+            )
+            if lscan is None:
+                lscan = scan_overlap(legacy_texts, train_src)
+            legacy_out["s43_beam4_subset_effect"] = pred_cache_subset_effect(
+                s43_path, legacy_texts, lscan
+            )
+            log(
+                "s43 beam-4 (informational)",
+                "full DER",
+                legacy_out["s43_beam4_subset_effect"]["full"]["der_pct"],
+                "clean-exact",
+                legacy_out["s43_beam4_subset_effect"]["clean_exact"]["der_pct"],
+                "overlap-free",
+                legacy_out["s43_beam4_subset_effect"]["overlap_free"]["der_pct"],
             )
         (out_dir / "legacy-eval-overlap.json").write_text(
             json.dumps(legacy_out, indent=2) + "\n", encoding="utf-8"
