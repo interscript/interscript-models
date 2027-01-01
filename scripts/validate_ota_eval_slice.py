@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validator for the Ottoman Turkish vocalization eval slice (WO96 · SOTA-2027 R2).
+"""Validator for the Ottoman Turkish vocalization eval slice (WO96 · 2027 R2).
 
 Usage:
     python3 scripts/validate_ota_eval_slice.py <slice.jsonl>

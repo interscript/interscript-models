@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validator for the Pashto vocalization eval slice (WO98 · SOTA-2027 R4).
+"""Validator for the Pashto vocalization eval slice (WO98 · 2027 R4).
 
 Usage:
     python3 scripts/validate_pashto_eval_slice.py <slice.jsonl>

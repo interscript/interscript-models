@@ -1,4 +1,4 @@
-# Ottoman Turkish vocalization eval slice — annotation guidelines (WO96 · SOTA-2027 R2)
+# Ottoman Turkish vocalization eval slice — annotation guidelines (WO96 · 2027 R2)
 
 The human-vocalized gold eval for Ottoman Turkish vocalization: the
 prerequisite for any `ota-vocalized` model (ROADMAP-2027 R2). The WO96

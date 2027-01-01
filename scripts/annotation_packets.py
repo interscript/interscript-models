@@ -103,7 +103,7 @@ class CorpusSpec:
 CORPORA: dict[str, CorpusSpec] = {
     "ota": CorpusSpec(
         key="ota",
-        title="Ottoman Turkish vocalization eval slice (WO96 / SOTA-2027 R2)",
+        title="Ottoman Turkish vocalization eval slice (WO96 / 2027 R2)",
         seed_rel="corpora/ota-eval-slice/seed-candidates.jsonl",
         guidelines_rel="docs/annotation/ota-eval-slice-guidelines.md",
         metadata_fields=("era", "register"),
@@ -115,7 +115,7 @@ CORPORA: dict[str, CorpusSpec] = {
     ),
     "pashto": CorpusSpec(
         key="pashto",
-        title="Pashto vocalization eval slice (WO98 / SOTA-2027 R4)",
+        title="Pashto vocalization eval slice (WO98 / 2027 R4)",
         seed_rel="corpora/pashto-eval-slice/seed-candidates.jsonl",
         guidelines_rel="docs/annotation/pashto-eval-slice-guidelines.md",
         metadata_fields=("dialect", "register"),

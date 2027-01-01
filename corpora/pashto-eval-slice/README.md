@@ -1,4 +1,4 @@
-# pashto-eval-slice — seed candidates (WO98 · SOTA-2027 R4)
+# pashto-eval-slice — seed candidates (WO98 · 2027 R4)
 
 `seed-candidates.jsonl` — 500 undiacritized Pashto sentences from
 Mozilla Common Voice Pashto (CC0; the `SherwinDesouza/pashto-common-voice-20`

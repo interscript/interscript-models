@@ -1,4 +1,4 @@
-# Pashto vocalization eval slice — annotation guidelines (WO98 · SOTA-2027 R4)
+# Pashto vocalization eval slice — annotation guidelines (WO98 · 2027 R4)
 
 The human-annotated gold eval for Pashto vocalization (diacritization):
 the prerequisite for any `pus-vocalized` model (ROADMAP-2027 R4,

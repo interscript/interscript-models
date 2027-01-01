@@ -953,7 +953,7 @@ Four findings enter the record:
   Arabic morphological-generation instances (CamelMorph MSA). The
   concrete teacher-side data lever for the next teacher rung
   (TODO.sota-2026/01); also confirms the field's morphology work
-  targets LLM evaluation rather than text-diacritization SOTA.
+  targets LLM evaluation rather than leading text-diacritization results.
 
 ## Student-side lever family closed; seed-variance caveat recorded (2026-10-01)
 
@@ -1052,9 +1052,9 @@ conditioning is). Architecture: ByT5-small encoder + diacritic-plane
 embedding + per-position haraqat classification; Mask-Predict
 self-conditioning; one ONNX graph, host-side K-pass loop, no KV
 cache. Morph DER 2.2149. Teacher-tier phase (ByT5-large encoder,
-run-019) attacks the 2.2864 SOTA-dedicated gate next.
+run-019) attacks the 2.2864 top-tier gate next.
 
-## run-019 plane-large — 3.0078: beats Gemini-Flash, SOTA gate open at 1 epoch (2026-10-04)
+## run-019 plane-large — 3.0078: beats Gemini-Flash, top-tier gate open at 1 epoch (2026-10-04)
 
 ByT5-LARGE plane encoder (~1.3B), 551k units, 1 epoch, K=2: full-set
 Total DER **3.0078** / Morph 1.8486. The teacher gate (r7 2.2864) not
@@ -1080,7 +1080,7 @@ supervision source. A full-corpus teacher labeling pass (~15-20h GPU)
 is the conditional distill follow-up, only if the epoch-2 arm falls
 short of the 2.2864 gate.
 
-## run-019 epoch-2 — 2.7397: second epoch closes a third of the gap, SOTA gate still open (2026-10-05)
+## run-019 epoch-2 — 2.7397: second epoch closes a third of the gap, top-tier gate still open (2026-10-05)
 
 The epoch-2 extension of plane-large scores full-set **Total DER
 2.7397 / Morph 1.6717 / Total WER 8.6083** — down from 3.0078/1.8486
@@ -1353,7 +1353,7 @@ register silver buys OOD and costs ID, monotonically, everywhere
 measured. Stageable candidate: ara-diac-plane-news-1.0 (4.40 ID still
 beats the old small-tier rung 4.57; OOD −3.14) — owner decision.
 
-## SOTA verdict wave 4 — OOD crown 10.13; capacity closed on Arabic too; audio alignment GO (2026-10-09)
+## Top-tier verdict wave 4 — OOD crown 10.13; capacity closed on Arabic too; audio alignment GO (2026-10-09)
 
 **run-029 (news specialist, register-pure, 900K QCRI silver units,
 2ep)**: WikiNews-2024 multiref **10.13 / 8.98** (r8b: 11.03/9.24; r7
@@ -2004,7 +2004,7 @@ sample noise). First parity attempt crashed (numpy broadcast: assigning
 (L+1,) np.append into an (L,) row view of the growing decoder input) —
 fixed with a vectorized column append; parity-only job relaunched.
 
-WO39-41 WAVE (2026-10-14, "SOTA everywhere" sweep of untried levers):
+WO39-41 WAVE (2026-10-14, sweep of untried levers):
 - WO39 stage-1 relabel LAUNCHED on l4x1 (a100 decontention): 300K QCRI
   rows × 3 arms, chunk-resume added (completed_lines truncation logic,
   9 tests green — catches partial trailing lines from killed jobs).
@@ -2617,7 +2617,7 @@ bridge MSE 2.41).
 - **The strict teacher+0.5pp gate remains FAILED — explicit
   statement:** student 3.7260 vs gate 2.7082 (teacher in-run 2.2082,
   reproduction ✓; paired Δ vs teacher +1.52pp [1.39, 1.65], p=1.0).
-  No crossing; the r7 teacher-tier SOTA claim (2.2864) is untouched.
+  No crossing; the r7 teacher-tier leading claim (2.2864) is untouched.
   The student-tier frontier moves; the teacher tier does not.
 - Single explicit seed (2) as labelled in the pre-registration; the
   seed axis for the 6ep point is unmeasured (the 3-of-3 replication
@@ -3577,7 +3577,7 @@ tokens are excluded with them; no audio/spoken-norm claim.
 ## WO20u Thai syllable-boundary conditioning probe — input markers: GATE PASS (narrow) (2026-12-31)
 
 Input-side syllable-boundary conditioning probe for the Thai lexicon
-lane (issue #581; SOTA-2027 landscape §2.7/§3.4, `TODO.sota/105`).
+lane (issue #581; 2027 landscape §2.7/§3.4, `TODO.sota/105`).
 Plan of record: `interscript-train` branch `wo20u-thai-syllable`,
 `scripts/wo20u-thai-syllable/README.md`, pre-registered at commit
 `c886c94` before the full launch.
@@ -3651,7 +3651,7 @@ syllables total 222,658 train / 3,790 dev / 7,355 test vs gold
 First protocol-matched measurement of the shipped Hebrew vocalization
 artifacts on the two published external Hebrew test sets (issue #578,
 WO70 B9; resolves the "not comparable" Hebrew rows of the WO105
-SOTA-2027 landscape scan). Inference only — no new data, no retraining.
+2027 landscape scan). Inference only — no new data, no retraining.
 The external gold is pinned and both evaluators are vendored as tested
 harnesses in this repo (`src/harness/nakdimon.py`,
 `src/harness/milim.py`) with their benchmarks
@@ -3831,7 +3831,7 @@ confirmed as the lever.
 
 **Follow-up scope (not launched here; WO70 ledger).** (i) Diacritization
 data/research: re-baseline B2's target on the external protocol (owner
-decision — the current "beats published SOTA" wording was written against
+decision — the current "beats published best" wording was written against
 the self-protocol); mine additional Hebrew gold (WO48b Wikisource dump
 pending), and run open external baselines (Dicta-LM 3.0,
 `dictabert-large-char-menaked`) on this same harness as anchors. Capacity
@@ -3851,7 +3851,7 @@ Hebrew releases.
   (2024) re-ran the systems (Dicta 98.94/98.23/95.83/95.93; Nakdimon
   97.37/95.41/87.21/89.32) and DiViRit's Table 1 mixes the two sources
   (Dicta from MenakBERT, Nakdimon from the 2022 paper). Cite the source
-  column, not a single "SOTA" row.
+  column, not a single "best" row.
 - Our rows are the shipped artifacts under their own decode protocols
   (window sizes, K-pass greedy) — not an architecture-controlled
   comparison, and not a re-run of our training recipe on the external
@@ -3970,7 +3970,7 @@ num_beams=1, max_input_length=256, max_new_tokens=256. Provenance: HF job
 
 First protocol-matched measurement of the shipped Persian G2P artifact on
 the published SentenceBench benchmark (issue #588, WO70 B9; closes the
-Persian G2P PER row of the WO105 SOTA-2027 scan). Inference only — the
+Persian G2P PER row of the WO105 2027 scan). Inference only — the
 shipped artifact is decoded as-is; nothing re-tuned.
 
 **Protocol (pinned, tested, in this repo).** Gold:
@@ -4215,7 +4215,7 @@ comments, 2026-12-31). No acquisition attempted in this B9 round.
 ## WO70 B9 — Thai G2P external protocol: PyThaiNLP thai-g2p-v4 rows for tha-phonemic-1.0 (2027-01-01)
 
 First external-benchmark measurement for the shipped Thai G2P artifact
-(issue #588, WO70 B9; closes the Thai row of the WO105 SOTA-2027 scan).
+(issue #588, WO70 B9; closes the Thai row of the WO105 2027 scan).
 Inference only — the shipped artifact is decoded as-is; nothing re-tuned.
 
 **External split availability.**
