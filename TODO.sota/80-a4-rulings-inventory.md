@@ -1,11 +1,12 @@
 # WO80 — A4 stage 1: the ISC semantic rulings inventory
 
-Status: **INVENTORY RULED — §15 items 1–5 FIXED** (2027-01-01
-cross-runtime sync: interscript-ruby#932, interscript-ts#202; 2027-01-01
-semantics-fix follow-up: interscript-ruby#933, interscript-ts#203,
-interscript-rs#106); item 6 (ML provisioning cross-runtime) has ruling
-options drafted for the owner decision (models#613, `docs/IS-1-v2.md`
-§15 "Item 6 — ruling options"); item 7 D2 publication pack assembled
+Status: **INVENTORY RULED — §15 items 1–6 CLOSED** (items 1–3 fixed in
+the 2027-01-01 cross-runtime sync: interscript-ruby#932,
+interscript-ts#202; items 4–5 fixed in the 2027-01-01 semantics-fix
+follow-up: interscript-ruby#933, interscript-ts#203, interscript-rs#106;
+item 6 resolved by the owner ruling of 2027-01-01, Option B, folded into
+`docs/IS-1-v2.md` §12 R12.6 / §14, with the two TS audit divergences
+fixed in interscript-ts#206); item 7 D2 publication pack assembled
 (models#614, `docs/IS-1-v2-publication-pack.md`; tag/version
 owner-held). All ten points below are ruled and anchored; the
 remaining divergences found by the audit are frozen in
@@ -16,11 +17,12 @@ The earlier open list of this file is closed:
   ruby#926, models#566 SPEC.md §6); pinned by
   `spec/interscript/ml/rababa_model_id_spec.rb` (5 examples),
   `spec/stdlib_functions_spec.rb` and the `semantics_spec.rb`
-  provisioning vector. Cross-runtime provisioning (sync vs async) is
-  an OPEN owner/runtime decision, not an unruled surface; the options
-  (A — unify on one contract; B — keep Ruby's sync contract + named
-  per-runtime errors normative) and a recommendation are drafted in
-  `docs/IS-1-v2.md` §15 item 6 (models#613).
+  provisioning vector. Cross-runtime provisioning is ruled: the owner
+  approved **Option B** on 2027-01-01 (models#613) — keep Ruby's sync
+  provisioning contract + named per-runtime errors as normative, with
+  the R12.3 resolution order normative whenever an ML call executes
+  (`docs/IS-1-v2.md` §12 R12.6, §14). The two TS audit divergences are
+  fixed in interscript-ts#206.
 - **point 8 (aliases)** — local aliases ruled in batch 5 (#823:
   `tst-alias-1`, `tst-alias-2`); dependency/imported aliases ruled by
   the closure audit (`tst-alias-imp-1`, `tst-alias-qual-1`,
@@ -50,7 +52,7 @@ dependency alias scoping, reverse/strip/swapcase Ruby DSL directives;
 | 1 | stage composition | stages.rb:74-82 | interpreter.rb:177-285 | RULED | tst-long-1, tst-tie-1 |
 | 2 | parallel rule priority + `separator` | stages.rb:79-90 | interpreter.rb:180+, 295-296 | RULED | tst-long-1, tst-tie-1, tst-sep-1, tst-sep-2 |
 | 3 | run (stage composition across dependencies) | stages.rb:162-167 | interpreter.rb:297-336 | RULED | tst-run-1, tst-run-local-1; run_cycle_spec.rb |
-| 4 | funcall (`rababa` + kwargs) / ML adapter | stages.rb:109-112 | stdlib/functions.rb:66-69; functions/rababa_adapter.rb:38-100 | RULED on ISC surface; cross-runtime provisioning options drafted (§15 item 6, models#613) | tst-fn-3; provisioning vector; rababa_model_id_spec.rb (5); stdlib_functions_spec.rb |
+| 4 | funcall (`rababa` + kwargs) / ML adapter | stages.rb:109-112 | stdlib/functions.rb:66-69; functions/rababa_adapter.rb:38-100 | RULED on ISC surface; cross-runtime provisioning RULED Option B (2027-01-01, §12 R12.6; models#613; ts#206) | tst-fn-3; provisioning vector; rababa_model_id_spec.rb (5); stdlib_functions_spec.rb |
 | 5 | item algebra: any / classes / ranges / alternation | items.rb:13-114 | interpreter.rb:354-440 | RULED (no alternation operator) | tst-item-1, tst-item-2 |
 | 6 | maybe + capture + ref composition | items.rb:28-34, 72-83, 110-114 | interpreter.rb:392-421 | RULED | tst-maybe-2, tst-capseq-2, tst-item-3, tst-cappar-1, tst-cappar-2 |
 | 7 | boundary / word guards + casing interaction | items.rb:41-51 | interpreter.rb:338-352 | RULED: contexts + R7.2/R7.3 boundary synonyms (2027-01-01, ruby#933, ts#203, rs#106) | tst-before-2, tst-after-2, tst-notbefore-1, tst-notafter-1, tst-item-4, tst-wb-seq, tst-nb-seq, tst-wb-par, tst-nb-par |
@@ -112,6 +114,22 @@ dependency alias scoping, reverse/strip/swapcase Ruby DSL directives;
   `tst-nb-seq`, `tst-wb-par`, `tst-nb-par` (plus `tst-boundary-seq`,
   `tst-nwb-seq`). No grammar change.
 
+## Ruling closed by the owner ruling (2027-01-01)
+
+- **ML provisioning cross-runtime (§15 item 6, R12.6)** — owner-approved
+  **Option B** (models#613; ruling the recommendation drafted in
+  models#617): IS-1 v2 keeps the Ruby synchronous provisioning contract
+  and the named per-runtime errors as normative, with the R12.3
+  resolution order normative whenever an ML call executes; the
+  execution surface is each runtime's own choice (Ruby sync
+  `transliterate`; TS async `transliterateAsync`; Python subtree
+  host-mounted; Rust native `ml` sync; ML-less builds raise a named
+  unsupported error). Normative text folded into `docs/IS-1-v2.md` §12
+  R12.6 and §14. Fixes in interscript-ts#206: a bare `rababa` on
+  `transliterateAsync` raises `MapLogicError: rababa requires config:`
+  (R12.2, no `"200"` default); the wasm boundary maps the rs
+  `Unsupported` to `UnsupportedOperationError` (not `IscLoadError`).
+
 ## Method per point
 1. Write the empirical test against the ruby interpreter (the reference
    runtime).
@@ -123,7 +141,9 @@ dependency alias scoping, reverse/strip/swapcase Ruby DSL directives;
    recorded the result in `docs/IS-1-v2.md` §14; every divergence is an
    OPEN item in §15 (not forced into the normative text). The
    2027-01-01 sync closed items 1–3 and re-measured §14; the
-   2027-01-01 semantics-fix follow-up closed items 4–5.
+   2027-01-01 semantics-fix follow-up closed items 4–5; the
+   2027-01-01 owner ruling closed item 6 (Option B) and item 6's two
+   TS divergences were fixed in interscript-ts#206.
 
 ## Empirical gate (2027-01-01)
 
@@ -139,18 +159,17 @@ dependency alias scoping, reverse/strip/swapcase Ruby DSL directives;
   tests passed; `tsc`, eslint, prettier clean.
 - interscript-py: aliases/parser/executor/constraints/reverse/wf1/
   grammar_source specs green.
+- interscript-ts (item 6 fixes, interscript-ts#206; fresh worktree on
+  origin/main `dbf5a5d`): `vitest run test/engine/wasm-engine.test.ts
+  test/ml/rababa.test.ts` → 64 passed; full `vitest run` → 47 files
+  passed, 3 skipped (`test/cli.test.ts` 13/13 after `npm run build`);
+  `tsc --noEmit`, eslint and prettier clean.
 
-## Remaining open (cross-runtime — `docs/IS-1-v2.md` §15)
+## Remaining open (`docs/IS-1-v2.md` §15)
 
-6. ML provisioning cross-runtime (sync vs async) — **owner/runtime
-   decision**. Options (A — unify on one contract, A1 sync-everywhere /
-   A2 runtime-declared surface; B — keep Ruby's sync contract + named
-   per-runtime errors as normative), current per-runtime behaviour and
-   a recommendation (Option B) are drafted in `docs/IS-1-v2.md` §15
-   "Item 6 — ruling options" (models#613). Not normative until ruled;
-   no runtime behaviour changes.
 7. D2 release tag/artifacts/citation — **owner-held** (WO74). The
    pre-publication pack (`docs/IS-1-v2-publication-pack.md`, models#614)
    carries the §15 status snapshot, WO61 certification-kit inventory,
    draft citation block, checklist and link/test verification notes; it
-   chooses no version or tag.
+   chooses no version or tag. Items 1–6 are closed (item 6 by the owner
+   ruling of 2027-01-01, Option B).

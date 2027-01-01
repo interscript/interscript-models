@@ -1,15 +1,17 @@
 # IS-1 v2 — D2 publication pack (owner-held tag/version)
 
 Status: **PREPARED FOR OWNER DECISION** — assembled for
-interscript-models#614 (WO74/D2). This pack prepares the publication
+interscript-models#614 (WO74/D2); updated 2027-01-01 after the owner
+ruled §15 item 6 (Option B, #613). This pack prepares the publication
 inputs and chooses **no version number and no tag**: the exact
 version, tag, PDF/HTML artifacts and citation placement are
 owner-held. The normative text is `docs/IS-1-v2.md` (DRAFT v2).
 
 ## 1. §15 status snapshot
 
-All five engineering items are fixed and merged; item 6 is the open
-owner/runtime ruling; item 7 is this publication gate.
+All six engineering items are fixed (items 1–5 merged; item 6 resolved
+by the owner ruling of 2027-01-01, Option B); item 7 is this
+publication gate.
 
 | item | subject | status | merged PRs |
 |---|---|---|---|
@@ -18,7 +20,7 @@ owner/runtime ruling; item 7 is this publication gate.
 | 3 | `reverse` / `strip` / `swapcase` stage directives | FIXED | models#607, interscript-ruby#932 |
 | 4 | `to` fn literal inside a parallel block (R10.2) | FIXED | models#608, interscript-ruby#933, interscript-ts#203, interscript-rs#106 |
 | 5 | `word_boundary` / `non_boundary` primitives (R7.2/R7.3) | FIXED | models#608, interscript-ruby#933, interscript-ts#203, interscript-rs#106 |
-| 6 | ML adapter provisioning cross-runtime | OPEN — owner/runtime ruling | options drafted in `docs/IS-1-v2.md` §15 "Item 6 — ruling options" (models#613); no code change |
+| 6 | ML adapter provisioning cross-runtime | RESOLVED — owner-approved 2027-01-01, Option B (normative §12 R12.6 / §14); TS divergences fixed in interscript-ts#206 | models#644 (ruling), interscript-ts#206 |
 | 7 | Publication (WO74/D2) | OPEN — this pack | this document; tag, artifacts and citation owner-held |
 
 Notes:
@@ -27,12 +29,19 @@ Notes:
   2027-01-01 cross-runtime sync in `docs/IS-1-v2.md` §15 and §14.
 - Items 4–5 were merged 2026-12-31 UTC and recorded as the 2027-01-01
   semantics-fix follow-up in §15 and §14.
-- Item 6 remains **not normative until the owner rules**. The ruling
-  options (Option A — one cross-runtime provisioning contract,
-  variants A1 sync-everywhere / A2 runtime-declared surface; Option B —
-  keep Ruby's sync contract + named per-runtime errors as normative)
-  and a recommendation (Option B) are in `docs/IS-1-v2.md` §15. No
-  runtime behaviour changes with the draft.
+- Item 6 was ruled **Option B** by the owner on 2027-01-01 (#613): the
+  Ruby synchronous provisioning contract and the named per-runtime
+  errors are normative, with the R12.3 resolution order normative
+  whenever an ML call executes. The ruling is folded into §12 (R12.6),
+  §14 and §15 item 6. The two audit divergences are fixed in
+  interscript-ts#206: a bare `rababa` on `transliterateAsync` raises
+  `MapLogicError: rababa requires config:` (no `"200"` default), and
+  the wasm boundary maps the rs `Unsupported` to
+  `UnsupportedOperationError` (not `IscLoadError`). The Python
+  subtree's host-mounted handler and missing built-in `rababa` config
+  resolution are recorded as a per-runtime limit under Option B.
+- Item 7 (this pack) is the only remaining gate; the tag, release
+  artifacts and citation are owner-held and not created here.
 
 ## 2. Certification-kit inventory (WO61 A5)
 
@@ -100,9 +109,11 @@ WO61 status is **PARTIAL** (`TODO.sota/61-a5-certification-kit.md`).
   the table (or point at the directory) before citing the kit.
 - `tools/certify.py` L3 always prints `pass: null` (caller-supplied);
   no repo test drives `tools/certify.py`.
-- If §15 item 6 is ruled Option A2, the WO61 report schema needs an
-  ML-surface field (sync / async / mounted / unsupported) and a
-  provisioning vector set per declared surface.
+- If a future revision adopts an Option A2-style unification (one
+  contract with a runtime-declared ML surface), the WO61 report schema
+  needs an ML-surface field (sync / async / mounted / unsupported) and
+  a provisioning vector set per declared surface. Not required under
+  the Option B ruling.
 
 ## 3. Citation block (draft — owner inserts after tagging)
 
@@ -142,9 +153,9 @@ DRAFT):
 
 ### Owner decisions (blocking)
 
-- [ ] Rule §15 item 6: Option A (A1 or A2) or Option B; then fold the
-      chosen wording into `docs/IS-1-v2.md` §12 and §14 and close
-      item 6.
+- [x] Rule §15 item 6: **resolved 2027-01-01 as Option B**
+      (owner-approved). Folded into `docs/IS-1-v2.md` §12 (R12.6) and
+      §14; §15 item 6 closed.
 - [ ] Set the exact version string and git tag (owner-held; WO74
       records `v2.0` as its working candidate — this pack picks none).
 - [ ] Set the release year/date used in the citation.
@@ -158,7 +169,8 @@ DRAFT):
 ### Engineering checks before the tag
 
 - [x] §15 items 1–5 merged (see §1 PR table; PR states verified
-      merged).
+      merged); item 6 resolved (owner ruling 2027-01-01, Option B) and
+      its two TS divergences fixed in interscript-ts#206.
 - [x] Repository tests: `PYTHONPATH=src python -m pytest tests/` →
       **322 passed, 10 skipped** (skips are environment-gated: torch ×2,
       pyarabic ×2, MILIM/Nakdimon/SentenceBench ×2/Thai ×2 external
@@ -166,9 +178,10 @@ DRAFT):
 - [x] Link targets verified (see §5).
 - [x] Golden capture counts recomputed (16,322 rows / 453 maps); model
       conformance vectors counted (12 files / 4,964 rows).
-- [ ] If Option A is ruled: runtime PRs for the unified contract (TS
-      async bare-`rababa`, Python subtree provisioning, Rust slice
-      declaration), plus §12/§14 text and the per-surface vectors.
+- [x] Item 6 Option B: normative text folded into §12 R12.6 and §14;
+      TS divergences fixed in interscript-ts#206 (bare `rababa`
+      `MapLogicError`; wasm `Unsupported` → `UnsupportedOperationError`).
+      No Option A follow-ups required.
 - [ ] Refresh `conformance/CONFORMANCE.md` "What ships here" (12
       vector files; see §2.3).
 - [ ] Reconcile the site ISC page wording ("22 frozen rulings") with
@@ -176,14 +189,13 @@ DRAFT):
       publishing the spec page citation.
 - [ ] Optional doc hygiene in this repo (non-blocking for the spec
       text): README `index-v12` references predate the current index
-      line; `TODO.sota/60-a4-is1-semantics.md` still says "5
-      cross-runtime items open" (this PR updates
-      `TODO.sota/74-d2-spec-release.md` and
-      `TODO.sota/80-a4-rulings-inventory.md`).
+      line. (`TODO.sota/60-a4-is1-semantics.md`, `TODO.sota/74` and
+      `TODO.sota/80` are updated to items 1–6 closed.)
 
 ### Suggested release sequence (owner-run)
 
-1. Rule item 6; merge the ruling into §12/§14 (and §15 item 6 closed).
+1. (Done 2027-01-01) Item 6 ruled Option B; ruling merged into §12/§14
+   and §15 item 6 closed.
 2. Merge this documentation PR; confirm `docs/IS-1-v2.md` on `main` is
    final.
 3. Create and push the spec release tag (owner only; no tag is created
@@ -216,6 +228,10 @@ native/wasm-engine runtime without the ISC Python subtree).
   2026-12-31T13:53:14Z; interscript-ruby#926 merged
   2026-12-30T08:04:35Z; interscript-models#566 merged
   2026-12-30T06:55:39Z.
+- Item 6 ruling (2027-01-01): owner-approved Option B on
+  interscript-models#613; interscript-ts#206 opened for the two TS
+  divergence fixes (bare `rababa` `MapLogicError`; wasm `Unsupported`
+  → `UnsupportedOperationError`).
 
 ### Link targets
 
@@ -259,4 +275,10 @@ this pack adds `docs/IS-1-v2-publication-pack.md`.
   repository modified) confirmed the per-runtime behaviour recorded in
   `docs/IS-1-v2.md` §15 item 6, including the TS async bare-`rababa`
   default-to-`"200"` divergence and the wasm `Unsupported` →
-  `IscLoadError` mapping at execution.
+  `IscLoadError` mapping at execution. Both were fixed in
+  interscript-ts#206 after the Option B ruling: verified in a fresh
+  interscript-ts worktree on origin/main `dbf5a5d` with `npx vitest
+  run test/engine/wasm-engine.test.ts test/ml/rababa.test.ts` (64
+  passed), full `npx vitest run` (47 files passed, 3 skipped;
+  `test/cli.test.ts` 13/13 after `npm run build`), `tsc --noEmit`,
+  eslint and prettier clean.
