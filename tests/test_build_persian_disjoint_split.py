@@ -23,6 +23,7 @@ def _split() -> dict[str, list[dict[str, str]]]:
         {"src": "free distinct", "tgt": "f r"},             # overlap-free
         {"src": "hello world", "tgt": "h e l o w r l d"},   # duplicate exact
         {"src": "caf\u00e9", "tgt": "k f"},                 # NFC exact hit
+        {"src": W40 + "Y", "tgt": "w y"},                   # same window hit
     ]
     train_rows = [
         {"src": "hello world", "tgt": "x"},
@@ -104,27 +105,27 @@ def test_classify_overlap_counts_and_sets() -> None:
     result = bds.classify_overlap(split["test"], split["train"])
     counts = result["counts"]
     assert counts == {
-        "test_rows": 5,
-        "test_unique_graphemes": 4,
+        "test_rows": 6,
+        "test_unique_graphemes": 5,
         "test_rows_with_duplicate_grapheme": 1,
         "exact_hit_rows": 3,
-        "exact_hit_rate": 0.6,
+        "exact_hit_rate": 0.5,
         "exact_hit_unique_graphemes": 2,
-        "grapheme_disjoint_rows": 2,
-        "grapheme_disjoint_rate": 0.4,
-        "window_hit_rows": 1,
-        "window_hit_rate": 0.2,
+        "grapheme_disjoint_rows": 3,
+        "grapheme_disjoint_rate": 0.5,
+        "window_hit_rows": 2,
+        "window_hit_rate": 0.333333,
         "window_hit_windows": 1,
-        "window_only_rows": 1,
-        "overlap_union_rows": 4,
+        "window_only_rows": 2,
+        "overlap_union_rows": 5,
         "overlap_free_rows": 1,
-        "overlap_free_rate": 0.2,
+        "overlap_free_rate": 0.166667,
     }
     sets = result["sets"]
     assert sets["exact_hits"] == {0, 3, 4}
-    assert sets["window_hits"] == {1}
-    assert sets["window_only"] == {1}
-    assert sets["grapheme_disjoint"] == {1, 2}
+    assert sets["window_hits"] == {1, 5}
+    assert sets["window_only"] == {1, 5}
+    assert sets["grapheme_disjoint"] == {1, 2, 5}
     assert sets["overlap_free"] == {2}
 
 
@@ -146,7 +147,7 @@ def test_build_from_split_writes_files_and_manifest(tmp_path: Path) -> None:
     expected = _expected_for(split)
     dst = tmp_path / "out"
     manifest = bds.build_from_split(
-        split, dst, pairs_after_filter=10, expected=expected,
+        split, dst, pairs_after_filter=11, expected=expected,
         generator="test-generator", generator_sha256="0" * 64,
         created_utc="2027-01-01T00:00:00+00:00", wall_s=0.5,
     )
@@ -159,21 +160,21 @@ def test_build_from_split_writes_files_and_manifest(tmp_path: Path) -> None:
     assert on_disk == manifest
     counts = manifest["counts"]
     assert counts["exact_hit_rows"] == 3
-    assert counts["grapheme_disjoint_rows"] == 2
+    assert counts["grapheme_disjoint_rows"] == 3
     assert counts["overlap_free_rows"] == 1
-    assert counts["window_only_rows"] == 1
+    assert counts["window_only_rows"] == 2
     assert manifest["files"]["test"]["sha256"] == expected["test_sha256"]
-    assert manifest["files"]["test"]["rows"] == 5
-    assert manifest["files"]["subsets"]["grapheme_disjoint"]["rows"] == 2
+    assert manifest["files"]["test"]["rows"] == 6
+    assert manifest["files"]["subsets"]["grapheme_disjoint"]["rows"] == 3
     assert manifest["files"]["subsets"]["overlap_free"]["rows"] == 1
     assert manifest["audit_cross_check"]["match"] is False
     assert manifest["corpus_text_logged"] is False
 
     disjoint_lines = (dst / bds.DISJOINT_FILE).read_text(
         encoding="utf-8").splitlines()
-    assert [json.loads(line)["i"] for line in disjoint_lines] == [1, 2]
+    assert [json.loads(line)["i"] for line in disjoint_lines] == [1, 2, 5]
     assert [json.loads(line)["src"] for line in disjoint_lines] == [
-        W40 + "X", "free distinct",
+        W40 + "X", "free distinct", W40 + "Y",
     ]
     overlapfree_lines = (dst / bds.OVERLAPFREE_FILE).read_text(
         encoding="utf-8").splitlines()
@@ -198,19 +199,19 @@ def test_build_from_split_aborts_before_writing_on_checks(tmp_path: Path) -> Non
     bad_count["exact_hit_rows"] = 99
     with pytest.raises(SystemExit):
         bds.build_from_split(split, tmp_path / "out-count",
-                             pairs_after_filter=10, expected=bad_count)
+                             pairs_after_filter=11, expected=bad_count)
     assert not (tmp_path / "out-count").exists()
 
     bad_sha = dict(expected)
     bad_sha["test_sha256"] = "0" * 64
     with pytest.raises(SystemExit):
         bds.build_from_split(split, tmp_path / "out-sha",
-                             pairs_after_filter=10, expected=bad_sha)
+                             pairs_after_filter=11, expected=bad_sha)
     assert not (tmp_path / "out-sha").exists()
 
     bad_pairs = dict(expected)
-    bad_pairs["pairs_after_filter"] = 11
+    bad_pairs["pairs_after_filter"] = 12
     with pytest.raises(SystemExit):
         bds.build_from_split(split, tmp_path / "out-pairs",
-                             pairs_after_filter=10, expected=bad_pairs)
+                             pairs_after_filter=11, expected=bad_pairs)
     assert not (tmp_path / "out-pairs").exists()

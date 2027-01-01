@@ -277,15 +277,16 @@ def classify_overlap(test_rows: list[dict], train_rows: list[dict]) -> dict:
 
     exact: set[int] = set()
     win: set[int] = set()
-    hit_windows = 0
+    eval_windows: set[str] = set()
     for idx, row in enumerate(test_rows):
         key = norm(row["src"])
         if key in train_keys:
             exact.add(idx)
-        row_hits = windows(row["src"]) & train_windows
-        if row_hits:
+        row_windows = windows(row["src"])
+        eval_windows |= row_windows
+        if row_windows & train_windows:
             win.add(idx)
-            hit_windows += len(row_hits)
+    hit_windows = len(eval_windows & train_windows)
 
     all_idx = set(range(len(test_rows)))
     window_only = win - exact
