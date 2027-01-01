@@ -265,6 +265,29 @@ def score(predictions: list[str], bench: list[BenchmarkRow]) -> dict:
     return out
 
 
+def restrict(
+    predictions: list[str], bench: list[BenchmarkRow], indices: list[int]
+) -> tuple[list[str], list[BenchmarkRow]]:
+    """Select the rows at `indices` (order preserved) as aligned (predictions, bench)."""
+    if len(predictions) != len(bench):
+        raise ValueError(f"predictions {len(predictions)} != benchmark {len(bench)}")
+    if any(not 0 <= i < len(bench) for i in indices):
+        raise ValueError(f"subset indices out of range for {len(bench)} rows")
+    return [predictions[i] for i in indices], [bench[i] for i in indices]
+
+
+def score_subset(
+    predictions: list[str], bench: list[BenchmarkRow], indices: list[int]
+) -> dict:
+    """SentenceBench protocol verdict over the row subset at `indices`.
+
+    Row selection only: the protocol functions (`per`, `homograph_accuracy`)
+    are the same ones `score` applies to the full benchmark.
+    """
+    sub_predictions, sub_bench = restrict(predictions, bench, indices)
+    return score(sub_predictions, sub_bench)
+
+
 def row_verdicts(predictions: list[str], bench: list[BenchmarkRow]) -> list[dict]:
     """Per-row scoring detail for the prediction file (index-aligned)."""
     rows = []

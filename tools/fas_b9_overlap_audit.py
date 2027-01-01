@@ -110,6 +110,57 @@ def windows(text: str, size: int = 40, stride: int = 20) -> set[str]:
     return {s[i : i + size] for i in range(0, max(0, len(s) - size + 1), stride)}
 
 
+def load_homorich(parquet: Path) -> tuple[dict[str, list[str]], list[dict[str, str]]]:
+    """Read the pinned HomoRich parquet.
+
+    Returns (full grapheme -> phoneme variants, split-eligible src/tgt pairs).
+    """
+    import pyarrow.parquet as pq
+
+    table = pq.read_table(parquet)
+    graphemes = table.column("Grapheme").to_pylist()
+    phonemes = table.column("Phoneme").to_pylist()
+    if table.num_rows != HOMORICH_ROWS:
+        raise SystemExit(f"HomoRich rows {table.num_rows} != {HOMORICH_ROWS}")
+    full: dict[str, list[str]] = collections.defaultdict(list)
+    pairs: list[dict[str, str]] = []
+    for g_raw, p_raw in zip(graphemes, phonemes, strict=True):
+        g = clean(g_raw) if g_raw else ""
+        p = clean(p_raw) if p_raw else ""
+        full[norm(g)].append(norm(p))
+        if not g or not p or len(g) < 2 or len(p) < 2:
+            continue
+        if len(g.encode("utf-8")) > 512 or len(p.encode("utf-8")) > 512:
+            continue
+        pairs.append({"src": g, "tgt": p})
+    return full, pairs
+
+
+def reproduce_split(
+    pairs: list[dict[str, str]],
+) -> dict[str, list[dict[str, str]]]:
+    """The convert_homorich.py seed-42 split: shuffle, 2% val, 2% test, rest train."""
+    rng = random.Random(SPLIT_SEED)
+    rng.shuffle(pairs)
+    n_val = int(len(pairs) * VAL_FRAC)
+    n_test = int(len(pairs) * TEST_FRAC)
+    val = pairs[:n_val]
+    test = pairs[n_val : n_val + n_test]
+    train = pairs[n_val + n_test :]
+    split = {"train": train, "val": val, "test": test}
+    split_sizes = {k: len(v) for k, v in split.items()}
+    if split_sizes != SPLIT_ROW_COUNTS:
+        raise SystemExit(f"split reproduce failed: {split_sizes} != {SPLIT_ROW_COUNTS}")
+    return split
+
+
+def split_map(rows: list[dict[str, str]]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = collections.defaultdict(list)
+    for r in rows:
+        out[norm(r["src"])].append(norm(r["tgt"]))
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--homorich-parquet", type=Path, default=None)
@@ -130,45 +181,9 @@ def main() -> int:
     if sha256_file(parquet) != HOMORICH_PARQUET_SHA256:
         raise SystemExit("HomoRich parquet sha256 mismatch")
 
-    import pyarrow.parquet as pq
-
-    table = pq.read_table(parquet)
-    graphemes = table.column("Grapheme").to_pylist()
-    phonemes = table.column("Phoneme").to_pylist()
-    if table.num_rows != HOMORICH_ROWS:
-        raise SystemExit(f"HomoRich rows {table.num_rows} != {HOMORICH_ROWS}")
-
-    # Full-corpus grapheme -> phoneme variants (normalized lookup only).
-    full: dict[str, list[str]] = collections.defaultdict(list)
-    pairs: list[dict[str, str]] = []
-    for g_raw, p_raw in zip(graphemes, phonemes, strict=True):
-        g = clean(g_raw) if g_raw else ""
-        p = clean(p_raw) if p_raw else ""
-        full[norm(g)].append(norm(p))
-        if not g or not p or len(g) < 2 or len(p) < 2:
-            continue
-        if len(g.encode("utf-8")) > 512 or len(p.encode("utf-8")) > 512:
-            continue
-        pairs.append({"src": g, "tgt": p})
-
-    rng = random.Random(SPLIT_SEED)
-    rng.shuffle(pairs)
-    n_val = int(len(pairs) * VAL_FRAC)
-    n_test = int(len(pairs) * TEST_FRAC)
-    val = pairs[:n_val]
-    test = pairs[n_val : n_val + n_test]
-    train = pairs[n_val + n_test :]
-    split = {"train": train, "val": val, "test": test}
+    full, pairs = load_homorich(parquet)
+    split = reproduce_split(pairs)
     split_sizes = {k: len(v) for k, v in split.items()}
-    if split_sizes != SPLIT_ROW_COUNTS:
-        raise SystemExit(f"split reproduce failed: {split_sizes} != {SPLIT_ROW_COUNTS}")
-
-    def split_map(rows: list[dict[str, str]]) -> dict[str, list[str]]:
-        out: dict[str, list[str]] = collections.defaultdict(list)
-        for r in rows:
-            out[norm(r["src"])].append(norm(r["tgt"]))
-        return out
-
     maps = {name: split_map(rows) for name, rows in split.items()}
 
     def overlap_stats(source: dict[str, list[str]]):
@@ -201,7 +216,7 @@ def main() -> int:
 
     # Window overlap: SentenceBench graphemes vs train-split graphemes.
     train_windows: set[str] = set()
-    for r in train:
+    for r in split["train"]:
         train_windows |= windows(r["src"])
     sb_windows: set[str] = set()
     for row in sb_rows:
