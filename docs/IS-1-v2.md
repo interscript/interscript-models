@@ -462,45 +462,141 @@ ts and py in CI. This table is the ISC **language** surface.
 ### Still open
 
 6. **ML adapter provisioning cross-runtime (owner/runtime decision).**
-   §12. Current observed behavior (confirmed 2027-01-01; no code change):
-   - **Ruby** implements the synchronous provisioning contract: a
+   §12. Current behavior (re-verified read-only against the runtime
+   origin/main heads on 2027-01-01: ruby `c6c3a3e`, ts `d8b29d9`,
+   rs `5cea0d4`, Python subtree in ruby; no code change):
+   - **Ruby** implements the synchronous provisioning contract on
+     `transliterate`: a registered legacy config runs the Rababa gem; a
      model-id-shaped `config:` resolves through the `models.yaml`
      registry (`RegistryError` on an unknown id); an unshaped key raises
      `ExternalUtilError: No rababa config registered under '<key>'`; a
-     bare `rababa` raises `MapLogicError` ("rababa requires config:");
-     the `NativeEngine` routes an ML-funcall map to the Regexp executor.
-     Pinned by `rababa_model_id_spec.rb` (5 examples) and the
-     `semantics_spec.rb` provisioning vector.
-   - **TS**: the host executor's synchronous `transliterate` raises a
-     named `SystemConversionError` ("Stage \"main\" contains ML function
-     calls (rababa/secryst). Use transliterateAsync() instead of
-     transliterate()."); provisioning runs through `transliterateAsync`.
-     The bundled wasm engine (rs core built without the `ml` feature)
-     rejects `rababa config:` at load with a named
+     bare `rababa` raises `MapLogicError` ("rababa requires config:").
+     The default `NativeEngine` (extension built without the `ml`
+     feature) routes an ML-funcall map to the Regexp executor, still
+     synchronously. Pinned by `rababa_model_id_spec.rb` (5 examples)
+     and the `semantics_spec.rb` provisioning vector.
+   - **TS** implements the same resolution order on its **async**
+     surface, `transliterateAsync` (host executor): legacy configs and
+     model-id keys (`RegistryError` on an unknown id; `No rababa config
+     registered under '<key>'` on an unshaped key). The synchronous
+     `transliterate` does not execute ML funcalls: the default wasm
+     engine (rs core built without the `ml` feature) raises on
+     execution, which the wasm boundary maps to a named
      `IscLoadError: unsupported: funcall "rababa" needs ONNX Runtime
-     (the ml feature; native builds only)`; a bare `rababa` still raises
-     the named `MapLogicError: rababa requires config:`.
-   - **Python subtree**: raises the named `AsyncFunctionError` ("map
-     calls ML function 'rababa'; the model layer is not mounted …")
-     until a model layer is mounted through `register_async_function`.
-   - **Rust**: `rababa` runs through its own IMF/ONNX path only when
-     built with the `ml` feature (native); without it the call raises
-     the named `Unsupported` error. `secryst` is not an ISC directive
-     (host stdlib function, out of IS-1 scope; parse error).
+     (the ml feature; native builds only)`; with `engine: "host"` it
+     raises a named `SystemConversionError` ("Stage ... contains ML
+     function calls (rababa/secryst). Use transliterateAsync() instead
+     of transliterate()."). `transliterateAsync` catches the wasm
+     funcall-`IscLoadError` and runs the map on the host async
+     executor. Observed divergences: the async path defaults a bare
+     `rababa` (no `config:`) to `"200"` instead of raising R12.2's
+     `MapLogicError`; a bare `rababa` on the wasm sync path reaches the
+     rs executor and surfaces as the named `MapLogicError`.
+   - **Python subtree** (`interscript-ruby` `interscript-py/`): the
+     synchronous executor raises the named `AsyncFunctionError` ("map
+     calls ML function 'rababa'; the model layer is not mounted ...")
+     until a handler is mounted through `register_async_function`; its
+     model layer mounts handlers (e.g. `Model.mount()`) and has no
+     built-in `rababa` config resolution.
+   - **Rust**: built natively with the `ml` feature (default), `rababa`
+     runs synchronously with the same resolution order (legacy config
+     `"200"`; model-id keys through the registry; named `Error::Model`
+     for unknown/unshaped keys); built without `ml` (wasm and C-ABI
+     slices), a configured `rababa` raises the named `Unsupported`
+     ("funcall \"rababa\" needs ONNX Runtime (the ml feature; native
+     builds only)") and a bare `rababa` raises `MapLogicError: rababa
+     requires config:`. `secryst` is not an ISC directive (host stdlib
+     function, out of IS-1 scope; parse error).
    All four raise named errors — never an accidental crash — but only
-   Ruby implements the full synchronous contract on `transliterate`.
-   Whether the sync contract is required for IS-1 conformance remains
-   an **owner/runtime decision**.
+   Ruby and Rust native (`ml`) implement the full synchronous contract
+   on `transliterate`; TS provides it asynchronously; the Python
+   subtree requires a host-mounted handler. Whether the sync contract
+   is required for IS-1 conformance remains an **owner/runtime
+   decision** (options below).
 7. **Publication (WO74/D2).** §16. Prerequisite: items 1–5 closed or
    explicitly scoped out by the owner — all five are closed (1–3 in
    the 2027-01-01 cross-runtime sync; 4–5 in the 2027-01-01
-   semantics-fix follow-up); item 6 is an owner/runtime decision.
+   semantics-fix follow-up); item 6 is an owner/runtime decision. The
+   D2 pre-publication pack is
+   `docs/IS-1-v2-publication-pack.md` (status snapshot, WO61
+   certification-kit inventory, draft citation block, checklist, link
+   and test verification notes). It chooses no version or tag; the
+   tag, release artifacts and citation remain **owner-held**.
+
+### Item 6 — ruling options (draft for owner decision; not normative)
+
+Drafted for interscript-models#613. Choosing an option changes no
+runtime behaviour; the chosen text would be folded into §12 and §14 in
+the release PR. Options A and B are mutually exclusive.
+
+**Option A — unify on one cross-runtime provisioning contract.**
+Make the R12.3 resolution order (legacy config → model-id registry →
+named unknown-config error) and named provisioning errors one
+normative contract with one execution mode on every must-ship runtime.
+Two variants:
+
+- **A1 — synchronous on `transliterate` everywhere.** Would require
+  the Python subtree to implement `rababa` provisioning and run ONNX
+  inference in its synchronous executor, TS `transliterate` to
+  provision synchronously (the default wasm engine cannot: the rs core
+  has no ONNX Runtime build on wasm32 — a hard build constraint, not a
+  missing patch), and every Rust slice to ship `ml` (also impossible
+  for wasm). This is a breaking behaviour change for TS and Python and
+  still cannot cover wasm consumers; a carve-out for wasm/ML-less
+  builds would remain.
+- **A2 — one contract, runtime-declared surface.** The provisioning
+  contract and named errors are normative on whichever ML surface a
+  runtime exposes: Ruby `transliterate` (sync reference), TS
+  `transliterateAsync`, Python subtree via a mounted handler, Rust
+  native `ml` (sync); an ML-less build (wasm, no-`ml`) raises the
+  named unsupported error. Each runtime declares its ML surface in its
+  WO61 conformance report. Costs: new normative text in §12/§14; one
+  provisioning vector set run per declared surface (bare `rababa`,
+  unshaped key, unknown model id, resolved model id); the TS async
+  bare-`rababa` default-to-`"200"` divergence and the Python subtree's
+  missing `rababa` provisioning must be fixed or explicitly exempted;
+  the WO61 report schema gains an ML-surface field.
+
+**Option B — keep the Ruby sync contract + named per-runtime errors as
+normative (status quo, codified).** IS-1 v2 normatively requires only:
+(i) the R12.3 resolution order when an ML call is executed, and (ii) a
+named provisioning error, never an accidental crash (R12.4). The
+execution surface is the runtime's own choice: synchronous on Ruby
+`transliterate` (and Rust native `ml`), asynchronous on TS
+`transliterateAsync`, host-mounted on the Python subtree, and a named
+unsupported error where the build has no ML runtime (wasm, no-`ml`
+rs). The §12 cross-runtime paragraph and the §14 ML row become
+normative text describing the per-runtime surfaces; §14 records the
+named-error contract as agree. Costs: no cross-runtime claim that a
+`rababa` map executes on the synchronous surface in every runtime; a
+third-party implementation must declare its surface; the TS async
+bare-`rababa` divergence from R12.2 and the Python subtree's lack of
+`rababa` resolution are documented as known per-runtime limits (or
+fixed separately — R12.2 stays normative); WO61 L2 assertions use
+either the sync named error or the declared async surface.
+
+**Recommendation: Option B**, with the R12.3 resolution order kept
+normative for every runtime that executes the call. Rationale: it
+matches all four shipped runtimes and the wasm constraint (A1 is not
+implementable without dropping browser/wasm consumers and breaking
+TS/Python behaviour); it adds no obligation beyond named errors plus
+the already-ruled SPEC §6 resolution; and WO61 can certify each
+runtime on its declared surface. If the owner requires a single
+conformance surface, A2 is the only implementable unification. The
+owner's decision is recorded here and in §12/§14 at release.
 
 ## 16. Publication (WO74/D2)
 
 Per WO74, IS-1 v2 becomes a citable standard only when (a) tagged as
-spec release v2.0 on the canonical repo, (b) PDF/HTML artifacts are
+a spec release on the canonical repo, (b) PDF/HTML artifacts are
 attached to the release, and (c) a citation block (BibTeX) renders in
-the README and the site spec page. This text is the nucleus; the
-release tag, artifacts and citation are **owner-held** and are not
+the README and the site spec page. This text is the nucleus; the exact
+version and tag (WO74 records `v2.0` as its working candidate), the
+release artifacts and the citation are **owner-held** and are not
 created by this draft.
+
+The pre-publication pack is
+`docs/IS-1-v2-publication-pack.md` (models#614): the §15 status
+snapshot, the WO61 certification-kit inventory, a draft citation block
+with placeholders, a pre-publication checklist, and link/test
+verification notes. It deliberately chooses no version number or tag.
