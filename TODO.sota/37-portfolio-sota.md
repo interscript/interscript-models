@@ -47,3 +47,16 @@ makes the claim honest: "best published, protocol included".
   found (survey stands) — our protocol remains the reference.
 - urd-g2p (15.78 CER): the one language with headroom — candidate
   training arm when compute frees (byt5-base on 635K pairs).
+- Evaluation integrity (2027-01-01, #612 audit → #621): the HomoRich
+  seed-42 own-split test split (10,576 rows) overlaps the model's train
+  split on 2,252 rows (21.29% exact graphemes); 699 rows (6.61%) hit
+  40-char windows; overlap-free 8,261 rows (78.11%). Re-scored
+  `fas-phonemic-1.0` under the unchanged run-056 protocol: the full
+  split reproduces 0.0148 CER / 0.6332 word_acc; **grapheme-disjoint
+  (8,324 rows) CER 1.50% / word_acc 0.6188**; **overlap-free (8,261
+  rows) CER 1.50% / word_acc 0.6189**; train-overlap rows CER 1.41% /
+  word_acc 0.6865 (memorization is visible in word accuracy, marginal
+  in CER). The 1.6% own-split CER row stands as the full-split
+  reference; `cer_disjoint` / `cer_overlap_free` added to `models.yaml`.
+  Subsets pinned at `isx-training:/fas-homorich-evaldisjoint/`; ledger
+  `docs/RESULTS.md` Evaluation-integrity section.

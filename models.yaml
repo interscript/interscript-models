@@ -423,7 +423,29 @@ models:
     metrics:
     - name: cer
       value: 1.6
+      protocol: >-
+        in-house own-split CER (percent), full 10,576-row HomoRich seed-42
+        test split; 2,252/10,576 rows (21.29%) overlap the reproduced train
+        split — see cer_disjoint / cer_overlap_free (#612/#621)
       source: interscript/interscript-models docs/RESULTS.md#fas-g2p-1.0
+    - name: cer_disjoint
+      value: 1.50
+      protocol: >-
+        char CER (percent; per-row editdistance pred-vs-gold over
+        gold-length denominator, mean over rows) on the 8,324-row
+        grapheme-disjoint subset of the HomoRich seed-42 test split (rows
+        whose normalized grapheme is absent from the reproduced train
+        split; 2,252/10,576 exact hits excluded); word accuracy 0.6188;
+        single-row greedy, max_len 256, frozen reference runtime; WO37
+        run-056 protocol; #621
+      source: interscript/interscript-models docs/RESULTS.md#evaluation-integrity--persian-homorich-seed-42-disjoint-re-evaluation-of-fas-phonemic-10-2027-01-01
+    - name: cer_overlap_free
+      value: 1.50
+      protocol: >-
+        char CER (percent) on the 8,261-row overlap-free subset (grapheme-
+        disjoint and no 40-char stride-20 window hit in the train split);
+        word accuracy 0.6189; same protocol; #621
+      source: interscript/interscript-models docs/RESULTS.md#evaluation-integrity--persian-homorich-seed-42-disjoint-re-evaluation-of-fas-phonemic-10-2027-01-01
     - name: sb_homograph_ezafe_norm
       value: 77.34
       source: interscript/interscript-models docs/RESULTS.md#fas-g2p-1.0
