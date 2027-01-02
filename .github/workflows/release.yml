@@ -125,7 +125,7 @@ jobs:
           VERSION: ${{ needs.parse-tag.outputs.version }}
         run: python scripts/generate_release_notes.py --task $TASK --version $VERSION
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           prerelease: ${{ needs.parse-tag.outputs.is_prerelease }}
           body_path: RELEASE_NOTES.md
